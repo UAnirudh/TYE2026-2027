@@ -1,0 +1,34 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local runtime state (database, private document storage, logs)
+data/
+storage/
+*.db
+*.db-wal
+*.db-shm
+logs/
+
+# Secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/

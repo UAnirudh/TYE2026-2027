@@ -1,0 +1,265 @@
+# Architecture decision records
+
+Format: context → decision → consequences → status. Decisions describe what the repository does, including decisions
+to **not** build something. Dates are decision dates; this file was consolidated on 2026-12-07.
+
+---
+
+## ADR-001 — Modular monolith in a Bun workspace
+
+**Context.** The brief calls for a web app, a document/AI service, a worker, and shared packages. A distributed system
+on day one adds operational burden without evidence that the boundaries are right.
+
+**Decision.** One Next.js application (`apps/web`) plus domain packages (`contracts`, `database`, `auth`, `rules-engine`,
+`workflow-engine`, `integrations`, `document-intelligence`, `ui`). Package dependencies point one way; the web app
+composes them. Bun workspaces manage installation; runtime scripts run on Node.
+
+**Consequences.** Simple local setup and atomic changes. No independent scaling of document processing. Extraction
+points are the job table, storage adapter, and AI provider interface. A future split must preserve tenant scoping and the
+review invariants.
+
+**Status.** Accepted.
+
+---
+
+## ADR-002 — SQLite through `node:sqlite` instead of PostgreSQL/pgvector/PostGIS
+
+**Context.** The brief specifies PostgreSQL with pgvector and PostGIS. The demo must run on a Windows laptop with no
+Docker or database service, and must be reproducible with one command.
+
+**Decision.** Use Node 24's built-in `node:sqlite` (`DatabaseSync`) with WAL, foreign keys, FTS5, and JSON1. Schema is
+created idempotently from `packages/database/src/schema.ts` (version 1). SQL is written in a portable shape but is not
+PostgreSQL-compatible as-is.
+
+**Consequences.**
+
+- Zero external dependencies; fast local reset; single-writer concurrency; no row-level security.
+- No pgvector: retrieval uses a hashed lexical vector plus FTS5. This is **not** a neural embedding system.
+- No PostGIS: property geometry is stored in fixture data, and there is no spatial query.
+- A production port needs PostgreSQL, a migration tool, `jsonb`/`timestamptz`, `tsvector` and/or a search service,
+  `vector`, PostGIS, backups, and isolation testing.
+- **Known defect:** the schema header claims a Postgres translation lives in
+  `infrastructure/migrations/postgres/0001_init.sql`. That directory and file **do not exist**. Treat the header as an
+  incorrect comment to be fixed, not as evidence of a port.
+
+**Status.** Accepted for the demo; production path open.
+
+---
+
+## ADR-003 — First-party authentication with scrypt and opaque sessions
+
+**Context.** Government buyers often require SSO, but a demo cannot depend on an identity provider. Passwords must not be
+stored reversibly, and tokens must not be readable from JavaScript.
+
+**Decision.** Email/password with scrypt (N=16384, r=8, p=1, 64-byte key, random salt). Session tokens are 32 random
+bytes; only a SHA-256 hash is stored. Cookie is `cl_session`, HTTP-only, SameSite=Lax, `Secure` in production, with a
+7-day default TTL. Email verification and password-reset tokens are single-use and expiring. RBAC is an explicit
+permission matrix in `@civiclayer/contracts`.
+
+**Consequences.** No external identity dependency; no MFA, OIDC, SAML, SCIM, or device management. Password reset and
+verification emails go to `data/outbox` via the console adapter, not to a real inbox. A production deployment needs SSO,
+MFA, breached-password checks, and a managed secret.
+
+**Status.** Accepted for the demo.
+
+---
+
+## ADR-004 — Durable jobs in SQLite instead of Redis/BullMQ
+
+**Context.** Document processing and reviews are asynchronous. Redis/BullMQ is specified, but adding Redis breaks the
+single-command local demo.
+
+**Decision.** A `jobs` table with kind, payload, attempts, `run_after`, lock owner, idempotency key, progress, and error.
+`claimJob` selects and marks a job in one transaction. An in-process loop processes up to three jobs per 1.5s tick
+sequentially. `scripts/worker.ts` can run the loop separately. Failures retry with a delay up to `max_attempts`.
+
+**Consequences.** Work survives a restart; no extra service; no horizontal consumers beyond database locking; no
+dead-letter queue, scheduler UI, or metrics. Long PDFs block the single loop. Production should move to a real queue or
+a dedicated worker deployment with concurrency limits.
+
+**Status.** Accepted for the demo.
+
+---
+
+## ADR-005 — Local deterministic AI by default; external provider opt-in
+
+**Context.** Government documents are sensitive. A demo must work with no API key, and a city may prohibit external
+processing.
+
+**Decision.** `AiProvider` interface with two implementations. `LocalDeterministicProvider` performs extractive sentence
+selection, no network, and reports capabilities honestly (no json/vision/tools). `OpenAICompatibleProvider` requires
+`AI_BASE_URL` and `AI_TEXT_MODEL`, probes `/models`, and refuses prompts containing tenant documents unless
+`AI_ALLOW_EXTERNAL_DOCUMENTS=true`. Misconfiguration falls back to local mode. Deterministic rules and the review
+pipeline function without a model.
+
+**Consequences.** The demo is offline and reproducible. The local provider cannot reason generatively; it is intended for
+quoting and abstention, not legal analysis. The external path is untested against a live endpoint and needs a
+data-processing agreement, timeouts, cost limits, and redaction before production.
+
+**Status.** Accepted.
+
+---
+
+## ADR-006 — Hashed lexical embeddings, labelled as such
+
+**Context.** pgvector and a neural embedding model are not available. Retrieval still needs recall beyond exact keyword
+matching.
+
+**Decision.** Generate 384-dimensional hashed token/trigram vectors locally, label the model `civiclayer-hash-384-v1`,
+store it with every chunk, and fuse cosine similarity with FTS5 BM25 using reciprocal rank fusion. UI and docs must not
+call this "semantic search" without the lexical qualifier.
+
+**Consequences.** No model download, no external calls, deterministic results. Morphological and semantic recall is
+limited; the system can miss paraphrases. A production deployment should support a real embedding model and re-index
+with an explicit model version.
+
+**Status.** Accepted; explicitly a non-neural fallback.
+
+---
+
+## ADR-007 — Custom PDF extractor, no OCR
+
+**Context.** PDF text and coordinates are required to link a finding to a drawing region. PyMuPDF/Tesseract are in the
+brief but would add Python and native dependencies to the local demo.
+
+**Decision.** A TypeScript PDF parser handles text-based PDFs using standard text operators, object streams,
+FlateDecode, page boxes/rotation, and Helvetica width metrics. Bounding boxes are normalized to the page. Scanned pages
+are marked `hasTextLayer: false`; the pipeline abstains. PNG/JPEG signatures are validated but no image understanding is
+attempted.
+
+**Consequences.** No OCR, no form XObjects, no Type3 fonts, no CAD/BIM. Complex architectural sheets may extract
+partially or not at all. This is disclosed in the review report. A production path should add a vetted PDF library and
+OCR with confidence tracking, plus manual alternatives.
+
+**Status.** Accepted with explicit limitations.
+
+---
+
+## ADR-008 — Evidence-first review gates
+
+**Context.** A plausible-sounding finding without a real citation is worse than no finding in a government context.
+
+**Decision.** The review pipeline:
+
+1. evaluates only rules whose applicability and facts are satisfied;
+2. selects approved, effective regulation sections;
+3. suppresses findings without a citation (records them as skipped);
+4. verifies the evidence excerpt/page/bbox exists in the cited version;
+5. rejects explanations containing numbers absent from evidence;
+6. persists findings as recommendations pending human disposition;
+7. supersedes pending findings on re-run but never removes confirmed findings.
+
+**Consequences.** Fewer but more defensible findings; reviewers see "checks not performed" rather than false confidence.
+Coverage depends on rule and extraction quality. The gates must not be weakened to increase finding counts.
+
+**Status.** Accepted; core invariant.
+
+---
+
+## ADR-009 — Append-only audit hash chain
+
+**Context.** Government records need a credible history of who changed what. A separate ledger service is out of scope.
+
+**Decision.** Every audit event includes the tenant, actor, role, action, entity, metadata, timestamp, and a SHA-256 hash
+over the payload plus the previous event's hash. `verifyAuditChain` recomputes the chain and reports the first broken
+event.
+
+**Consequences.** Accidental or opportunistic edits are detectable; a database administrator can still delete the whole
+chain. Strong guarantees require shipping hashes to an external append-only sink and protecting the database. Audit
+events are never updated or deleted by application code.
+
+**Status.** Accepted.
+
+---
+
+## ADR-010 — Fictional Cedarbrook as the only seeded tenant
+
+**Context.** Real permit data is sensitive and cannot be used for a public demo. Fabricated regulations risk being
+mistaken for law.
+
+**Decision.** Seed a fictional Washington municipality, Cedarbrook, with synthetic addresses, applicants, drawings,
+regulations, rules, findings, corrections, inspections, and workflows. Every regulation source is marked fictional. UI
+surfaces show a "Demo data" badge and the footer explains the data is synthetic. A deterministic PRNG makes the seed
+reproducible.
+
+**Consequences.** Safe to demonstrate; not evidence of real-world accuracy. Rules are illustrative and must not be
+presented as legal requirements. Real deployments require tenant-specific regulation import and approval.
+
+**Status.** Accepted; core safety constraint.
+
+---
+
+## ADR-011 — No public deployment or unverified external integrations
+
+**Context.** The brief forbids public deployment without authorisation and requires honesty about integrations. The
+environment has no municipal sandbox credentials.
+
+**Decision.** The app binds to loopback and is not deployed. S3, ArcGIS, and Socrata adapters exist but are unexercised.
+Accela and OpenGov are explicit "not configured" stubs that throw rather than pretend to sync. SMTP is a stub that throws;
+the console email adapter captures messages locally.
+
+**Consequences.** No claim of a live integration, no accidental production calls, no data leakage to third parties. The
+integration catalogue is a design surface, not a working sync engine.
+
+**Status.** Accepted.
+
+---
+
+## ADR-012 — Semantic design tokens and one light theme
+
+**Context.** The brief specifies a precise palette and warns against generic AI dashboards. Dark mode is not requested.
+
+**Decision.** Define CSS variables (`--cl-*`) for app/surface/brand/ink/line/status colours, radii, and shadows; map them
+in Tailwind. Components use semantic classes, never raw hex values. Support reduced motion. Staff surfaces are dense;
+public surfaces use larger type and 44px targets.
+
+**Consequences.** Consistent visual language and easier theming. No dark theme, no user-level colour customization. Some
+charts still use literal colours for series, which should migrate to tokens.
+
+**Status.** Accepted.
+
+---
+
+## ADR-013 — No Python FastAPI service in this build
+
+**Context.** The brief specifies FastAPI/Pydantic/SQLAlchemy for AI and document processing. The actual document
+pipeline is TypeScript and runs in the same process.
+
+**Decision.** Do not scaffold a second service that would be a stub. Keep extraction, retrieval, review, and evaluation
+in `@civiclayer/document-intelligence`. Document the gap and the extraction point.
+
+**Consequences.** One language and one deployable; simpler demo. No Python model ecosystem, no separate GPU/scaling
+profile, no independent service boundary. If added later, it should consume document jobs and return structured results;
+the current job payload and database records are the contract.
+
+**Status.** Accepted; explicit non-implementation.
+
+---
+
+## ADR-014 — Honest, snapshot-based documentation
+
+**Context.** The product is being built incrementally, and documentation can easily outrun the code.
+
+**Decision.** `docs/IMPLEMENTATION_STATUS.md` records a dated snapshot of what exists and what does not. Capability
+claims must be verifiable in the tree. Tests are not described as passing unless they were run. Vendor and research
+claims carry sources, retrieval dates, and limitations.
+
+**Consequences.** Documentation will sometimes lag a fast-moving tree; the status doc must be refreshed at each
+milestone. Reviewers should prefer the code and the dated status over aspirational prose.
+
+**Status.** Accepted; process rule.
+
+---
+
+## ADR-015 — No formal compliance certifications claimed
+
+**Context.** Government procurement asks for SOC 2, accessibility conformance, and security attestations. The project has
+none.
+
+**Decision.** Do not claim or imply certifications, audits, or legal compliance. Describe controls and gaps precisely.
+Provide a path to obtain independent assessment rather than self-attestation.
+
+**Consequences.** Some procurement conversations cannot proceed yet. That is correct: a false claim is a disqualifying
+risk. The documentation is written to support an honest security review.
+
+**Status.** Accepted; hard rule.

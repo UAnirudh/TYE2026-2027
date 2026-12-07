@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* --------------------------------------------------------------------------
+   CivicLayer design tokens
+   Semantic tokens only: components never hard-code palette values.
+   -------------------------------------------------------------------------- */
+:root {
+  --cl-app: #f7f8fa;
+  --cl-surface: #ffffff;
+  --cl-surface-2: #f1f5f9;
+  --cl-surface-3: #e9eef5;
+
+  --cl-brand: #1d4ed8;
+  --cl-brand-hover: #1e40af;
+  --cl-brand-soft: #eff4ff;
+
+  --cl-ink: #0f172a;
+  --cl-ink-muted: #475569;
+  --cl-ink-subtle: #64748b;
+
+  --cl-line: #e2e8f0;
+  --cl-line-strong: #cbd5e1;
+
+  --cl-success: #15803d;
+  --cl-success-soft: #ecfdf3;
+  --cl-warning: #92400e;
+  --cl-warning-soft: #fffbeb;
+  --cl-danger: #b91c1c;
+  --cl-danger-soft: #fef2f2;
+  --cl-info: #0369a1;
+  --cl-info-soft: #f0f9ff;
+
+  --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, monospace;
+
+  color-scheme: light;
+}
+
+@layer base {
+  * {
+    border-color: var(--cl-line);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--cl-app);
+    color: var(--cl-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--cl-brand);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #dbe6ff;
+    color: #0b1a3a;
+  }
+
+  /* Tabular numerals wherever numbers matter. */
+  .tnum,
+  table,
+  .metric {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  button,
+  [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  .skip-link {
+    position: fixed;
+    left: 12px;
+    top: -60px;
+    z-index: 100;
+    border-radius: 7px;
+    background: var(--cl-ink);
+    color: #fff;
+    padding: 8px 14px;
+    font-size: 13px;
+    transition: top 120ms ease-out;
+  }
+  .skip-link:focus {
+    top: 12px;
+  }
+
+  .surface-grid {
+    background-image:
+      linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  .hairline-grid {
+    background-image: radial-gradient(rgba(15, 23, 42, 0.11) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--cl-line-strong) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: var(--cl-line-strong);
+    border-radius: 999px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Motion is an enhancement, never a requirement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}

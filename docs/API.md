@@ -1,0 +1,346 @@
+# API
+
+**Snapshot: 2026-12-07.** This document lists the route handlers present in `apps/web/app/api/v1` at that time. The
+application is under active construction; the file tree is authoritative if this list drifts. There is **no generated
+OpenAPI specification** in this repository.
+
+Base path: `/api/v1`. All responses are JSON unless noted, with `cache-control: no-store` and an `x-request-id` header.
+
+---
+
+## 1. Conventions
+
+### Authentication
+
+- Browser sessions use the `cl_session` cookie: opaque token, HTTP-only, SameSite=Lax, `Secure` in production.
+- There is no bearer-token or API-key authentication yet. Integrations and machine clients are not supported.
+- Route handlers resolve the actor with `apiSession()` or `requireApiPermission(permission)`. The tenant is always the
+  session's `municipalityId`; a tenant ID in the body or query is never trusted.
+- Platform operators are blocked from tenant permit data in `ensurePermitAccess`; a support-grant flow does not exist.
+
+### Mutations and CSRF
+
+Mutating handlers call `assertSameOrigin()`. If an `Origin` header is present, its host must equal the request `Host`.
+Requests without an `Origin` header (non-browser clients) are allowed today, so cookie-authenticated mutations are
+protected primarily by SameSite. A CSRF token is not implemented.
+
+### Errors
+
+```json
+{
+  "error": {
+    "code": "validation_failed",
+    "message": "Some fields need attention.",
+    "details": { "fieldErrors": { "email": ["Invalid email"] } }
+  },
+  "requestId": "7f2c…"
+}
+```
+
+| Status | When |
+| --- | --- |
+| 400 | Malformed JSON, missing context, invalid token |
+| 401 | No valid session, invalid credentials |
+| 403 | Role lacks permission, cross-origin mutation, platform access without grant |
+| 404 | Record absent **or** outside the caller's tenant (existence is not revealed) |
+| 409 | Invalid state transition, duplicate account, findings pending |
+| 422 | Zod validation failure, unmet transition precondition, invalid workflow |
+| 429 | Rate limit exceeded |
+| 500 | Unhandled error; internals are not returned |
+
+### Rate limits
+
+Application-level limits are keyed by scope and client IP, stored in `rate_limits` with a fixed window:
+
+| Scope | Limit |
+| --- | --- |
+| `auth:login` | 10/min |
+| `auth:signup` | 5/min |
+| `auth:reset` / `auth:reset:consume` | 5/min / 10/min |
+| `search` | 120/min |
+| `assistant` | 30/min |
+| `evaluation:run` | 6/min |
+| `analytics:export` | 20/min |
+
+`x-forwarded-for` is trusted for the client IP. A production deployment must ensure a trusted proxy sets it.
+
+---
+
+## 2. Endpoints present
+
+These handlers exist in the tree. Presence is not proof of correctness: there are no API tests and this documentation
+pass did not execute them.
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| POST | `/auth/login` | public | Sign in, set session cookie |
+| POST | `/auth/logout` | session | Revoke current session |
+| POST | `/auth/signup` | public | Create an applicant account |
+| GET | `/auth/signup` | public | List municipalities available for self-service signup |
+| GET | `/auth/verify-email` | public (token) | Consume an email-verification token |
+| POST | `/auth/password-reset` | public | Request a reset link (console email in demo) |
+| PUT | `/auth/password-reset` | public (token) | Set a new password and revoke sessions |
+| GET | `/notifications` | session | List in-app notifications and unread count |
+| POST | `/notifications` | session | Mark one or all notifications read |
+| GET | `/search` | session | Global permit/regulation search for the command palette |
+| POST | `/assistant/query` | session | Contextual assistant with citations and abstention |
+| GET | `/analytics/report.csv` | `analytics.read` | Download a CSV operational summary |
+| GET | `/workflows/:id` | `workflow.read` | Workflow definition, current graph, version history |
+| PATCH | `/workflows/:id` | `workflow.manage` | Save the canvas as a draft version |
+| POST | `/workflows/:id/validate` | `workflow.read` | Validate a graph without saving |
+| POST | `/workflows/:id/publish` | `workflow.publish` | Validate and publish a new version |
+| POST | `/workflows/:id/test` | `workflow.read` | Deterministic dry run with simulated waits |
+| POST | `/evaluations/run` | `evaluation.manage` | Run the rule-engine evaluation for a dataset |
+
+The master brief's permit, document, finding, correction, knowledge-source, inspection, audit, and agent endpoints are
+**not implemented**. Do not call them; they will 404. See section 6.
+
+---
+
+## 3. Authentication
+
+### `POST /auth/login`
+
+```json
+{ "email": "priya.raman@cedarbrook.gov", "password": "Demo!Passw0rd", "redirectTo": "/staff/dashboard" }
+```
+
+- `email` is trimmed and lower-cased; `password` is compared with the scrypt hash.
+- Invalid credentials return `401 invalid_credentials` with a generic message (no account enumeration).
+- Success returns `{ ok, redirectTo, user: { name, role } }` and sets the cookie.
+- `redirectTo` is honoured only if it starts with `/`; otherwise the role's home route is used.
+- Audit event: `auth.signed_in`.
+
+### `POST /auth/logout`
+
+Revokes the current session (`revoked_at`) and clears the cookie. Returns `{ ok: true }`.
+
+### `POST /auth/signup`
+
+```json
+{ "name": "Jordan Reyes", "email": "jordan@example.com", "password": "at-least-10-chars", "municipalitySlug": "cedarbrook" }
+```
+
+- Creates a `users` row, an `applicant` membership in the municipality's organisation, an applicant profile, and an
+  email-verification token.
+- Rejects an existing email with `409 email_in_use`.
+- Signs the user in and returns `{ ok, redirectTo: "/portal/dashboard", developmentVerificationUrl? }`.
+- `developmentVerificationUrl` is omitted in production; the demo needs it because email is captured to `data/outbox`.
+- Rate limited and origin-checked. Self-service **cannot** create staff accounts.
+
+### `GET /auth/verify-email?token=…`
+
+Single-use, 24-hour token. Marks `users.email_verified_at`. Returns `{ ok, message }` or `400`.
+
+### `POST /auth/password-reset`
+
+```json
+{ "email": "jordan@example.com" }
+```
+
+Always returns 200 with a generic message to avoid enumeration. If the account exists, stores a one-hour token and
+queues a console email. In development returns `developmentResetToken`.
+
+### `PUT /auth/password-reset`
+
+```json
+{ "token": "…", "password": "new-10-char-password" }
+```
+
+Consumes the token, updates the hash, and revokes all sessions for the user. Returns `{ ok, message }`.
+
+---
+
+## 4. Workspace
+
+### `GET /notifications?limit=8`
+
+Returns the signed-in user's latest notifications:
+
+```json
+{
+  "notifications": [
+    { "id": "ntf_…", "title": "Corrections requested", "body": "BLD-2026-0042 — …", "link": "/portal/applications/permit_…", "kind": "action", "read_at": null, "created_at": "2026-12-01T…" }
+  ],
+  "unread": 3
+}
+```
+
+`limit` is clamped to 1–50. Never returns another user's notifications.
+
+### `POST /notifications`
+
+```json
+{ "id": "ntf_…" }
+```
+
+or `{ "all": true }`. Marks read only if the row belongs to the caller. Returns `{ ok: true }`.
+
+### `GET /search?q=…`
+
+Requires at least two characters. Scoped to the caller's tenant; applicants are further scoped to their own permits.
+
+```json
+{
+  "permits": [{ "id": "permit_…", "number": "BLD-2026-0042", "address": "1420 Cedar Avenue", "status": "CORRECTIONS_REQUIRED" }],
+  "regulations": [{ "id": "reg_…", "title": "R-1 dimensional standards", "codeRef": "CMC 18.14" }]
+}
+```
+
+Regulations are omitted for applicants. `LIKE` wildcards are escaped.
+
+### `POST /assistant/query`
+
+```json
+{
+  "question": "What side setback applies?",
+  "action": "find_applicable_regulations",
+  "permitId": "permit_…",
+  "findingId": null,
+  "route": "/staff/permits/permit_…"
+}
+```
+
+`action` is one of `summarize_application`, `identify_missing_documents`, `find_applicable_regulations`,
+`compare_revisions`, `explain_finding`, `draft_correction`, `summarize_activity`, `find_similar_cases`, `freeform`.
+If `permitId` is provided, record access is checked first. The response:
+
+```json
+{
+  "answer": "…",
+  "citations": [{ "codeRef": "CMC 18.14", "sectionNo": "18.14.030(B)", "heading": "Side setback", "excerpt": "…", "sourceUrl": null }],
+  "confidence": "grounded",
+  "limitations": ["…"],
+  "suggestedActions": [{ "label": "Explain the top finding", "kind": "explain_finding" }],
+  "securityNotice": null,
+  "contextUsed": ["permit", "findings", "regulations"],
+  "provider": "local",
+  "model": "civiclayer-extractive-v1"
+}
+```
+
+`confidence` is `grounded`, `partial`, or `insufficient_information`. The assistant does not execute actions. Document
+text can trigger a prompt-injection notice; it is never followed.
+
+### `GET /analytics/report.csv?days=7|30|90`
+
+Requires `analytics.read`. Returns `text/csv` with `content-disposition: attachment` and a filename. Includes KPIs, AI
+counts, department queues, and stage medians for the caller's municipality.
+
+---
+
+## 5. Workflows and evaluation
+
+### Graph shape
+
+The canvas schema is validated by `apps/web/components/workflow/graph-schema.ts` and executed by
+`@civiclayer/workflow-engine`. A graph is `{ nodes: [...], edges: [...] }`; each node has `id`, `type`, `label`,
+`position: {x,y}`, and `config`. Edges have `id`, `source`, `target`, optional `label`.
+
+### `GET /workflows/:id`
+
+Returns `{ definition, version, graph, history }`. The definition must belong to the caller's municipality.
+
+### `PATCH /workflows/:id`
+
+```json
+{ "graph": { "nodes": [], "edges": [] } }
+```
+
+Creates or updates a **draft** version. A published version is never mutated; the next save creates a new draft. Audit:
+`workflow.draft_saved`.
+
+### `POST /workflows/:id/validate`
+
+```json
+{ "graph": { "nodes": [], "edges": [] } }
+```
+
+Returns `{ validation: { valid, issues, warnings, summary } }`. Checks include one start node, reachable nodes, required
+configuration, valid edges, and cycles only through pausing nodes (`wait_for_applicant`, `human_approval`).
+
+### `POST /workflows/:id/publish`
+
+Validates and, if valid **and** it contains at least one human-approval node, supersedes the published version and
+publishes the new one. Returns `422` with issues otherwise. Audit: `workflow.published`.
+
+### `POST /workflows/:id/test`
+
+```json
+{ "graph": { "nodes": [], "edges": [] }, "facts": { "findings.confirmed": 0 } }
+```
+
+Runs the deterministic executor with `simulate: true`. Waits are simulated; human-approval nodes still pause because no
+actor is present. No permit is modified. The execution log is stored when the definition has a current version. Audit:
+`workflow.test_run`.
+
+### `POST /evaluations/run`
+
+```json
+{ "datasetId": "eval_…" }
+```
+
+Requires `evaluation.manage`. Runs the deterministic rule engine over the dataset's cases and returns
+`{ runId, persisted, metrics, results, datasetName }`. Metrics: cases, true/false positives and negatives, precision,
+recall, false-positive rate, citation validity, abstention rate, mean latency. This measures rules on synthetic fixtures,
+not model accuracy.
+
+---
+
+## 6. Not implemented (roadmap, not current API)
+
+Do not assume these exist because the product brief lists them:
+
+```text
+POST   /api/v1/permits
+GET    /api/v1/permits
+GET    /api/v1/permits/:id
+PATCH  /api/v1/permits/:id
+POST   /api/v1/permits/:id/submit
+POST   /api/v1/permits/:id/assign
+POST   /api/v1/permits/:id/transition
+POST   /api/v1/permits/:id/documents
+GET    /api/v1/permits/:id/documents
+POST   /api/v1/permits/:id/review-runs
+GET    /api/v1/permits/:id/findings
+PATCH  /api/v1/findings/:id/disposition
+POST   /api/v1/permits/:id/corrections
+POST   /api/v1/corrections/:id/respond
+POST   /api/v1/correction-items/:id/resolve
+POST   /api/v1/knowledge/search
+POST   /api/v1/knowledge/sources
+GET    /api/v1/audit-events
+POST   /api/v1/documents/file        (signed download/upload)
+```
+
+The server functions behind several of these exist (`createApplication`, `transitionPermit`, `assignPermit`,
+`runPermitReview`, `searchKnowledge`), but no HTTP handlers are present in this snapshot. The applicant portal and permit
+screens that would use them are also incomplete.
+
+---
+
+## 7. Versioning and compatibility
+
+- The path is versioned (`/api/v1`). There is no deprecation policy yet.
+- JSON field names are camelCase at the API boundary and snake_case in the database; route handlers map explicitly.
+- Dates are ISO-8601 UTC strings. Money is integer cents in the database; CSV/UI formatting is separate.
+- Clients should treat unknown fields as additive and handle `404` for records outside their tenant.
+- There is no OpenAPI document, SDK, webhook, or machine-to-machine authentication. Those are prerequisites for a real
+  integration programme.
+
+---
+
+## 8. Testing the API locally
+
+Use a cookie jar so the session persists:
+
+```bash
+curl -s -c /tmp/cl.txt -X POST http://127.0.0.1:3100/api/v1/auth/login \
+  -H 'content-type: application/json' -H 'origin: http://127.0.0.1:3100' \
+  --data '{"email":"dana.whitfield@cedarbrook.gov","password":"Demo!Passw0rd"}'
+
+curl -s -b /tmp/cl.txt http://127.0.0.1:3100/api/v1/notifications
+```
+
+A mutation from a different `Origin` must return `403 csrf_failed`. A request without a cookie must return
+`401 unauthenticated`. Cross-tenant reads must return 404, not the record. No automated suite verifies these today.

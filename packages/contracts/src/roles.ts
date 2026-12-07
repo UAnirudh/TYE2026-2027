@@ -1,0 +1,252 @@
+/** Roles, permissions, and their mapping. */
+
+export const ROLES = [
+  "platform_operator",
+  "municipality_admin",
+  "department_manager",
+  "permit_technician",
+  "plan_reviewer",
+  "inspector",
+  "applicant",
+  "auditor",
+] as const;
+
+export type Role = (typeof ROLES)[number];
+
+export const ROLE_LABELS: Record<Role, string> = {
+  platform_operator: "Platform operator",
+  municipality_admin: "Municipality administrator",
+  department_manager: "Department manager",
+  permit_technician: "Permit technician",
+  plan_reviewer: "Plan reviewer",
+  inspector: "Inspector",
+  applicant: "Applicant",
+  auditor: "Read-only auditor",
+};
+
+export const ROLE_DESCRIPTIONS: Record<Role, string> = {
+  platform_operator:
+    "CivicLayer staff. Can provision tenants and read operational metadata. Cannot open tenant documents without a time-limited support grant.",
+  municipality_admin:
+    "Manages the municipality, staff, configuration, and can exercise delegated approval authority.",
+  department_manager:
+    "Manages a department's queue and reviewers; may hold delegated approval authority.",
+  permit_technician:
+    "Performs intake, completeness checks, routing, and applicant communication.",
+  plan_reviewer:
+    "Reviews plans, dispositions AI findings, and drafts correction notices.",
+  inspector: "Schedules and records field inspections. Finalises official results.",
+  applicant: "Applies for permits, uploads documents, and responds to corrections.",
+  auditor: "Read-only access to records and audit history for oversight.",
+};
+
+export const PERMISSIONS = [
+  "permit.read.all",
+  "permit.read.assigned",
+  "permit.read.own",
+  "permit.create",
+  "permit.update",
+  "permit.assign",
+  "permit.transition",
+  "permit.issue",
+  "permit.deny",
+  "permit.close",
+  "document.read",
+  "document.upload",
+  "document.delete",
+  "finding.read",
+  "finding.disposition",
+  "review.run",
+  "correction.create",
+  "correction.send",
+  "correction.respond",
+  "correction.resolve",
+  "regulation.read",
+  "regulation.manage",
+  "knowledge.manage",
+  "workflow.read",
+  "workflow.manage",
+  "workflow.publish",
+  "agent.manage",
+  "analytics.read",
+  "analytics.read.all",
+  "inspection.read",
+  "inspection.schedule",
+  "inspection.record",
+  "audit.read",
+  "settings.manage",
+  "integrations.manage",
+  "integrations.sync",
+  "users.manage",
+  "evaluation.read",
+  "evaluation.manage",
+  "service_request.read",
+  "service_request.manage",
+  "platform.admin",
+  "support.access",
+  "portal.use",
+] as const;
+
+export type Permission = (typeof PERMISSIONS)[number];
+
+const STAFF_BASE: Permission[] = [
+  "permit.read.all",
+  "permit.read.assigned",
+  "document.read",
+  "finding.read",
+  "regulation.read",
+  "workflow.read",
+  "analytics.read",
+  "inspection.read",
+  "service_request.read",
+  "portal.use",
+];
+
+export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
+  platform_operator: [
+    "platform.admin",
+    "support.access",
+    "audit.read",
+    "analytics.read.all",
+    "evaluation.read",
+    "workflow.read",
+    "portal.use",
+  ],
+  municipality_admin: [
+    ...STAFF_BASE,
+    "permit.read.own",
+    "permit.create",
+    "permit.update",
+    "permit.assign",
+    "permit.transition",
+    "permit.issue",
+    "permit.deny",
+    "permit.close",
+    "document.upload",
+    "document.delete",
+    "finding.disposition",
+    "review.run",
+    "correction.create",
+    "correction.send",
+    "correction.resolve",
+    "regulation.manage",
+    "knowledge.manage",
+    "workflow.manage",
+    "workflow.publish",
+    "agent.manage",
+    "analytics.read.all",
+    "inspection.schedule",
+    "inspection.record",
+    "audit.read",
+    "settings.manage",
+    "integrations.manage",
+    "integrations.sync",
+    "service_request.manage",
+    "users.manage",
+    "evaluation.read",
+    "evaluation.manage",
+    "support.access",
+  ],
+  department_manager: [
+    ...STAFF_BASE,
+    "permit.create",
+    "permit.update",
+    "permit.assign",
+    "permit.transition",
+    "permit.issue",
+    "permit.deny",
+    "permit.close",
+    "document.upload",
+    "finding.disposition",
+    "review.run",
+    "correction.create",
+    "correction.send",
+    "correction.resolve",
+    "regulation.manage",
+    "knowledge.manage",
+    "workflow.manage",
+    "agent.manage",
+    "analytics.read.all",
+    "inspection.schedule",
+    "audit.read",
+    "users.manage",
+    "evaluation.read",
+    "service_request.manage",
+  ],
+  permit_technician: [
+    ...STAFF_BASE,
+    "permit.create",
+    "permit.update",
+    "permit.assign",
+    "permit.transition",
+    "document.upload",
+    "correction.create",
+    "correction.send",
+    "correction.resolve",
+    "inspection.schedule",
+    "integrations.sync",
+    "service_request.manage",
+  ],
+  plan_reviewer: [
+    ...STAFF_BASE,
+    "permit.update",
+    "permit.transition",
+    "document.upload",
+    "finding.disposition",
+    "review.run",
+    "correction.create",
+    "correction.send",
+    "correction.resolve",
+    "analytics.read.all",
+    "service_request.manage",
+  ],
+  inspector: [
+    ...STAFF_BASE,
+    "permit.update",
+    "permit.transition",
+    "document.upload",
+    "inspection.schedule",
+    "inspection.record",
+    "document.read",
+  ],
+  applicant: [
+    "portal.use",
+    "permit.read.own",
+    "permit.create",
+    "permit.update",
+    "permit.transition",
+    "document.upload",
+    "document.read",
+    "finding.read",
+    "correction.respond",
+    "regulation.read",
+    "inspection.read",
+  ],
+  auditor: [
+    "permit.read.all",
+    "document.read",
+    "finding.read",
+    "regulation.read",
+    "workflow.read",
+    "analytics.read",
+    "analytics.read.all",
+    "inspection.read",
+    "audit.read",
+    "evaluation.read",
+    "service_request.read",
+    "portal.use",
+  ],
+};
+
+export function roleHasPermission(role: string, permission: Permission): boolean {
+  const perms = ROLE_PERMISSIONS[role as Role];
+  if (!perms) return false;
+  return perms.includes(permission);
+}
+
+/** Landing route for a role after sign-in. */
+export function homeRouteForRole(role: string): string {
+  if (role === "applicant") return "/portal/dashboard";
+  if (role === "platform_operator") return "/platform";
+  return "/staff/dashboard";
+}

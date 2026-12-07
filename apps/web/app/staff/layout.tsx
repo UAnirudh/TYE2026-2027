@@ -20,12 +20,13 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     created_at: string;
   }>(
     `SELECT id, title, body, link, kind, read_at, created_at FROM notifications
-     WHERE user_id = ? ORDER BY created_at DESC LIMIT 8`,
-    [session.user.id],
+     WHERE user_id = ? AND municipality_id = ? ORDER BY created_at DESC LIMIT 8`,
+    [session.user.id, municipalityId],
   );
-  const unread = count("SELECT COUNT(*) AS c FROM notifications WHERE user_id = ? AND read_at IS NULL", [
-    session.user.id,
-  ]);
+  const unread = count(
+    "SELECT COUNT(*) AS c FROM notifications WHERE user_id = ? AND municipality_id = ? AND read_at IS NULL",
+    [session.user.id, municipalityId],
+  );
   const pendingFindings = count(
     `SELECT COUNT(*) AS c FROM findings f JOIN permits p ON p.id = f.permit_id
      WHERE p.municipality_id = ? AND f.reviewer_disposition = 'pending' AND f.superseded_at IS NULL`,
@@ -49,7 +50,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         title: session.title,
         municipalityName: session.municipalityName,
         municipalityState: session.municipalityState,
-        isDemo: session.municipalitySlug === "cedarbrook",
+        isDemo: session.municipalityIsDemo,
       }}
       groups={visibleStaffNav(session)}
       notifications={notifications}

@@ -1,13 +1,27 @@
 # Implementation status
 
-**Snapshot: 2026-12-07.** This file records what exists in the working tree at that time. It is deliberately conservative:
-a file being present is not proof that a flow works, and no test suite has been run. If the tree has moved since this
-snapshot, the tree wins.
+**Snapshot: 2026-12-07, after the pilot-readiness pass.** This is the short, current tracker. The detailed Phase 2
+record is in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md); test commands are in
+[`phase2/TEST_RESULTS.md`](phase2/TEST_RESULTS.md). If this file and the tree disagree, the tree wins.
 
-Verification method for this pass: directory and file inspection, code reading, and import searches. No server was
-started and no test was executed for this document. The most recent development checks recorded earlier were:
-`tsc --noEmit` passing before later UI work landed, and a seed run reporting 126 permits, 29 documents, and 214 findings.
-Those are historical observations, not guarantees for the current tree.
+Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.3:
+
+| Check | Result |
+| --- | --- |
+| `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
+| `vitest run` | 35 tests in 5 files, all passing |
+| `next build` (production) | exit 0, no warnings |
+| `playwright test` | 3 tests passing against a production build and a fresh isolated database |
+| Seed | 2 fictional municipalities, 128 permits, 30 documents / 31 versions, 221 findings, 0 findings without a regulation section |
+
+The Playwright lifecycle begins with an empty draft in the applicant wizard: it uploads a real PDF, runs the pre-check,
+submits, and takes that application through staff intake, acceptance, department review, human approval with a reason,
+and issuance as a separate human decision. A second, seeded correction candidate then exercises the correction notice,
+the applicant response and resubmission, staff resolution, re-review, approval, issuance, and the applicant's
+inspection request. The two halves use different applications, so one record is not carried from draft through
+correction, and failure paths are not covered. The isolation suite covers
+permit lists, permit detail, document files, search, CSV export, and both staff and portal pages; it is not an
+exhaustive audit of every endpoint.
 
 ---
 
@@ -15,179 +29,82 @@ Those are historical observations, not guarantees for the current tree.
 
 | Milestone | Status | What exists | What is missing |
 | --- | --- | --- | --- |
-| **0. Research and planning** | **Substantially complete** | Market, competitor, workflow, regulatory, and source-registry research; PRD; architecture; ADRs; this tracker; `AGENTS.md`; README; API, security, operations, limitations docs | Continuous refresh as the product changes; no formal roadmap separate from the PRD |
-| **1. Foundation** | **Implemented for the demo** | Bun workspace; strict TS; design tokens and UI kit; SQLite schema (60+ tables); auth (scrypt, sessions, signup, verification, reset); roles/permissions; security headers; seed/reset scripts | Production DB/queue/storage; MFA/SSO; automated isolation tests |
-| **2. Core permitting** | **Partial** | Lifecycle contract (20 trigger types, 19 configured transitions; `staff.resolve_corrections` is declared but not configured); guarded transitions; assignment; permit creation service; staff shell; dashboard computed from records; login | Permit list, detail, new-permit screens; permit HTTP API; bulk actions; saved views; my-work/inbox |
-| **3. Document intelligence** | **Partial (backend)** | Private local storage; immutable versions; checksums; PDF text + bounding-box extraction; classification; field extraction; async processing job; failure handling; seed plan sets | HTTP upload endpoint; signed file-serving route; PDF.js viewer; annotations; version comparison; OCR; malware scan |
-| **4. AI and regulations** | **Partial** | Knowledge schema/FTS; 25 regulations; 16 rules; rule evaluator; citation gate; evidence validation; review runs with idempotency; findings; dispositions; assistant; evaluation harness; knowledge/admin UI pages | Review workbench UI; production evaluation data; external provider verification; rule-authoring UI; retrieval tuning |
-| **5. Complete review cycle** | **Partial (backend/data)** | Correction notices/items/responses; applicant resubmission transition; re-review on new inputs; approval preconditions; audit events; notifications | Portal screens; correction composer UI; item-by-item resolution UI; end-to-end browser flow; Playwright spec |
-| **6. Operations** | **Partial** | Dashboard KPIs/charts/queues/activity/CSV; notifications; inspection schema/seed; admin settings/audit pages present | `/staff/analytics`; inspection UI/calendar; applicant messages; reviewer filters; forecast UI; alerting |
-| **7. Advanced** | **Partial** | Workflow engine (14 node types, validation, executor, templates); workflow builder pages and save/validate/publish/test APIs; agents/evaluations pages; integration adapters | Real permit execution from workflows; agent configuration CRUD; live integrations; webhooks; platform console |
-| **8. Quality and demo** | **Partial** | Reproducible fictional seed; demo accounts; documentation set | All automated tests; E2E acceptance; accessibility audit; security review; performance measurement; public deployment (intentionally not done) |
+| **0. Research and planning** | Complete for the demo | Market, competitor, workflow, regulatory, and source-registry research; PRD; architecture; ADRs; this tracker; `AGENTS.md`; README; API, security, operations, limitations docs | Continuous refresh as the product changes |
+| **1. Foundation** | Implemented for the demo | Strict TS monorepo; SQLite schema (70 tables); design tokens and UI kit; first-party auth (scrypt, hashed sessions, signup, verification, reset); roles/permissions; seed/reset scripts | Production database, queue, object storage, MFA/SSO, CI |
+| **2. Core permitting** | Implemented for the demo | Full lifecycle state machine; permit list/detail/intake; assignment; staff queue; applicant portal; guarded human transitions; audit events | Bulk actions, external integrations, production-scale operations |
+| **3. Document intelligence** | Functional | Private local storage; immutable versions; checksums; PDF text and bounding-box extraction; processing jobs; PDF.js viewer; revision comparison | OCR, malware scanning, S3 verification, CAD/geometry comparison |
+| **4. AI and regulations** | Functional with synthetic data | Knowledge schema/FTS; 26 regulations; 16 deterministic rules; citation and evidence gates; idempotent review runs; dispositions; assistant; evaluation harness | Measured accuracy on authorised data; external-provider verification; rule authoring/publishing UI |
+| **5. Review cycle** | Browser-verified for draft-to-issuance and correction-to-issuance | Applicant wizard, upload, pre-check and submission; staff intake through approval and issuance; correction notices/items/responses; applicant resubmission; re-review; applicant inspection request | Failure-path browser coverage; carrying one record from draft through correction; mobile/AT review |
+| **6. Operations** | Partial | Dashboard KPIs/charts/queues/activity/CSV; notifications; inspections; admin settings/audit | Forecasting, simulation, support grants, production monitoring |
+| **7. Advanced** | Partial | Workflow engine, builder, templates; agent/evaluation screens; adapter interfaces | Live integrations, webhooks, developer API, platform billing |
+| **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 35 unit tests; 3 Playwright tests; production build | CI, independent accessibility and security assessment, load test, public deployment (intentionally not done) |
 
 ---
 
-## 2. Package status
+## 2. Demonstration tenants
 
-| Package | Status | Evidence / notes |
+- **Cedarbrook** is the primary fictional tenant: 127 permits spanning the lifecycle (including one shared-applicant
+  fixture), 20 applicants, 8 staff, five departments, documents, findings, dispositions, correction notices, inspections,
+  and audit history.
+- **Brightwater** is a deliberately small second fictional tenant: one administrator, one applicant, one
+  `DEPARTMENT_REVIEW` permit, one processed site-plan PDF, one cited confirmed finding, and synthetic regulation
+  `BW-DEMO-14.20`. Its seed notice says it exists only for isolation and lifecycle testing.
+
+The Brightwater applicant also belongs to Cedarbrook and owns an issued Cedarbrook fixture permit. That shared account is
+not a normal demo persona; it exists so the isolation suite can prove that an active session in one municipality cannot
+read, list, search, or write into the other, even when the same user owns records in both.
+
+The Brightwater administrator similarly holds a Cedarbrook staff membership with a Cedar-only fixture notification and
+a Brightwater-only fixture notification. That pair proves the staff shell renders the active municipality's
+notification, including in the server payload, while excluding the inactive one.
+
+Both tenants are marked `is_demo = 1`, and the staff and portal layouts show the demo badge from that stored flag.
+Nothing in either tenant represents a real jurisdiction, person, property, document, or law.
+
+---
+
+## 3. Automated tests
+
+| Suite | Location | What it proves |
 | --- | --- | --- |
-| `@civiclayer/contracts` | Implemented | Lifecycle transitions, 8 roles, 42 permissions, Zod schemas, formatters |
-| `@civiclayer/database` | Implemented for SQLite | Schema v1, query helpers, transactions, audit chain, jobs, rate limits, analytics |
-| `@civiclayer/auth` | Implemented | scrypt, opaque tokens, RBAC helpers |
-| `@civiclayer/rules-engine` | Implemented | Typed rules, units, 16-rule fictional library |
-| `@civiclayer/workflow-engine` | Implemented | Validation, deterministic executor, two templates |
-| `@civiclayer/integrations` | Partial | Local storage/email/CSV/fixtures implemented; S3/ArcGIS/Socrata unverified; Accela/OpenGov/SMTP stubs |
-| `@civiclayer/document-intelligence` | Implemented core, untested | PDF extraction, classification, fields, retrieval, review, assistant, evaluation; no OCR |
-| `@civiclayer/ui` | Implemented | Tokens-based components, Radix primitives |
-| `@civiclayer/web` | Partial | Shell, dashboard, auth, marketing, knowledge/admin/workflow screens; core permit/portal screens missing |
+| Unit (Vitest) | `apps/**/*.test.ts`, `packages/**/*.test.ts` | Lifecycle/role gates, rule evaluation, workflow validation, evidence and upload safety, 311 policy |
+| Cross-tenant API/UI (Playwright) | `tests/e2e/tenant-isolation.spec.ts` | A Cedarbrook staff session cannot read or write Brightwater permits, files, search hits, or CSV rows, and vice versa; each CSV contains exactly the tenant's API total; a shared applicant with permits in both tenants cannot inspect, read, or search the inactive tenant's permit; a staff fixture with memberships in both tenants sees its active municipality's notification, including in the server HTML, and not the inactive one's; cross-tenant browser pages are 404 |
+| Lifecycle (Playwright) | `tests/e2e/permit-lifecycle.spec.ts` | Applicant creates a draft in the wizard, uploads a plan, runs the pre-check and submits; staff take that application through intake, acceptance, department review, approval and issuance. A seeded candidate then covers the cited correction, response and resubmission through resolution, re-review, approval, issuance and the applicant's inspection request |
+
+The E2E runner (`scripts/e2e-server.mjs`) deletes `data/e2e/`, reseeds a fresh SQLite database, and serves a
+production `next start` build on loopback port 3210. Tests do not touch the normal demo database.
+
+Not covered: every API endpoint, upload signature rejection through the browser, job retries, audit-chain verification,
+accessibility, performance, and load. There is no CI workflow, so these checks are reproducible locally but not
+enforced on every change.
 
 ---
 
-## 3. Routes present
+## 4. Route and capability summary
 
-### Pages (snapshot)
+The application has the public marketing pages, auth pages, full staff workspace under `/staff`, applicant portal
+under `/portal`, public 311 intake and tracking, and a platform-operator console. Route details and the conservative
+capability matrix are maintained in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md).
 
-| Area | Routes |
-| --- | --- |
-| Marketing | `/`, `/product`, `/solutions/permitting`, `/solutions/inspections`, `/solutions/licensing`, `/security`, `/about`, `/demo`, `/contact` |
-| Auth | `/login` |
-| Staff | `/staff/dashboard`, `/staff/knowledge`, `/staff/workflows`, `/staff/workflows/[id]`, `/staff/agents`, `/staff/evaluations`, `/staff/departments`, `/staff/permit-types`, `/staff/forms`, `/staff/regulations`, `/staff/integrations`, `/staff/audit`, `/staff/settings`, `/staff/help` |
-
-**Missing but required by the brief:** `/signup`, `/forgot-password`, `/reset-password`, `/portal/*`,
-`/staff/permits`, `/staff/permits/[permitId]`, `/staff/permits/[permitId]/review`, `/staff/permits/new`,
-`/staff/review`, `/staff/my-work`, `/staff/inspections`, `/staff/applicants`, `/staff/inbox`, `/staff/analytics`,
-`/platform`, and `/docs/limitations` (the footer links to it, but it is not a page).
-
-The login page links to `/signup` and `/forgot-password`, which currently 404. This is a known defect.
-
-### API (snapshot)
-
-Implemented: auth (login, logout, signup GET/POST, verify-email, password-reset POST/PUT), notifications GET/POST,
-search GET, assistant POST, analytics CSV GET, workflows GET/PATCH + validate/publish/test, evaluations run POST.
-
-Not implemented: permits/documents/findings/corrections/knowledge-sources/inspections/audit HTTP endpoints, document
-upload/download. See [`API.md`](API.md) for details.
+Do not infer a capability from navigation alone. Business licensing, public records, forecasting/simulation/ROI,
+property explorer, developer API keys/webhooks, MFA/SSO, malware scanning, retention enforcement, and formal
+accessibility/security certification remain absent or unverified.
 
 ---
 
-## 4. Verified backend capabilities
+## 5. Known limitations that still block a pilot claim
 
-These are supported by code reading and, for some, earlier development runs. They are **not** covered by an automated
-suite.
+1. No authorised municipal data or measured accuracy; all documents and regulations are synthetic.
+2. No independent penetration test, accessibility audit, or certification.
+3. No CI, migration tool, backup/restore drill, load test, MFA, CSP/HSTS, malware scan, or retention enforcement.
+4. SQLite and the in-process job runner are single-node choices; concurrency and large-document behaviour are unmeasured.
+5. The browser lifecycle is split across two applications: a new draft is taken through intake to issuance, while
+   correction handling uses a seeded candidate. Failure paths are not part of the browser flow.
+6. Playwright requires a prior production build and a manually started runner; it is not wired into CI.
+7. PDF.js depends on the static worker asset in `apps/web/public/vendor/`; a deployment must carry it.
+8. Spanish localization and a dark theme are not implemented.
 
-- **Schema and migration:** all tables created idempotently; foreign keys, WAL, busy timeout; FTS5 virtual table.
-- **Seed:** deterministic fictional tenant; 126 permits by `STATUS_PLAN`; 25 regulations; 16 rules; 20 applicants;
-  8 staff + platform operator; 5 departments; 5 permit types; correction notices for real confirmed findings; inspections;
-  workflow definitions; evaluation cases; audit events. Earlier run: 29 documents, 214 findings, ~333ms.
-- **PDF extraction:** text, page geometry, bounding boxes, text-layer detection; PDF/PNG/JPEG signature checks.
-- **Field extraction:** conservative, evidence-linked; values include page, excerpt, bbox, method, verification status.
-- **Review:** input-hash idempotency; citation gate; evidence validation; numeric-consistency check; pending findings
-  superseded on re-run; confirmed findings preserved; agent/AI usage records; audit events.
-- **Assistant:** approved-source retrieval, citations, abstention, injection notice, permit access check.
-- **Rules:** 16 rules covering documents, zoning, ADU, administrative, revision age, energy edition.
-- **Workflow:** graph validation including cycles-through-pauses and required human approval; deterministic executor;
-  publish refuses a graph with no human approval node.
-- **Auth:** scrypt hashes, hashed tokens, cookie flags, origin checks, rate limits, session revocation on password reset.
-- **Audit:** per-tenant SHA-256 chain and verification helper.
-- **Jobs:** atomic claim, retries, idempotency, document/review handlers, standalone worker script.
-- **Dashboard:** KPIs, series, department queues, workload, priority queue, activity, AI attention, corrections,
-  bottlenecks, inspections, CSV export — all from SQL.
-
----
-
-## 5. Explicitly not implemented
-
-Do not describe these as available:
-
-1. **Python FastAPI service** — no `apps/ai-service`; processing is TypeScript.
-2. **Redis/BullMQ** — jobs are a SQLite table with an in-process runner.
-3. **PostgreSQL/pgvector/PostGIS** — SQLite only; no vector or spatial database.
-4. **OCR/Tesseract/OpenCV/PyMuPDF** — none; scanned pages are flagged, not read.
-5. **SMTP delivery** — stub throws; console adapter writes files.
-6. **Accela/OpenGov live integrations** — unconfigured stubs, no calls.
-7. **ArcGIS/Socrata live integrations** — adapters only, untested, no credentials.
-8. **S3/MinIO** — adapter exists; never exercised.
-9. **OIDC/SAML/SCIM/MFA** — not implemented.
-10. **MapLibre map** — dependency only.
-11. **PDF.js viewer/review workbench** — dependency only; no viewer.
-12. **Playwright end-to-end suite** — dependency and script only; no config or specs.
-13. **Vitest suites** — dependency and script only; no config or tests.
-14. **Docker Compose / GitHub Actions / OpenTelemetry** — none.
-15. **Fee calculation, payments, appeals, expiry, public records, licensing, 311, code enforcement** — none.
-16. **Platform console and support grants** — no route or grant mechanism.
-17. **Retention/legal-hold enforcement** — fields only.
-18. **Malware scanning / upload hardening** — signature checks only.
-
----
-
-## 6. Testing status
-
-| Check | Status |
-| --- | --- |
-| TypeScript typecheck | Configured (`bun run typecheck`); not re-run in this documentation pass; earlier passed before later UI landed |
-| Unit tests | **None** (0 test files; no `vitest.config.*`) |
-| Integration tests | **None** |
-| Authorization / cross-tenant tests | **None** |
-| Document/rules/workflow/AI tests | **None committed** |
-| Accessibility tests | **None** |
-| Playwright E2E | **None** (no `playwright.config.*`, no specs) |
-| Production build | Not verified in this pass |
-| Manual browser review | Not performed in this pass |
-
-The 28-step acceptance scenario has **not** been executed. Treat any claim that it works as unverified.
-
----
-
-## 7. Known defects and inconsistencies
-
-1. The schema header claims a PostgreSQL translation exists at `infrastructure/migrations/postgres/0001_init.sql`.
-   **That file and directory do not exist.** Fix the comment or add the migration.
-2. `.env.example` says "SMTP adapter is implemented"; `packages/integrations/src/email.ts` has only a throwing stub.
-   Fix the comment.
-3. `packages/integrations/src/crypto.ts` refers to `docs/security/SECURITY.md`; the document is `docs/SECURITY.md`.
-4. `packages/rules-engine/src/library.ts` refers to `fixtures/regulations/cedarbrook`; there is no `fixtures/` directory.
-5. `/signup` and `/forgot-password` are linked from the login page but not implemented. Password-reset and signup APIs
-   exist, so the pages are the gap.
-6. The assistant drawer and command palette are present; their end-to-end behaviour against every route was not verified.
-7. `signStorageUrl` produces `/api/v1/documents/file` URLs, but no route serves them.
-8. SMTP, Accela, and OpenGov throw by design; any UI that implies they work is wrong.
-9. The staff navigation includes routes that are not implemented yet (permits, review, inspections, applicants, inbox,
-   my-work, analytics, platform). They must be hidden or clearly labelled until they exist.
-10. `support.access` exists as a permission but there is no grant model, so the platform operator's restriction is
-    untested beyond `ensurePermitAccess`.
-11. Seed document/finding counts depend on processing success; earlier counts should not be treated as a fixed contract.
-12. No licence file is present.
-13. `APP_ORIGIN`, `AI_REQUEST_TIMEOUT_MS`, `AI_MAX_COST_CENTS_PER_RUN`, and `SEED_DEMO` are documented in `.env.example`
-    but are **not read** by the current code. Origin checks use `Origin`/`Host`; cost and timeout are not enforced from
-    env; seeding is automatic when the database is empty.
-14. Some variables read by code are missing from `.env.example`: `SOCRATA_APP_TOKEN`, `ARCGIS_GEOCODE_URL`,
-    `ARCGIS_PARCEL_LAYER_URL`, and `S3_REGION`. Document them before enabling those adapters.
-15. `.env.example` begins with a stray `[TEMPLATE]` line. Most dotenv parsers ignore it, but remove it before treating the
-    file as a clean template.
-
----
-
-## 8. Recommended next steps (dependency order)
-
-1. **Finish the browser-critical path:** permit list/detail, new application, applicant portal wizard, correction
-   response, review workbench, inspection result. Hide unfinished nav items until each route exists.
-2. **Add the permit/document/correction HTTP APIs** with tests, using the existing server functions; wire signed file
-   upload/download.
-3. **Implement the Playwright acceptance spec** and run it against seeded data; capture a trace.
-4. **Add Vitest suites:** state machine, rules, workflow validation/execution, evidence gates, tenant isolation,
-   authentication, document extraction fixtures.
-5. **Accessibility pass:** keyboard, screen reader, reflow, contrast; fix findings; document the audit.
-6. **Security pass:** cross-tenant matrix, upload hardening, support-access design, CSP, secret validation, dependency
-   scan.
-7. **Production path:** PostgreSQL + migrations, object storage, separate worker, backups, monitoring, retention.
-8. **Update this document and all research claims** after each milestone.
-
----
-
-## 9. What can truthfully be said today
-
-CivicLayer is a working **demonstration** of an evidence-first review architecture: a reproducible fictional tenant,
-a real relational schema, guarded lifecycle transitions, document extraction with coordinates, deterministic rules with
-citations, findings that pass evidence gates, human dispositions, corrections, an audit chain, and a staff dashboard
-computed from records. It is not a complete permitting product, has no automated test evidence, and must not be used for
-real municipal decisions.
+**What can truthfully be said today:** CivicLayer is a working demonstration of an evidence-first review architecture
+with two isolated synthetic tenants, guarded human decisions, traceable findings, draft-to-issuance and
+correction-to-issuance lifecycles that run in a browser, and reproducible unit and end-to-end checks. It is not
+pilot-ready for real municipal decisions.

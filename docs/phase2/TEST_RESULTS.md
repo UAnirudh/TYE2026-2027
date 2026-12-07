@@ -1,7 +1,49 @@
 # Phase 2 test results
 
-**Run: 2026-12-07** on Windows 11 ARM64, Node 24.22.3, Next.js 15.5.29, Bun 1.2.23, dev server
-`127.0.0.1:3100`. Only executed checks are listed. Nothing here proves behaviour that was not exercised.
+**Run: 2026-12-07** on Windows 11 ARM64, Node 24.22.3, Next.js 15.5.29, Bun 1.2.23. Only executed checks are listed.
+Nothing here proves behaviour that was not exercised.
+
+---
+
+## 0. Pilot-readiness checks (latest)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `./node_modules/.bin/tsc -p apps/web/tsconfig.json --noEmit` | **Pass**, exit 0 |
+| Unit tests | `./node_modules/.bin/vitest run` | **Pass**, 5 files / 35 tests |
+| Production build | `cd apps/web && ../../node_modules/.bin/next build` | **Pass**, exit 0, no warnings |
+| Browser + isolation E2E | `./node_modules/.bin/playwright test --reporter=list` | **Pass**, 3 tests in 20.8s |
+
+The Playwright run used `scripts/e2e-server.mjs`: it deleted `data/e2e/`, seeded a fresh isolated database and storage
+directory, then served the production build on `127.0.0.1:3210` with jobs disabled. It did not touch the normal demo
+database. The two tenant-isolation tests and the lifecycle test ran serially in one worker.
+
+```
+Running 3 tests using 1 worker
+  ok 1 permit-lifecycle.spec.ts › applicant completes a draft-to-issuance application and a correction-to-issuance lifecycle
+  ok 2 tenant-isolation.spec.ts › staff cannot read another municipality's permits or documents
+  ok 3 tenant-isolation.spec.ts › applicants only see their own municipality and records
+  3 passed (20.8s)
+```
+
+The lifecycle test drove the applicant wizard from an empty draft: it uploaded the seeded synthetic site plan, ran the
+advisory pre-check, signed the declaration, and submitted. Staff then began intake, accepted the application, began
+department review, advanced to final review, approved with a reason, and issued it. The same test then exercised the
+staff correction composer on the seeded correction candidate, the applicant response and resubmission, staff resolution,
+re-review, approval, issuance, and the applicant's inspection request. The isolation tests checked API permit
+detail, document file access, permit lists across both pages, search, CSV export, staff permit pages, applicant portal
+pages, and cross-tenant 404s in both directions. The staff-notification check is not vacuous: the Brightwater fixture
+notification appears in the server-rendered dashboard HTML, the opened notification menu, and the notifications API,
+while the Cedar-only fixture for the same dual-membership account appears in none of them. The isolation tests also
+attempted cross-tenant corrections, transitions, and an inspection request from a shared applicant who owns permits in
+both municipalities; each was rejected with 404. The CSV checks assert that each export's data-row count equals that
+tenant's API total, so all 127 Cedarbrook permits appear (the export previously stopped at 100).
+
+The build and E2E run exposed and fixed three production defects: a corrupted literal at the end of
+`service-request-catalog.ts`, a parameter-order bug in `listPermits` that made every filtered list return no rows, and a
+staff-detail query that selected `title` from `users` instead of `memberships`. A later probe of the export found a
+fourth, which was also fixed: a permit CSV export capped at 100 rows that silently omitted the rest of the tenant's
+permits.
 
 ---
 
@@ -27,13 +69,13 @@
 | Incomplete resubmit | Applicant on `INCOMPLETE` resubmits before/after uploading | **422** before upload; **200 → RESUBMITTED** after upload |
 | Login redirect guard | Login with `redirectTo: "//evil.example/phish"` and a safe path | **`/staff/dashboard`** for the hostile path; requested safe path preserved |
 | Seed citations | SQL over all findings and correction items | **0 uncited findings**, **0 uncited notice items** |
-| Seed consistency | `tsx scripts/seed.ts` then read-only SQL | 220 findings / 0 uncited / 80 dispositions / 2 notices |
+| Seed consistency | `tsx scripts/seed.ts` then read-only SQL | 2 municipalities; 128 permits; 221 findings; 0 without a regulation section; 81 dispositions; 2 notices |
 | Lint | — | Not run; no ESLint configuration |
-| Playwright / E2E | — | No config or spec; not run |
+| Playwright / E2E | `./node_modules/.bin/playwright test` | **Pass**, 3 tests against a production build and isolated seed |
 | Accessibility audit | — | Not run |
 | Load / performance | — | Not run |
 | Security scan / pen test | — | Not run |
-| Production build | — | Not run in this pass |
+| Production build | `next build` in `apps/web` | **Pass**, exit 0 |
 
 ---
 
@@ -127,31 +169,34 @@ Using the Local Chromium browser against the running dev server:
    finding; the page footer names it as the evidence version and offers a return to the current version. Verified by
    HTTP headers and page markup, not clicked through.
 
-Not browser-checked: applicant wizard submission, correction response, disposition dialog, 311 submission, staff
-intake creation, mobile layouts, keyboard navigation, screen readers.
+Not browser-checked: finding disposition dialog, failure paths (invalid upload, missing declaration, forbidden
+transition), 311 submission, mobile layouts, keyboard navigation, screen readers. Wizard submission, document upload,
+staff intake, correction response, approval, issuance, and the applicant's inspection request are covered by the
+Playwright lifecycle. Intake and corrections are exercised on different applications rather than one continuous record.
 
 ---
 
 ## 6. Seed verification
 
-After a clean database reset and `tsx scripts/seed.ts`:
+After the pilot-readiness seed and `tsx scripts/seed.ts`:
 
 ```
-permits 126
-documents 29 / versions 30
-findings 220 (0 without a regulation section)
-dispositions confirmed 61 / modified 18 / dismissed 1 / pending 140
+municipalities 2
+permits 128 (127 Cedarbrook / 1 Brightwater)
+documents 30 / versions 31
+findings 221 (0 without a regulation section)
+dispositions confirmed 62 / modified 18 / dismissed 1 / pending 140
 correction_notices 2 (one sent, one responded)
 correction_items 6
 inspections 60
-regulations 25 / sections 29
+regulations 26 / sections 30
 compliance_rules 16
 workflow_definitions 2
 evaluation_cases 12
-audit_events 227
+audit_events 229
 service_requests 45 / events 182
 review_runs 11
-users 29
+users 31 / memberships 33 (including 2 Brightwater demo users; the Brightwater applicant and administrator also belong to Cedarbrook for isolation tests)
 tables 70
 ```
 
@@ -164,13 +209,11 @@ items are all `response_submitted` and whose permit is `RESUBMITTED`.
 
 ## 7. Still required before a pilot claim
 
-1. Playwright lifecycle: draft → documents → pre-check → submit → review → disposition → correction → response →
-   resubmission → approval → issuance, with a trace.
-2. Automated cross-tenant tests with a second seeded municipality for lists, search, documents, exports, and IDs.
-3. Integration tests for upload signature, storage authorization, job idempotency, and audit-chain verification.
-4. axe + manual keyboard/screen-reader pass on workbench, wizard, corrections, and 311.
-5. Load test at seed scale and 10× permits; record latency, memory, and job throughput.
-6. Backup/restore drill and a production build in CI.
+1. Add failure-path checks to the Playwright lifecycle (invalid upload, missing declaration, forbidden transition).
+2. Integration tests for upload signature rejection, job idempotency, and audit-chain verification.
+3. axe + manual keyboard/screen-reader pass on workbench, wizard, corrections, and 311.
+4. Load test at seed scale and 10× permits; record latency, memory, and job throughput.
+5. Backup/restore drill and a CI pipeline that runs typecheck, unit, build, and Playwright.
 
 ## 8. Reporting rules
 

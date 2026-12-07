@@ -99,8 +99,8 @@ export function AppShell({ session, variant, groups, items, notifications, unrea
         </main>
         <footer className="mx-auto flex w-full max-w-[1560px] flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-2xs text-ink-subtle sm:px-6 lg:px-8">
           <span>
-            Cedarbrook is a fictional municipality. All permits, documents, and regulations on this instance are
-            synthetic demonstration data.
+            {session.municipalityName ?? "This municipality"} is a fictional demonstration tenant. All permits,
+            documents, and regulations on this instance are synthetic data.
           </span>
           <span className="flex items-center gap-3">
             <a href="/security" className="hover:text-ink">Security</a>

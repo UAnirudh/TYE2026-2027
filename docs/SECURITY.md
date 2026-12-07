@@ -37,8 +37,8 @@ the gaps that must be closed before a municipal pilot. It is not a substitute fo
 
 | Threat | Control | Residual risk |
 | --- | --- | --- |
-| Cross-tenant data access | `municipality_id` predicate plus record-level checks derived from session membership; 404 for other tenants' permits | No automated isolation suite; one missed predicate is a breach |
-| Broken object-level authorization | Applicants scoped to `applicant_user_id`; staff roles checked; auditors read-only | Some new routes may not yet call `ensurePermitAccess`; review required |
+| Cross-tenant data access | `municipality_id` predicate plus record-level checks derived from session membership; 404 for other tenants' permits; two-tenant Playwright suite covers reads and selected writes | Coverage is targeted, not exhaustive; one missed predicate is still a breach |
+| Broken object-level authorization | Applicants scoped to `municipality_id` and `applicant_user_id`; staff roles checked; auditors read-only; inspection requests now call `ensurePermitAccess` | New routes must keep calling the shared check; tests cover the known routes only |
 | Credential stuffing | scrypt hashes, generic errors, rate limit on login (10/min/IP) | No MFA, no breached-password check, IP-based limits can be distributed |
 | Session theft | HTTP-only, SameSite=Lax, `Secure` in production, 7-day TTL, revocation on password reset | No device binding, rotation, or absolute/idle split |
 | CSRF | SameSite cookie plus `Origin` check on mutating API handlers | Origin check allows requests with no `Origin` header (non-browser clients) |
@@ -83,8 +83,8 @@ the gaps that must be closed before a municipal pilot. It is not a substitute fo
 - `packages/integrations/src/storage.ts`: storage keys are validated against traversal and absolute paths; local root is
   outside the web root; files are never served statically.
 - Document versions store SHA-256 checksums; `validateFileSignature` checks `%PDF-`, PNG, and JPEG magic bytes.
-- `signStorageUrl` creates short-lived HMAC-signed URLs. **The `/api/v1/documents/file` route that would verify and serve
-  them is not present in this snapshot.**
+- `signStorageUrl` creates short-lived HMAC-signed URLs. The authenticated document file and page routes verify permit
+  access and support pinned versions.
 - `packages/integrations/src/crypto.ts`: AES-256-GCM with a scrypt-derived key for integration credentials. Key derives
   from `AUTH_SECRET`; production should use a managed KMS.
 - Console email adapter writes to `data/outbox` and logs only recipient and subject, not body.
@@ -117,7 +117,9 @@ the gaps that must be closed before a municipal pilot. It is not a substitute fo
 ### Critical / high
 
 1. **No independent security assessment or penetration test.** Required before real data.
-2. **No automated authorization or cross-tenant test suite.** Isolation is asserted by code review only.
+2. **Authorization coverage is targeted, not exhaustive.** Two Playwright tests cover cross-tenant reads and selected
+   writes (correction, transition, inspection request) with two tenants and a shared applicant. Every route still needs
+   review, and there is no independent security assessment.
 3. **No malware scanning or upload hardening at the HTTP boundary.** Signatures are not enough; add AV, size limits,
    content disarm, and per-tenant quotas.
 4. **No support-access implementation.** Platform operators are blocked from tenant permits, but there is no audited,

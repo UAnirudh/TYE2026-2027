@@ -27,9 +27,9 @@ export default async function PortalInspectionsIndex() {
             ir.result, ir.notes AS result_notes
      FROM inspections i JOIN permits p ON p.id = i.permit_id JOIN properties pr ON pr.id = p.property_id
      LEFT JOIN inspection_results ir ON ir.id = (SELECT id FROM inspection_results WHERE inspection_id = i.id ORDER BY recorded_at DESC LIMIT 1)
-     WHERE p.applicant_user_id = ? AND p.deleted_at IS NULL
+     WHERE p.municipality_id = ? AND p.applicant_user_id = ? AND p.deleted_at IS NULL
      ORDER BY COALESCE(i.scheduled_for, i.created_at) DESC`,
-    [session.user.id],
+    [session.municipalityId ?? "", session.user.id],
   );
 
   return (

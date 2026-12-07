@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const nextConfig: NextConfig = {
+  // Build from a workspace checkout where a parent folder may also contain a
+  // lockfile; tracing must stay anchored to this repository.
+  outputFileTracingRoot: path.join(__dirname, "..", ".."),
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: [

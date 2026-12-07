@@ -13,6 +13,8 @@ const DEMO_ACCOUNTS = [
   { email: "tasha.brooks@cedarbrook.gov", label: "Permit technician" },
   { email: "elena.ortiz@cedarbrook.gov", label: "Inspector" },
   { email: "jordan.reyes@example.com", label: "Applicant" },
+  { email: "maya.chen@brightwater.gov", label: "Brightwater administrator" },
+  { email: "noah.patel@example.com", label: "Brightwater applicant" },
   { email: "alex.chen@civiclayer.example", label: "Platform operator" },
 ];
 

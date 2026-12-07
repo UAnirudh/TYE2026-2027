@@ -86,9 +86,9 @@ export function DemoNotice({ children }: { children?: React.ReactNode }) {
       <p>
         {children ?? (
           <>
-            <strong className="font-semibold">Fictional demonstration data.</strong> Cedarbrook is not a real
-            jurisdiction. Every regulation, section, permit, and address below is synthetic and must not be used as legal
-            or code advice.
+            <strong className="font-semibold">Fictional demonstration data.</strong> This municipality is not a real
+            jurisdiction. Every regulation, section, permit, and address below is synthetic and must not be used as
+            legal or code advice.
           </>
         )}
       </p>

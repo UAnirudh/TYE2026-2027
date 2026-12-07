@@ -1,6 +1,6 @@
 # Phase 2 blockers
 
-**Updated: 2026-12-07 after the implementation pass.** A blocker is an external dependency the repository cannot
+**Updated: 2026-12-07 after the pilot-readiness pass.** A blocker is an external dependency the repository cannot
 resolve by coding alone, or a defect that prevents verification. Resolved items are kept for the record.
 
 ---
@@ -26,8 +26,6 @@ resolve by coding alone, or a defect that prevents verification. Resolved items 
 
 | ID | Blocker | Impact | Next step |
 | --- | --- | --- | --- |
-| B-11 | Only one seeded municipality | Cross-tenant isolation lacks an automated positive/negative test with two tenants | Seed a second municipality and add integration tests for lists, search, documents, exports, and direct IDs |
-| B-12 | No Playwright configuration or lifecycle spec | The discovery-to-issuance flow is not proven in a browser | Add config and a traced lifecycle spec against seeded data |
 | B-13 | Vitest native Rollup package installed outside the lockfile | A clean Windows ARM64 install can fail to start tests | Add the platform optional dependency in install docs/CI; verify clean install |
 | B-14 | No ESLint configuration | Lint script is not meaningful | Add flat config aligned with Next/TS |
 | B-15 | No CI | Regressions land unnoticed | Install, typecheck, unit, integration, e2e, build |
@@ -50,14 +48,16 @@ resolve by coding alone, or a defect that prevents verification. Resolved items 
 
 | ID | Previously | Resolution |
 | --- | --- | --- |
-| R-01 | Permit list/detail/workbench absent | Permit list, detail, review workbench, compare, and staff intake implemented and HTTP-verified; workbench and overlay browser-checked |
-| R-02 | Applicant portal absent | Portal dashboard, applications, wizard, documents, corrections, messages, inspections, profile, signup/reset pages implemented and HTTP-verified |
-| R-03 | 0 dispositions / 0 corrections | Seed selection corrected; 80 dispositions and 2 notices now seeded |
+| R-01 | Permit list/detail/workbench absent | Permit list, detail, review workbench, compare, and staff intake implemented; workbench and overlay browser-checked; staff intake is browser-driven from submission to issuance |
+| R-02 | Applicant portal absent | Portal dashboard, applications, wizard, documents, corrections, messages, inspections, profile, signup/reset pages implemented; wizard submission, upload, pre-check, correction response, and inspection request browser-checked |
+| R-03 | 0 dispositions / 0 corrections | Seed selection corrected; 81 dispositions and 2 notices now seeded |
 | R-04 | Vitest could not start | Native Rollup package installed locally; 35 tests pass (see B-13 for clean-install risk) |
 | R-05 | No PDF viewer or document file route | PDF.js viewer, evidence overlays, authenticated file route, and overlay comparison implemented |
 | R-06 | Login links to missing auth pages | Signup, forgot-password, and reset-password implemented |
 | R-07 | Broken `/docs/limitations` link | Limitations page created and rechecked |
 | R-08 | `.env.example` template marker and false SMTP claim | Template marker removed; SMTP claim corrected; unverified integrations labelled |
+| R-09 | Only one seeded municipality | Brightwater second tenant added; two Playwright tests cover cross-tenant API and page access in both directions |
+| R-10 | No Playwright configuration or lifecycle spec | Config plus three production-build E2E tests; draft-to-issuance and correction-to-issuance lifecycles are browser-driven |
 
 ---
 

@@ -4,6 +4,10 @@
 malware scan, or runtime exploitation was performed. This is a structured threat model and control review, not an
 attestation. CivicLayer claims **no** certification, authorization, or legal compliance.
 
+**Post-capture update (current state):** a two-tenant Playwright suite now covers cross-tenant reads and selected
+writes, including a shared applicant and staff-notification scoping. It is targeted, not an every-route matrix; H-1's
+recommendation for exhaustive coverage and a CI gate still stands.
+
 ---
 
 ## 1. Assets and actors

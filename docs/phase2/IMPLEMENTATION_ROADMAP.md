@@ -8,7 +8,11 @@ Every milestone has exit criteria that require evidence, not a page count.
 
 ## 0. Gate: finish Phase 1 before expanding
 
-Phase 2 assumes a complete, working permitting lifecycle. At capture it is not complete:
+**Update after the pilot-readiness pass:** the core screens, two-tenant isolation suite, and draft-to-issuance and
+correction-to-issuance Playwright flows now exist. The remaining gate work is browser failure-path coverage and putting
+the suite in CI. The paragraph below records the earlier capture.
+
+Phase 2 assumes a complete, working permitting lifecycle. At the earlier capture it was not complete:
 
 - permit list/detail/new and the review workbench are in progress;
 - the applicant portal is in progress;

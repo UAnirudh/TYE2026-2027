@@ -118,8 +118,10 @@ A: Not yet. Email/password with scrypt and HTTP-only sessions is implemented. MF
 
 **Q: How is tenant isolation enforced?**
 A: Every tenant-owned row carries a municipality identifier; queries scope by it and record access is re-checked after
-loading. The tenant is resolved from the membership row, not a browser parameter. **Automated cross-tenant tests do not
-yet exist.** *(Verified by code; needs tests.)*
+loading. The tenant is resolved from the membership row, not a browser parameter. Two Playwright tests cover
+cross-tenant reads and selected writes against a second fictional tenant, including a shared applicant who owns permits
+in both. **Coverage is targeted, not exhaustive, and no independent security assessment has been done.** *(Verified by
+code and tests; broader audit still required.)*
 
 **Q: Do you scan uploads for malware?**
 A: No. File signatures are validated, but there is no AV or sandbox. *(Verified gap.)*

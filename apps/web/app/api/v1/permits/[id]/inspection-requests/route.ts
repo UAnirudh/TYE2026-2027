@@ -2,7 +2,7 @@ import { z } from "zod";
 import { INSPECTION_REQUESTABLE_STATUSES, type PermitStatus } from "@civiclayer/contracts";
 import { appendAuditEvent, notify, nowIso, one, run, uid } from "@civiclayer/database";
 import { ApiError, apiHandler, apiSession, assertSameOrigin, json, rateLimitRequest, readJson } from "@/lib/api";
-import { loadPermitOrThrow } from "@/lib/permits";
+import { ensurePermitAccess, loadPermitOrThrow } from "@/lib/permits";
 
 export const runtime = "nodejs";
 
@@ -21,6 +21,7 @@ export const POST = apiHandler(async (request, { params }) => {
   }
   await rateLimitRequest("inspection:request", 5, 60_000);
   const permit = loadPermitOrThrow(params.id);
+  ensurePermitAccess(session, permit);
   if (permit.applicant_user_id !== session.user.id) {
     throw new ApiError(404, "permit_not_found", "That application does not exist.");
   }

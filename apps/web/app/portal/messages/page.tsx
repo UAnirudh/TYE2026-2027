@@ -26,10 +26,10 @@ export default async function PortalMessagesIndex() {
             (SELECT COUNT(*) FROM messages m WHERE m.permit_id = p.id AND m.visibility = 'applicant') AS message_count,
             0 AS unread
      FROM permits p JOIN properties pr ON pr.id = p.property_id
-     WHERE p.applicant_user_id = ? AND p.deleted_at IS NULL
+     WHERE p.municipality_id = ? AND p.applicant_user_id = ? AND p.deleted_at IS NULL
        AND EXISTS (SELECT 1 FROM messages m WHERE m.permit_id = p.id AND m.visibility = 'applicant')
      ORDER BY last_at DESC`,
-    [session.user.id],
+    [session.municipalityId ?? "", session.user.id],
   );
 
   return (

@@ -199,4 +199,4 @@ export function classifyServiceRequest(description: string, selectedCategory: st
     departmentCode: definition.departmentCode,
     matched: best.matched,
   };
-}?
+}

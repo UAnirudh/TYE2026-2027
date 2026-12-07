@@ -35,7 +35,7 @@ export default async function PortalProfilePage() {
           <p>Signed in as <span className="font-medium text-ink">{session.user.email}</span></p>
           {profile?.created_at ? <p>Applicant profile created {formatDate(profile.created_at)}</p> : null}
           <p>Email verification and notification preferences are managed by the municipality. Contact your permit office to change the email on file.</p>
-          <p>Municipality: {session.municipalityName ?? "Cedarbrook"}</p>
+          <p>Municipality: {session.municipalityName ?? "Not assigned"}</p>
         </CardContent>
       </Card>
     </div>

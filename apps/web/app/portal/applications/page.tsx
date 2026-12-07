@@ -24,8 +24,8 @@ export default async function PortalApplicationsPage() {
     `SELECT p.id, p.permit_number, p.status, pr.address_line1 AS address, t.name AS type_name, p.submitted_at, p.updated_at,
             (SELECT COUNT(*) FROM correction_items ci JOIN correction_notices cn ON cn.id = ci.notice_id WHERE cn.permit_id = p.id AND ci.status = 'open' AND cn.status = 'sent') AS open_corrections
      FROM permits p JOIN properties pr ON pr.id = p.property_id LEFT JOIN permit_types t ON t.id = p.permit_type_id
-     WHERE p.applicant_user_id = ? AND p.deleted_at IS NULL ORDER BY p.updated_at DESC`,
-    [session.user.id],
+     WHERE p.municipality_id = ? AND p.applicant_user_id = ? AND p.deleted_at IS NULL ORDER BY p.updated_at DESC`,
+    [session.municipalityId ?? "", session.user.id],
   );
 
   return (

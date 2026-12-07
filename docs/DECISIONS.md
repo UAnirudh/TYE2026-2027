@@ -172,18 +172,22 @@ events are never updated or deleted by application code.
 
 ---
 
-## ADR-010 — Fictional Cedarbrook as the only seeded tenant
+## ADR-010 — Fictional Cedarbrook and Brightwater as seeded tenants
 
 **Context.** Real permit data is sensitive and cannot be used for a public demo. Fabricated regulations risk being
 mistaken for law.
 
 **Decision.** Seed a fictional Washington municipality, Cedarbrook, with synthetic addresses, applicants, drawings,
-regulations, rules, findings, corrections, inspections, and workflows. Every regulation source is marked fictional. UI
-surfaces show a "Demo data" badge and the footer explains the data is synthetic. A deterministic PRNG makes the seed
-reproducible.
+regulations, rules, findings, corrections, inspections, and workflows. Add a deliberately small second fictional
+tenant, Brightwater, with its own administrator, applicant, permit, document, finding, and synthetic regulation. Both
+tenants are marked `is_demo`; the second exists to prove cross-tenant isolation and the draft-to-issuance and
+correction-to-issuance paths, not to represent a customer. The Brightwater applicant also holds a Cedarbrook fixture permit so a shared-user write attempt
+can be tested. Every regulation source is marked fictional. UI surfaces show a "Demo data" badge and the footer names
+the active fictional tenant. A deterministic PRNG makes the primary seed reproducible.
 
-**Consequences.** Safe to demonstrate; not evidence of real-world accuracy. Rules are illustrative and must not be
-presented as legal requirements. Real deployments require tenant-specific regulation import and approval.
+**Consequences.** Safe to demonstrate; not evidence of real-world accuracy. Two tenants make read and write isolation
+testable. Rules are illustrative and must not be presented as legal requirements. Real deployments require
+tenant-specific regulation import and approval.
 
 **Status.** Accepted; core safety constraint.
 

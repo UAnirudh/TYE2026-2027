@@ -29,6 +29,7 @@ import {
 import { RULE_SECTION_MAP, SEED_REGULATIONS } from "./regulations";
 import { buildDocuments, buildRevisedSitePlan, type DrawingSpec } from "./drawings";
 import { seedServiceRequests } from "./service-requests";
+import { SECOND_TENANT, seedSecondMunicipality } from "./second-municipality";
 
 /* -------------------------------------------------------------------------- */
 /* Deterministic helpers                                                       */
@@ -1287,11 +1288,13 @@ export async function seedDemoDatabase(): Promise<Omit<SeedResult, "durationMs">
     console.warn(`[seed] service requests failed: ${(error as Error).message}`);
   }
 
+  const secondTenant = await seedSecondMunicipality({ passwordHash });
+
   const findingsTotal = count("SELECT COUNT(*) AS c FROM findings");
   return {
     seeded: true,
-    permits: allPermits.length,
-    documents: documentsCreated,
+    permits: allPermits.length + secondTenant.permits,
+    documents: documentsCreated + secondTenant.documents,
     findings: findingsTotal,
     accounts: [
       { email: "dana.whitfield@cedarbrook.gov", role: "municipality_admin" },
@@ -1302,6 +1305,8 @@ export async function seedDemoDatabase(): Promise<Omit<SeedResult, "durationMs">
       { email: "ruth.alvarez@cedarbrook.gov", role: "auditor" },
       { email: "jordan.reyes@example.com", role: "applicant" },
       { email: "alex.chen@civiclayer.example", role: "platform_operator" },
+      { email: SECOND_TENANT.staffEmail, role: "municipality_admin (Brightwater)" },
+      { email: SECOND_TENANT.applicantEmail, role: "applicant (Brightwater)" },
     ],
   };
 }

@@ -12,10 +12,10 @@ has **not** been security-reviewed, and must not be used for real permit decisio
 
 > ### Fictional demonstration data
 >
-> The tenant in this repository, **Cedarbrook, Washington**, is fictional. Every permit, applicant, address, parcel,
-> drawing, inspection, finding, and regulation in the seed data is synthetic. The regulations are illustrative text
-> created for this project — **not real law**. Do not enter real personal information, real drawings, or real
-> government records into this environment.
+> The tenants in this repository, **Cedarbrook, Washington** and **Brightwater, Washington**, are fictional. Every
+> permit, applicant, address, parcel, drawing, inspection, finding, and regulation in the seed data is synthetic. The
+> regulations are illustrative text created for this project — **not real law**. Do not enter real personal
+> information, real drawings, or real government records into this environment.
 
 ---
 
@@ -61,8 +61,9 @@ approval/issuance → inspection → closure, with an audit trail throughout.
 
 The original product brief also specified PostgreSQL/pgvector/PostGIS, Redis/BullMQ, a Python FastAPI service, OCR,
 MinIO/S3, PDF.js, MapLibre, React Flow, and Playwright. Several are **not implemented**: the database is SQLite, jobs
-run in-process, there is no Python service or OCR, S3 is unverified, and the map and browser test suite are absent.
-PDF.js now powers the staff viewer and revision overlay; React Flow is used only by the workflow builder. See
+run in-process, there is no Python service or OCR, S3 is unverified, and the map is absent. PDF.js now powers the staff
+viewer and revision overlay; React Flow is used only by the workflow builder; Playwright covers the draft-to-issuance and
+correction-to-issuance lifecycles and cross-tenant isolation. See
 [`docs/phase2/IMPLEMENTATION_STATUS.md`](docs/phase2/IMPLEMENTATION_STATUS.md) and
 [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) before assuming a capability exists.
 
@@ -86,8 +87,10 @@ civiclayer/
     rules-engine/            Typed rule model, evaluator, units, Cedarbrook rule library
     ui/                      Design-system components
     workflow-engine/         Workflow graph types, validation, deterministic executor, templates
+  tests/e2e/                Playwright cross-tenant and lifecycle specifications
   scripts/
     seed.ts                  Force reseed the demo tenant
+    e2e-server.mjs           Reset data/e2e and serve the production build for Playwright
     reset-demo.ts            Delete the database and stored files, then reseed
     worker.ts                Standalone job runner
   data/                      Runtime database and private document storage (gitignored)
@@ -149,7 +152,8 @@ that `APP_ORIGIN` is currently a documented value, not read by the code; origin 
 | `bun run typecheck` | TypeScript project check |
 | `bun run build` | Production build |
 | `bun run start` | Start the production server |
-| `bun run test` | Vitest: **35 unit tests in 5 files**. `test:e2e` remains configured with no Playwright suite |
+| `bun run test` | Vitest: **35 unit tests in 5 files** |
+| `bun run test:e2e` | Playwright: **3 tests** against a production build and a fresh isolated database on port 3210 |
 
 ### Demo accounts
 
@@ -166,25 +170,31 @@ Password for all demonstration accounts: **`Demo!Passw0rd`** (override with `DEM
 | `jordan.reyes@example.com` | Applicant | Apply, upload, respond to corrections |
 | `alex.chen@civiclayer.example` | Platform operator | Platform console (no tenant document access) |
 
-Two additional seeded staff accounts (`jonah.feld@cedarbrook.gov`, `owen.kim@cedarbrook.gov`) share the same demo
-password and exercise the second reviewer and second technician personas.
+Two additional Cedarbrook staff accounts (`jonah.feld@cedarbrook.gov`, `owen.kim@cedarbrook.gov`) share the same demo
+password and exercise the second reviewer and second technician personas. The second fictional tenant has two accounts:
+
+| Account | Role | Use |
+| --- | --- | --- |
+| `maya.chen@brightwater.gov` | Municipality administrator | Cross-tenant and lifecycle checks; also holds a Cedar staff fixture membership |
+| `noah.patel@example.com` | Applicant | Brightwater application; also owns a Cedar isolation fixture permit |
 
 ### Seeded demonstration data
 
 The reproducible seed (`scripts/seed.ts`, deterministic PRNG) creates:
 
-- 1 fictional municipality and organisation, 5 departments
-- 8 staff + 20 applicant users + 1 platform operator
-- 5 permit types with form schemas and required-document checklists
-- 126 permits across the full lifecycle, including overdue files and mixed correction states
+- 2 fictional municipalities and organisations, 6 departments
+- 8 Cedarbrook staff + 20 Cedarbrook applicants + 2 Brightwater demo users + 1 platform operator
+- 6 permit types with form schemas and required-document checklists
+- 128 permits across the full lifecycle, including a Brightwater correction candidate and a shared-applicant isolation fixture
 - Generated plan-set PDFs and derived document packages for the review candidates
-- 25 illustrative regulations with sections, keywords, and approved/draft states
+- 26 illustrative regulations with sections, keywords, and approved/draft states
 - 16 deterministic compliance rules with citations
 - Findings, reviewer dispositions, correction notices/responses, inspections, workflow definitions, and audit events
 - 12 labelled evaluation cases (dev and holdout splits)
 
-The most recent development seed reported **126 permits, 29 documents, and 220 findings** (all with citations). Re-run
-`./node_modules/.bin/tsx scripts/seed.ts` to regenerate; the counts can vary slightly if seed logic changes.
+The most recent seed reported **2 municipalities, 128 permits, 30 documents / 31 versions, and 221 findings** (every
+finding has a regulation section). Re-run `./node_modules/.bin/tsx scripts/seed.ts` to regenerate; the counts can vary
+slightly if seed logic changes. Brightwater data is explicitly labelled synthetic in its tenant record and seed notice.
 
 ---
 
@@ -233,12 +243,13 @@ Copy `.env.example` and adjust. The defaults run the full demo offline.
 - Staff knowledge base, regulations, permit-type, form, department, integration, audit, settings, workflow, agent, and
   evaluation screens (present in the tree; not all verified)
 - Login, applicant signup, verification, password reset, global search, notification APIs
-- Fictional Cedarbrook seed and reproducible reset
+- Fictional Cedarbrook and Brightwater seeds, with reproducible reset
 
 The applicant portal, permit table/detail, review workbench, revision comparison, inspection screens, staff intake,
 auth pages, platform console, and 311 workspace are now present. The workbench, revision overlay, auth, permit, portal,
-and 311 routes were HTTP-checked, and the workbench/overlay were rendered in a browser; the full lifecycle was not driven
-end-to-end in a browser. Business licensing, public records, forecasting/simulation/ROI, the developer API, and the
+and 311 routes were HTTP-checked, and the workbench/overlay were rendered in a browser; draft-to-issuance and
+correction-to-issuance are driven in a browser on separate applications. Business licensing, public records,
+forecasting/simulation/ROI, the developer API, and the
 security/AI-governance consoles are **not implemented**. The authoritative status is in
 [`docs/phase2/IMPLEMENTATION_STATUS.md`](docs/phase2/IMPLEMENTATION_STATUS.md); do not infer a capability from the
 navigation design alone.
@@ -247,10 +258,15 @@ navigation design alone.
 
 ## Testing status
 
-The repository now has five Vitest suites: lifecycle/role gates, rules evaluation, workflow validation, evidence and
-upload safety, and 311 policy (**35 tests passing**; see `docs/phase2/TEST_RESULTS.md`). There is still no
-`playwright.config.*`, no E2E lifecycle suite, and no automated cross-tenant, accessibility, or load test. The
-end-to-end acceptance scenario is therefore **not verified**, and test coverage remains a required next step.
+The repository has five Vitest suites (lifecycle/role gates, rules evaluation, workflow validation, evidence and upload
+safety, and 311 policy: **35 tests passing**) and three Playwright tests (cross-tenant isolation in both directions and
+an applicant draft carried through upload, pre-check, submission, intake, approval and issuance, plus the seeded
+correction-to-issuance lifecycle: **3 passing**). The E2E runner reseeds `data/e2e/` and serves a production build;
+it does not touch the normal demo database. See `docs/phase2/TEST_RESULTS.md` for commands and outputs.
+
+There is still no CI, accessibility audit, load test, or exhaustive endpoint integration suite. The browser suites use
+separate applications for intake and corrections and do not cover failure paths. Test coverage remains a required next
+step.
 
 Type checking is configured (`bun run typecheck`). Run it before trusting a change.
 

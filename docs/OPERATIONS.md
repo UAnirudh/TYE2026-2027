@@ -66,8 +66,8 @@ are **not read** by the current code. Do not assume changing them changes behavi
 | `./node_modules/.bin/tsx scripts/seed.ts` | Force a full reseed of the demo tenant |
 | `./node_modules/.bin/tsx scripts/reset-demo.ts` | Delete the database and local storage, then reseed |
 | `./node_modules/.bin/tsx scripts/worker.ts` | Standalone job loop via `tsx` (Node) |
-| `bun run test` | Vitest script; **no tests/config exist** |
-| `bun run test:e2e` | Playwright script; **no tests/config exist** |
+| `bun run test` | Vitest: 35 unit tests in 5 files |
+| `bun run build` then `bun run test:e2e` | Playwright: 3 tests against a production build and fresh isolated seed on port 3210 |
 
 ### Port already in use (Windows)
 
@@ -77,6 +77,19 @@ taskkill //F //PID <pid>          # only if you own that process
 ```
 
 Then start on another port and use that origin consistently. Never kill a process you do not recognise.
+
+### End-to-end tests
+
+Playwright needs a production build first; the E2E launcher refuses to start without `apps/web/.next/BUILD_ID`.
+
+```bash
+cd apps/web && ../../node_modules/.bin/next build && cd ../..
+./node_modules/.bin/playwright test --reporter=list
+```
+
+The launcher deletes and reseeds `data/e2e/`, disables jobs, and serves `next start` on `127.0.0.1:3210`. It does not
+touch the normal `data/civiclayer.db`. If a run is interrupted, check for a listener on 3210 before retrying; only kill
+the Playwright-owned process.
 
 ---
 

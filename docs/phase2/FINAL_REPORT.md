@@ -20,9 +20,10 @@ Phase 2 closed the previously missing product loop:
 - 311 requests provide a second real municipal service on the same case, document, audit, and notification foundation;
 - a platform console gives aggregate tenant and AI-cost visibility without granting tenant-record access.
 
-The platform is **demonstration-ready**. It is **not pilot-ready**, because accuracy has not been measured on authorised
-data, there is only one seeded tenant, no browser E2E suite, no independent security or accessibility assessment, and
-several advertised capabilities (business licensing, public records, forecasting, developer API) remain unimplemented.
+The platform is **demonstration-ready**, including a two-tenant isolation suite and browser-driven draft-to-issuance and
+correction-to-issuance lifecycles. It is **not pilot-ready**, because accuracy has not been measured on authorised data,
+there is no independent security or accessibility assessment, the browser flows do not cover failure paths, and several
+advertised capabilities (business licensing, public records, forecasting, developer API) remain unimplemented.
 
 ---
 
@@ -103,7 +104,7 @@ Recorded in `TEST_RESULTS.md`:
 - HTTP: document reads default to the current version and pin correctly when asked; missing submission declaration 422;
   inspection request on an inspections-in-progress permit 201; wrong-status correction send 409 with no insert;
   correction response marks items and moves the permit to resubmitted.
-- Seed: 80 dispositions and 2 correction notices now exist, so reviewer agreement and the correction demo are populated.
+- Seed: 81 dispositions and 2 correction notices now exist, so reviewer agreement and the correction demo are populated.
 
 ---
 
@@ -128,9 +129,9 @@ Each is listed in `IMPLEMENTATION_STATUS.md` and `BLOCKERS.md`; marketing copy m
 
 ## 7. Test results
 
-See `TEST_RESULTS.md` for commands and outputs. Summary: **35 unit tests pass**, typecheck passes, selected HTTP and
-browser checks pass. No integration suite, no Playwright suite, no accessibility audit, no load test, no penetration test,
-and no production build ran in this pass. Those are gaps, not silent passes.
+See `TEST_RESULTS.md` for commands and outputs. Summary: **35 unit tests pass**, **3 Playwright tests pass** against a
+production build and fresh isolated seed, typecheck passes, and the production build passes. No exhaustive integration
+suite, accessibility audit, load test, or penetration test ran. Those are gaps, not silent passes.
 
 ---
 
@@ -140,7 +141,7 @@ No measured precision, recall, F1, citation accuracy, or extraction accuracy is 
 
 - 12 synthetic evaluation cases;
 - an evaluations page and rules harness;
-- reviewer dispositions (61 confirmed, 18 modified, 1 dismissed, 140 pending) that can seed a feedback dataset **only with
+- reviewer dispositions (62 confirmed, 18 modified, 1 dismissed, 140 pending) that can seed a feedback dataset **only with
   authorization**;
 - evidence gates that abstain when citation or page evidence is missing.
 
@@ -221,8 +222,9 @@ Overall: **demonstration-ready, not pilot-ready, not production-validated.**
 
 ## 15. Remaining technical debt
 
-1. No integration/E2E/accessibility/load/security test suites.
-2. Single-tenant seed and no automated cross-tenant matrix.
+1. No exhaustive integration, accessibility, load, or security suites; the Playwright suite is local-only.
+2. The browser lifecycle is split across two applications: a new draft runs from wizard to issuance, while corrections
+   use a seeded candidate. Failure paths are not covered.
 3. PDF worker copy is manual; Rollup native dependency is local-only.
 4. No migration tool, CI, lint configuration, or backup automation.
 5. In-process queue and SQLite writer.

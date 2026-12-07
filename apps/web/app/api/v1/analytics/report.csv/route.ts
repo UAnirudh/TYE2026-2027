@@ -36,7 +36,8 @@ export const GET = apiHandler(async (request) => {
     ...summary.stages.map((stage) => ["Stage", stage.stage, stage.medianDays?.toFixed(2) ?? ""]),
   ];
   const body = rows.map((row) => row.map(csvCell).join(",")).join("\n");
-  const filename = `civiclayer-cedarbrook-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
+  const tenantSlug = (session.municipalitySlug ?? "municipality").replace(/[^a-z0-9-]/gi, "-").toLowerCase();
+  const filename = `civiclayer-${tenantSlug}-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
   return new Response(body, {
     headers: {
       "content-type": "text/csv; charset=utf-8",

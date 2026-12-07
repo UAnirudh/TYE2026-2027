@@ -19,10 +19,13 @@ export const GET = apiHandler(async (request) => {
     created_at: string;
   }>(
     `SELECT id, title, body, link, kind, read_at, created_at FROM notifications
-     WHERE user_id = ? ORDER BY created_at DESC LIMIT ?`,
-    [session.user.id, limit],
+     WHERE user_id = ? AND municipality_id = ? ORDER BY created_at DESC LIMIT ?`,
+    [session.user.id, session.municipalityId ?? "", limit],
   );
-  const unread = count("SELECT COUNT(*) AS c FROM notifications WHERE user_id = ? AND read_at IS NULL", [session.user.id]);
+  const unread = count("SELECT COUNT(*) AS c FROM notifications WHERE user_id = ? AND municipality_id = ? AND read_at IS NULL", [
+    session.user.id,
+    session.municipalityId ?? "",
+  ]);
   return json({ notifications, unread });
 });
 
@@ -33,9 +36,18 @@ export const POST = apiHandler(async (request) => {
   const session = await apiSession();
   const body = await readJson(request, markSchema);
   if (body.all) {
-    run("UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL", [nowIso(), session.user.id]);
+    run("UPDATE notifications SET read_at = ? WHERE user_id = ? AND municipality_id = ? AND read_at IS NULL", [
+      nowIso(),
+      session.user.id,
+      session.municipalityId ?? "",
+    ]);
   } else if (body.id) {
-    run("UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ?", [nowIso(), body.id, session.user.id]);
+    run("UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ? AND municipality_id = ?", [
+      nowIso(),
+      body.id,
+      session.user.id,
+      session.municipalityId ?? "",
+    ]);
   }
   return json({ ok: true });
 });

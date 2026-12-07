@@ -1,23 +1,30 @@
 # Phase 2 implementation status
 
-**Snapshot: 2026-12-07, after the Phase 2 implementation pass.** Every claim below was checked on this tree in this
+**Snapshot: 2026-12-07, after the pilot-readiness pass.** Every claim below was checked on this tree in this
 environment. Where a check was not run, that is stated. The tree wins over this document.
 
 ---
 
 ## 1. Headline
 
-CivicLayer now has an **implemented permitting lifecycle path**, spot-checked at the API and page level: an applicant
-can create an application, upload documents, run an evidence-linked pre-check, submit with a stored declaration,
-receive and answer a correction notice, request an inspection, and see staff-confirmed findings. Staff can work the
-queue, review documents with a PDF viewer and evidence overlays, record dispositions, send corrections, compare
-revisions, and act on the permit only through the human-controlled state machine. The lifecycle has **not** been
-driven end-to-end in one browser session; the checks are separate HTTP/browser probes listed below.
+CivicLayer now has an **implemented permitting lifecycle path**. An applicant can create an application, upload
+documents, run an evidence-linked pre-check, submit with a stored declaration, receive and answer a correction notice,
+request an inspection, and see staff-confirmed findings. Staff can work the queue, review documents with a PDF viewer and
+evidence overlays, record dispositions, send corrections, compare revisions, and act on the permit only through the
+human-controlled state machine.
 
-It is **pilot-shaped but not pilot-ready**: multi-tenant isolation has only a single seeded tenant and one negative
-HTTP check, the AI quality evidence is synthetic, accessibility and security have not been independently assessed, and
-business licensing, public records, forecasting, scenario planning, ROI reporting, the developer platform, and the
-commercial billing layer are not implemented.
+The draft-to-issuance and correction-to-issuance paths are now driven in one browser session by Playwright against a
+production build. That run exposed and fixed three production defects (a corrupted source literal, a permit-list
+parameter-order bug that returned no rows, and a staff-detail query that selected `title` from `users`); a later export
+probe found and fixed a fourth, a permit CSV export capped at 100 rows that silently omitted the rest of a tenant's
+permits. A second
+fictional tenant, Brightwater, and an automated cross-tenant API/UI suite are also present. The test creates and
+submits a new application, takes it through intake to issuance, then exercises corrections on the seeded candidate;
+the two are different records, and failure paths remain covered by separate HTTP checks.
+
+It remains **pilot-shaped but not pilot-ready**: the AI quality evidence is synthetic, accessibility and security have
+not been independently assessed, there is no CI or load test, and business licensing, public records, forecasting,
+scenario planning, ROI reporting, the developer platform, and the commercial billing layer are not implemented.
 
 ---
 
@@ -27,6 +34,10 @@ commercial billing layer are not implemented.
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | **exit 0** |
 | `vitest run` | **35 tests in 5 files, all passing** |
+| `next build` (production) | **exit 0**, no lockfile-root warning after pinning `outputFileTracingRoot` |
+| `playwright test` | **3 tests passing** against a production build and fresh isolated seed |
+| Cross-tenant API and UI isolation | **2 Playwright tests passing** in both directions; permits, files, search, CSV, staff pages, portal pages, and cross-tenant write attempts (correction, transition, inspection request) by a shared applicant |
+| Browser lifecycle | **1 Playwright test passing**: applicant draft → upload → pre-check → submission → staff intake → approval → issuance, then a seeded candidate through correction → response/resubmission → resolution → re-review → approval → issuance → inspection request |
 | Browser: `/staff/permits/permit_011/review` | PDF.js rendered page 1 (canvas 367×475 device pixels); findings list, citations, and coverage panel present; no console errors |
 | Browser: `/staff/permits/permit_011/compare?mode=overlay` | two page canvases rendered, overlay opacity 0.5, **22 changed-text boxes**, 6 added / 27 removed extracted lines, 2 dimension-related text changes, 2 changed pages; no console errors |
 | HTTP: document default and pinned version | `/pages` and `/file` without `version` return the **current** v2 (1 page); `?version=<v1>` returns v1 (2 pages); file response carries `x-document-version-id` |
@@ -42,7 +53,7 @@ commercial billing layer are not implemented.
 | HTTP: applicant opens another applicant's portal application page | **404** |
 | HTTP: unauthenticated permit API | **401** |
 | HTTP: login POST from a foreign Origin | **403** |
-| Seed | 126 permits, 29 documents / 30 versions, 220 findings (**0 uncited**), **80 dispositions**, **2 correction notices / 6 items**, 60 inspections, 25 regulations / 29 sections, 16 rules, 2 workflows, 12 evaluation cases, 227 audit events, 45 service requests |
+| Seed | 2 municipalities, 128 permits (127 Cedarbrook / 1 Brightwater), 30 documents / 31 versions, 221 findings (**0 without a regulation section**), 81 dispositions, 2 correction notices / 6 items, 60 inspections, 26 regulations / 30 sections, 16 rules, 2 workflows, 12 evaluation cases, 229 audit events, 45 service requests |
 
 Commands are recorded in `TEST_RESULTS.md`.
 
@@ -109,13 +120,13 @@ Commands are recorded in `TEST_RESULTS.md`.
 | --- | --- | --- |
 | Marketing site | Demonstration-ready | Home, product, solutions, security, about, demo, contact, limitations; no pricing or developer pages |
 | Auth (password, sessions, roles) | Functional, HTTP-verified | No MFA, SSO, SAML/OIDC, or email delivery |
-| Tenant isolation | Code-enforced; **one positive/negative applicant check** | No second seeded tenant or automated cross-tenant suite |
-| Applicant portal | Demonstration-ready | Browser-checked dashboard/detail; wizard submitted via API not browser-driven end-to-end |
+| Tenant isolation | Automated API + UI proof | Brightwater second tenant; permits, documents, search, CSV, staff pages, and portal pages checked in both directions |
+| Applicant portal | Demonstration-ready | Browser-checked dashboard/detail, wizard submission, document upload, pre-check, correction response, and inspection request |
 | Staff permit workspace | Demonstration-ready | List/detail/workbench/compare HTTP 200; workbench and overlay browser-checked |
 | Document upload/processing | Functional | PDF text extraction; no OCR, no malware scan |
 | Evidence-linked findings | Functional with synthetic documents | Citation and page gates; quality not measured on real data |
-| Reviewer dispositions | Functional; 80 seeded | Workbench dialog not exercised in browser in this pass |
-| Corrections | Functional; 2 seeded notices | Applicant response path HTTP-reachable; full cycle not browser-driven |
+| Reviewer dispositions | Functional; 81 seeded | Workbench dialog not exercised in browser in this pass |
+| Corrections | Functional; browser-verified cycle | Playwright drives notice → response → resubmission → resolution → approval → issuance → inspection request; 2 notices also seeded |
 | Inspections | Functional (desktop) | No calendar, map, offline mode, photos, or voice notes |
 | Regulations-as-code | Seeded rules only | No visual rule authoring, test cases, publishing, rollback |
 | Regulatory dependency graph | **Not implemented** | Knowledge base and sections exist; relationships beyond references are absent |
@@ -136,7 +147,7 @@ Commands are recorded in `TEST_RESULTS.md`.
 | Accessibility | Unverified | Semantic HTML and focus styles; no axe/manual/AT audit |
 | i18n / Spanish | **Not implemented** | English strings inline |
 | Dark theme | **Not implemented** | Light theme only |
-| Automated tests | 35 unit tests | No integration, E2E, accessibility, or load tests |
+| Automated tests | 35 unit tests + 3 Playwright tests | No CI, accessibility, load, or exhaustive endpoint integration tests |
 | CI / deployment | **Not implemented** | Local loopback only |
 | Performance evidence | **Not measured** | SQLite single writer; in-process jobs |
 
@@ -168,19 +179,20 @@ forecasting/simulation/ROI, onboarding wizard, security/AI-governance centers, s
 
 | Table | Rows |
 | --- | --- |
-| permits | 126 |
-| documents / versions | 29 / 30 |
-| findings | 220 (140 pending, 61 confirmed, 18 modified, 1 dismissed; every row has a regulation citation) |
+| municipalities / organisations | 2 / 2 |
+| permits | 128 (127 Cedarbrook / 1 Brightwater) |
+| documents / versions | 30 / 31 |
+| findings | 221 (140 pending, 62 confirmed, 18 modified, 1 dismissed; every row has a regulation citation) |
 | correction_notices / items | 2 / 6 |
 | inspections | 60 |
-| regulations / sections | 25 / 29 |
+| regulations / sections | 26 / 30 |
 | compliance_rules | 16 |
 | workflow_definitions | 2 |
 | evaluation_cases | 12 |
-| audit_events | 227 |
+| audit_events | 229 |
 | service_requests / events | 45 / 182 |
 | review_runs | 11 |
-| users | 29 |
+| users / memberships | 31 / 33 (8 Cedarbrook staff, 20 Cedarbrook applicants, 2 Brightwater demo users, 1 platform operator; the Brightwater applicant and administrator also hold Cedarbrook memberships for isolation tests) |
 | tables | 70 |
 
 The seed now produces a coherent demo: reviewed applications receive dispositions, one permit remains
@@ -191,9 +203,10 @@ The seed now produces a coherent demo: reviewed applications receive disposition
 
 ## 7. Known defects and risks
 
-1. **No second tenant fixture**: tenant isolation is enforced in code and checked for applicant ownership, but a
-   cross-municipality staff test is not automated.
-2. **No Playwright suite**: the lifecycle has not been driven end-to-end in a browser; API and page checks are separate.
+1. **The E2E suite is not in CI**: it requires a prior production build and a manually started isolated runner, and
+   nothing prevents a red suite from merging.
+2. **The browser lifecycle is split across two applications**: a new draft runs through intake to issuance, while
+   corrections use a seeded candidate. Failure paths are not part of the browser flow.
 3. **PDF viewer depends on a static worker copy** at `apps/web/public/vendor/pdf.worker.min.mjs`. It is not generated by
    the install; a clean clone must copy it or switch to a bundler-safe worker import.
 4. **Review workbench evidence box** relies on extracted text coordinates; scanned pages without a text layer have no
@@ -202,12 +215,12 @@ The seed now produces a coherent demo: reviewed applications receive disposition
 5. **Revision comparison is text-first**: raster overlay does not measure geometry, detect erased vector content, or
    validate dimensions. Changed-text boxes align to extracted line boxes and can overlap or miss when the PDF has no
    useful text positions.
-6. **Seed correction history is synthetic**: the notice items and response are seeded, and the responded notice’s items
-   are marked `response_submitted`; the notice was not produced through the composer in this pass.
+6. **Seed correction history is synthetic**: the seeded notice and response were written by the seed, not produced
+   through the composer; the Playwright flow exercises a separately created notice end to end.
 7. **Business licensing and public records remain absent** despite marketing navigation to a licensing solution page.
    The limitations page states this explicitly.
 8. **No CSP/HSTS, MFA, malware scanning, or retention enforcement**; rate limits are in-memory.
-9. **No CI, lint configuration, migration tool, backup/restore drill, or load test.**
+9. **No lint configuration, migration tool, backup/restore drill, or load test.**
 10. **Spanish localization and dark theme** are not implemented.
 11. **Rollup native dependency** for Vitest was installed manually into `node_modules` on this Windows ARM64 machine;
     it is not represented in the lockfile. CI must install the correct optional dependency.
@@ -218,9 +231,10 @@ The seed now produces a coherent demo: reviewed applications receive disposition
 
 ## 8. Recommended next sequence
 
-1. Add a second seeded municipality and automated cross-tenant API/page tests; add Playwright lifecycle specs.
-2. Build business licensing using the shared permit/workflow/document infrastructure, then public records with a real
+1. Put typecheck, unit tests, the production build, and Playwright in CI with the E2E runner.
+2. Add failure-path checks to the browser lifecycle (invalid upload, missing declaration, forbidden transition).
+3. Build business licensing using the shared permit/workflow/document infrastructure, then public records with a real
    redaction pipeline; only then advertise them.
-3. Add evaluation measurement on a labelled, authorized holdout and publish sample sizes.
-4. Implement the rule authoring/publishing loop and the onboarding wizard.
-5. Security hardening and independent accessibility/penetration assessment before any pilot.
+4. Add evaluation measurement on a labelled, authorized holdout and publish sample sizes.
+5. Implement the rule authoring/publishing loop and the onboarding wizard.
+6. Security hardening and independent accessibility/penetration assessment before any pilot.

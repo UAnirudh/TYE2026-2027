@@ -67,7 +67,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     <div className="space-y-5">
       <PageHeader
         title="Analytics"
-        description={`Operational metrics computed from stored records for the ${days}-day period ending today. Everything on this page is from the fictional Cedarbrook demonstration database.`}
+        description={`Operational metrics computed from stored records for the ${days}-day period ending today. Everything on this page is from the fictional ${session.municipalityName ?? "municipal"} demonstration database.`}
         actions={
           <>
             <div className="inline-flex rounded-md border border-line bg-surface p-0.5" role="group" aria-label="Date range">

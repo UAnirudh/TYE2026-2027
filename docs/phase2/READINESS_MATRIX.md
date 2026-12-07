@@ -1,6 +1,6 @@
 # Readiness matrix
 
-**Captured: 2026-12-07.** Conservative by design. "Pilot-ready" means a city could use it with named conditions and
+**Captured: 2026-12-07; updated after the pilot-readiness pass.** Conservative by design. "Pilot-ready" means a city could use it with named conditions and
 human oversight, not that it is safe for unrestricted production. "Production-validated" requires independent evidence
 that does not exist for any capability in this repository.
 
@@ -24,16 +24,16 @@ No capability is production-validated. Nothing here is a certification.
 | Capability | Demonstration | Pilot | Production | Conditions / evidence |
 | --- | --- | --- | --- | --- |
 | Marketing site | **Yes** | **Conditional** | No | No lead capture, pricing, privacy notice, or integration pages |
-| Email/password auth + roles | **Yes** | **Conditional** | No | Signup/reset pages, MFA, cross-tenant tests, session management needed |
-| Tenant isolation | **Code only** | **No** | No | No automated cross-tenant proof; single seeded tenant |
+| Email/password auth + roles | **Yes** | **Conditional** | No | Signup/reset pages and cross-tenant tests exist; MFA and session management still needed |
+| Tenant isolation | **Yes (synthetic)** | **Conditional** | No | Two-tenant Playwright suite covers permits, files, search, CSV, and both UI roles; broader endpoint audit still needed |
 | Staff shell / dashboard | **Yes** | **Conditional** | No | Browser/a11y verification; previous-period comparisons incomplete |
-| Permit list/detail | **In progress** | No | No | Not present at capture |
-| Review workbench | **In progress** | No | No | No PDF viewer, evidence navigation, or coverage panel |
-| Applicant portal | **In progress** | No | No | Core lifecycle missing at capture |
-| Document upload/versioning | **Backend only** | No | No | No upload/download route or viewer; no AV/OCR |
+| Permit list/detail | **Yes** | **Conditional** | No | Browser/API checked; list bug fixed during E2E |
+| Review workbench | **Yes** | **Conditional** | No | PDF viewer, evidence navigation, and coverage panel browser-checked |
+| Applicant portal | **Yes** | **Conditional** | No | Dashboard/detail, wizard submission, document upload, pre-check, correction response, and inspection request browser-checked |
+| Document upload/versioning | **Yes** | **Conditional** | No | Authenticated upload/download route and viewer; no AV/OCR |
 | Evidence-linked findings | **Yes (synthetic)** | **Conditional** | No | Citation/evidence gates; no representative accuracy data |
-| Reviewer dispositions | **Backend** | No | No | No dispositions in seed; UI in progress |
-| Corrections/resubmission | **Partial** | No | No | 0 notices; composer/response UI incomplete |
+| Reviewer dispositions | **Yes** | **Conditional** | No | Seeded dispositions; workbench dialog not exercised in the latest browser pass |
+| Corrections/resubmission | **Yes** | **Conditional** | No | Playwright drives notice → response → resubmission → resolution → approval |
 | Inspections | **Yes** | **Conditional** | No | Desktop only; author-verified; no mobile/offline/photos |
 | Knowledge search | **Yes** | **Conditional** | No | Fictional code; lexical embeddings; no ingestion/approval UI |
 | Regulations-as-code | No | No | No | Rules are seeded code, not authorable |
@@ -78,12 +78,12 @@ A production pilot with real applicants is **not** supported by this build.
 
 | Gate | Status | Notes |
 | --- | --- | --- |
-| Phase 1 lifecycle passes in a browser | No | Core surfaces in progress |
-| Playwright acceptance suite green | No | 0 tests |
-| Unit/integration/tenant-isolation suites green | No | Vitest install broken |
-| Seed shows corrections and dispositions | No | 0 notices, all findings pending |
-| Document upload/download with auth | No | Route absent at capture |
-| PDF viewer with evidence highlight | No | Not implemented |
+| Phase 1 lifecycle passes in a browser | Partial | Draft → upload → pre-check → submission → intake → approval → issuance passes; corrections → issuance and the inspection request also pass, but on a separate seeded application. Failure paths are not covered. |
+| Playwright acceptance suite green | Yes | 3 tests, locally; not in CI |
+| Unit/integration/tenant-isolation suites green | Yes | 35 unit + 3 Playwright; targeted rather than exhaustive |
+| Seed shows corrections and dispositions | Yes | 2 notices / 6 items and 81 dispositions in 221 findings |
+| Document upload/download with auth | Yes | Authenticated route and version pinning HTTP-checked |
+| PDF viewer with evidence highlight | Yes | Workbench and overlay browser-checked |
 | MFA for staff | No | Not implemented |
 | CSP/HSTS, upload hardening | No | Missing |
 | Accessibility audit + fixes | No | Not performed |
@@ -98,12 +98,13 @@ A production pilot with real applicants is **not** supported by this build.
 
 ## 5. Overall assessment
 
-- **Demonstration-ready:** yes, for a guided, synthetic walkthrough of the evidence-first architecture — once the permit
-  and portal screens land.
-- **Pilot-ready:** **no.** The gap is testing, security, accessibility, retention, and the core lifecycle, not feature
+- **Demonstration-ready:** yes, for a guided, synthetic walkthrough of the evidence-first architecture, including the
+  browser-driven draft-to-issuance and correction-to-issuance paths.
+- **Pilot-ready:** **no.** The gap is now representative accuracy, security, accessibility, retention, and CI, not the
+  core lifecycle or tenant proof.
   count.
 - **Production-validated:** **no.** Nothing has been independently assessed.
 
-The fastest credible path is not more modules. It is: finish the lifecycle, prove it with tests, fix the safety and
-accessibility gaps, run a shadow evaluation on authorized data, and publish the results — including what the system
-missed.
+The fastest credible path is not more modules. It is: add browser failure paths, put the suite in CI, fix the
+safety and accessibility gaps, run a shadow evaluation on authorized data, and publish the results —
+including what the system missed.

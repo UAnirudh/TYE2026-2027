@@ -174,7 +174,7 @@ export function listPermits(session: SessionContext, filters: PermitFilters): Pe
             p.assigned_reviewer_id AS reviewer_id, p.submitted_at, p.target_review_at,
             (SELECT COUNT(*) FROM findings f WHERE f.permit_id = p.id AND f.reviewer_disposition = 'pending' AND f.superseded_at IS NULL) AS pending_findings,
             p.updated_at AS last_activity, p.priority, p.valuation_cents,
-            CAST((julianday(?) - julianday(COALESCE(
+            CAST((julianday('now') - julianday(COALESCE(
               (SELECT MAX(h.created_at) FROM permit_status_history h WHERE h.permit_id = p.id), p.created_at
             ))) AS INTEGER) AS days_in_stage
      FROM permits p
@@ -183,9 +183,9 @@ export function listPermits(session: SessionContext, filters: PermitFilters): Pe
      LEFT JOIN departments d ON d.id = p.assigned_department_id
      LEFT JOIN users u ON u.id = p.assigned_reviewer_id
      WHERE ${where}
-     ORDER BY ${sortKey} ${direction} NULLS LAST, p.updated_at DESC
+     ORDER BY ${sortKey} ${direction} NULLS LAST, p.updated_at DESC, p.id DESC
      LIMIT ? OFFSET ?`,
-    [...params, new Date().toISOString(), pageSize, (page - 1) * pageSize],
+    [...params, pageSize, (page - 1) * pageSize],
   );
 
   return { rows, total, page, pageSize };
@@ -214,9 +214,18 @@ export function permitFilterOptions(municipalityId: string) {
   };
 }
 
-/** CSV export for the filtered permit list. */
+/** CSV export for the filtered permit list. Exports every matching row. */
 export function permitCsv(session: SessionContext, filters: PermitFilters): string {
-  const { rows } = listPermits(session, { ...filters, page: 1, pageSize: 100 });
+  // listPermits caps a page at 100 rows, so walk the pages until the export is
+  // complete rather than silently truncating the tenant's data.
+  const pageSize = 100;
+  const first = listPermits(session, { ...filters, page: 1, pageSize });
+  const rows = [...first.rows];
+  for (let page = 2; rows.length < first.total; page += 1) {
+    const next = listPermits(session, { ...filters, page, pageSize });
+    if (next.rows.length === 0) break;
+    rows.push(...next.rows);
+  }
   const header = [
     "Permit number",
     "Address",

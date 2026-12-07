@@ -107,9 +107,12 @@ export default async function PermitDetailPage({
     ? one<{ name: string; code: string }>("SELECT name, code FROM departments WHERE id = ?", [permit.assigned_department_id])
     : null;
   const reviewer = permit.assigned_reviewer_id
-    ? one<{ id: string; name: string; title: string | null }>("SELECT id, name, title FROM users WHERE id = ?", [
-        permit.assigned_reviewer_id,
-      ])
+    ? one<{ id: string; name: string; title: string | null }>(
+        `SELECT u.id, u.name, m.title FROM users u
+         LEFT JOIN memberships m ON m.user_id = u.id AND m.municipality_id = ?
+         WHERE u.id = ?`,
+        [permit.municipality_id, permit.assigned_reviewer_id],
+      )
     : null;
   const applicant = one<{ id: string; name: string; email: string; phone: string | null; company: string | null } | null>(
     permit.applicant_user_id

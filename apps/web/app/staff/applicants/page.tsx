@@ -121,7 +121,7 @@ export default async function ApplicantsPage({ searchParams }: { searchParams: P
     <div className="space-y-5">
       <PageHeader
         title="Applicants"
-        description="People and businesses with an applicant membership in Cedarbrook. Contact details come from their profile; no sensitive identity data is stored in this demonstration."
+        description={`People and businesses with an applicant membership in ${session.municipalityName ?? "this municipality"}. Contact details come from their profile; no sensitive identity data is stored in this demonstration.`}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -26,8 +26,8 @@ export default async function PortalDashboard() {
             (SELECT COUNT(*) FROM findings f WHERE f.permit_id = p.id AND f.reviewer_disposition = 'pending' AND f.superseded_at IS NULL) AS pending_findings,
             (SELECT COUNT(*) FROM correction_items ci JOIN correction_notices cn ON cn.id = ci.notice_id WHERE cn.permit_id = p.id AND ci.status = 'open' AND cn.status = 'sent') AS open_corrections
      FROM permits p JOIN properties pr ON pr.id = p.property_id LEFT JOIN permit_types t ON t.id = p.permit_type_id
-     WHERE p.applicant_user_id = ? AND p.deleted_at IS NULL ORDER BY p.updated_at DESC`,
-    [session.user.id],
+     WHERE p.municipality_id = ? AND p.applicant_user_id = ? AND p.deleted_at IS NULL ORDER BY p.updated_at DESC`,
+    [session.municipalityId ?? "", session.user.id],
   );
 
   const corrections = permits.filter((permit) => permit.open_corrections > 0);
@@ -42,17 +42,17 @@ export default async function PortalDashboard() {
   }>(
     `SELECT i.id, p.permit_number, i.inspection_type, i.scheduled_for, i.status, p.id AS permit_id
      FROM inspections i JOIN permits p ON p.id = i.permit_id
-     WHERE p.applicant_user_id = ? AND i.status IN ('requested','scheduled') ORDER BY i.scheduled_for ASC LIMIT 3`,
-    [session.user.id],
+     WHERE p.municipality_id = ? AND p.applicant_user_id = ? AND i.status IN ('requested','scheduled') ORDER BY i.scheduled_for ASC LIMIT 3`,
+    [session.municipalityId ?? "", session.user.id],
   );
   const unread = count(
-    `SELECT COUNT(*) AS c FROM notifications WHERE user_id = ? AND read_at IS NULL`,
-    [session.user.id],
+    `SELECT COUNT(*) AS c FROM notifications WHERE user_id = ? AND municipality_id = ? AND read_at IS NULL`,
+    [session.user.id, session.municipalityId ?? ""],
   );
   const messages = count(
     `SELECT COUNT(*) AS c FROM messages m JOIN permits p ON p.id = m.permit_id
-     WHERE p.applicant_user_id = ? AND m.visibility = 'applicant'`,
-    [session.user.id],
+     WHERE p.municipality_id = ? AND p.applicant_user_id = ? AND m.visibility = 'applicant'`,
+    [session.municipalityId ?? "", session.user.id],
   );
 
   const actionCount = corrections.length + drafts.length;
@@ -202,8 +202,8 @@ export default async function PortalDashboard() {
       </div>
 
       <p className="text-2xs leading-relaxed text-ink-subtle">
-        Cedarbrook is a fictional municipality and this portal contains synthetic demonstration data. Do not upload real
-        personal information or real government documents.
+        {session.municipalityName ?? "This municipality"} is a fictional demonstration tenant and this portal contains
+        synthetic data. Do not upload real personal information or real government documents.
       </p>
     </div>
   );

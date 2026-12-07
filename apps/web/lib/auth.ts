@@ -32,6 +32,7 @@ export interface SessionContext {
   municipalityName: string | null;
   municipalitySlug: string | null;
   municipalityState: string | null;
+  municipalityIsDemo: boolean;
   departmentId: string | null;
   title: string | null;
   expiresAt: string;
@@ -52,6 +53,7 @@ interface SessionRow {
   municipality_name: string | null;
   municipality_slug: string | null;
   municipality_state: string | null;
+  municipality_is_demo: number | null;
   department_id: string | null;
   title: string | null;
 }
@@ -74,6 +76,7 @@ function toContext(row: SessionRow): SessionContext {
     municipalityName: row.municipality_name,
     municipalitySlug: row.municipality_slug,
     municipalityState: row.municipality_state,
+    municipalityIsDemo: Boolean(row.municipality_is_demo),
     departmentId: row.department_id,
     title: row.title,
     expiresAt: row.expires_at,
@@ -96,6 +99,7 @@ export const getSession = cache(async (): Promise<SessionContext | null> => {
     `SELECT s.id AS session_id, u.id AS user_id, u.email, u.name, u.is_platform_operator, s.expires_at,
             m.role, m.org_id, o.name AS org_name, o.slug AS org_slug,
             m.municipality_id, mu.name AS municipality_name, mu.slug AS municipality_slug, mu.state AS municipality_state,
+            mu.is_demo AS municipality_is_demo,
             m.department_id, m.title
      FROM sessions s
      JOIN users u ON u.id = s.user_id
@@ -220,6 +224,7 @@ export async function authenticate(
     municipalityName: null,
     municipalitySlug: null,
     municipalityState: null,
+    municipalityIsDemo: false,
     departmentId: null,
     title: null,
     expiresAt,

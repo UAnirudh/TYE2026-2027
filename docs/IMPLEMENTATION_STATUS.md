@@ -11,7 +11,7 @@ Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
 | `vitest run` | 35 tests in 5 files, all passing |
 | `next build` (production) | exit 0, no warnings |
-| `playwright test` | 3 tests passing against a production build and a fresh isolated database |
+| `playwright test` | 7 tests passing against a production build and a fresh isolated database |
 | Seed | 2 fictional municipalities, 128 permits, 30 documents / 31 versions, 221 findings, 0 findings without a regulation section |
 
 The Playwright lifecycle begins with an empty draft in the applicant wizard: it uploads a real PDF, runs the pre-check,
@@ -19,9 +19,10 @@ submits, and takes that application through staff intake, acceptance, department
 and issuance as a separate human decision. A second, seeded correction candidate then exercises the correction notice,
 the applicant response and resubmission, staff resolution, re-review, approval, issuance, and the applicant's
 inspection request. The two halves use different applications, so one record is not carried from draft through
-correction, and failure paths are not covered. The isolation suite covers
-permit lists, permit detail, document files, search, CSV export, and both staff and portal pages; it is not an
-exhaustive audit of every endpoint.
+correction. Four failure-path tests cover an invalid upload, an unsigned declaration in both the UI and the API, a
+role-forbidden approval, and approval blocked by pending findings; other failure paths are not covered. The isolation
+suite covers permit lists, permit detail, document files, search, CSV export, and both staff and portal pages; it is
+not an exhaustive audit of every endpoint.
 
 ---
 
@@ -34,10 +35,10 @@ exhaustive audit of every endpoint.
 | **2. Core permitting** | Implemented for the demo | Full lifecycle state machine; permit list/detail/intake; assignment; staff queue; applicant portal; guarded human transitions; audit events | Bulk actions, external integrations, production-scale operations |
 | **3. Document intelligence** | Functional | Private local storage; immutable versions; checksums; PDF text and bounding-box extraction; processing jobs; PDF.js viewer; revision comparison | OCR, malware scanning, S3 verification, CAD/geometry comparison |
 | **4. AI and regulations** | Functional with synthetic data | Knowledge schema/FTS; 26 regulations; 16 deterministic rules; citation and evidence gates; idempotent review runs; dispositions; assistant; evaluation harness | Measured accuracy on authorised data; external-provider verification; rule authoring/publishing UI |
-| **5. Review cycle** | Browser-verified for draft-to-issuance and correction-to-issuance | Applicant wizard, upload, pre-check and submission; staff intake through approval and issuance; correction notices/items/responses; applicant resubmission; re-review; applicant inspection request | Failure-path browser coverage; carrying one record from draft through correction; mobile/AT review |
+| **5. Review cycle** | Browser-verified for draft-to-issuance, correction-to-issuance, and four failure paths | Applicant wizard, upload, pre-check and submission; staff intake through approval and issuance; correction notices/items/responses; applicant resubmission; re-review; applicant inspection request; invalid upload, unsigned declaration, forbidden approval, and pending-findings block in the browser | Broader failure-path coverage; carrying one record from draft through correction; mobile/AT review |
 | **6. Operations** | Partial | Dashboard KPIs/charts/queues/activity/CSV; notifications; inspections; admin settings/audit | Forecasting, simulation, support grants, production monitoring |
 | **7. Advanced** | Partial | Workflow engine, builder, templates; agent/evaluation screens; adapter interfaces | Live integrations, webhooks, developer API, platform billing |
-| **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 35 unit tests; 3 Playwright tests; production build | CI, independent accessibility and security assessment, load test, public deployment (intentionally not done) |
+| **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 35 unit tests; 7 Playwright tests; production build | CI, independent accessibility and security assessment, load test, public deployment of the application (Pages hosts a static overview only) |
 
 ---
 
@@ -70,12 +71,13 @@ Nothing in either tenant represents a real jurisdiction, person, property, docum
 | Unit (Vitest) | `apps/**/*.test.ts`, `packages/**/*.test.ts` | Lifecycle/role gates, rule evaluation, workflow validation, evidence and upload safety, 311 policy |
 | Cross-tenant API/UI (Playwright) | `tests/e2e/tenant-isolation.spec.ts` | A Cedarbrook staff session cannot read or write Brightwater permits, files, search hits, or CSV rows, and vice versa; each CSV contains exactly the tenant's API total; a shared applicant with permits in both tenants cannot inspect, read, or search the inactive tenant's permit; a staff fixture with memberships in both tenants sees its active municipality's notification, including in the server HTML, and not the inactive one's; cross-tenant browser pages are 404 |
 | Lifecycle (Playwright) | `tests/e2e/permit-lifecycle.spec.ts` | Applicant creates a draft in the wizard, uploads a plan, runs the pre-check and submits; staff take that application through intake, acceptance, department review, approval and issuance. A seeded candidate then covers the cited correction, response and resubmission through resolution, re-review, approval, issuance and the applicant's inspection request |
+| Failure paths (Playwright) | `tests/e2e/failure-paths.spec.ts` | Invalid upload is rejected without a stored document; an unsigned declaration is blocked in the UI and by the API; a plan reviewer cannot approve a permit through the UI or a direct transition; approval is disabled and rejected while findings await a reviewer disposition |
 
 The E2E runner (`scripts/e2e-server.mjs`) deletes `data/e2e/`, reseeds a fresh SQLite database, and serves a
 production `next start` build on loopback port 3210. Tests do not touch the normal demo database.
 
-Not covered: every API endpoint, upload signature rejection through the browser, job retries, audit-chain verification,
-accessibility, performance, and load. There is no CI workflow, so these checks are reproducible locally but not
+Not covered: every API endpoint, other upload failures (size limits, unsupported extensions), expired sessions, job
+retries, audit-chain verification, accessibility, performance, and load. There is no CI workflow, so these checks are reproducible locally but not
 enforced on every change.
 
 ---

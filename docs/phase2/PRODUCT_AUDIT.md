@@ -11,7 +11,7 @@ not a working integration; AI cannot make a legal decision.
 **Post-capture update (current state):** this document is a historical capture from before the portal, workbench, and
 revision comparison were finished. Those surfaces are now present and spot-checked, the seed has 81 dispositions and 2
 correction notices, correction item resolution is implemented, a second fictional tenant and Playwright isolation suite
-exist, and the test suite has 35 passing unit tests plus 3 Playwright tests. The
+exist, and the test suite has 35 passing unit tests plus 7 Playwright tests. The
 authoritative file-by-file status is [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md); where this audit says a route
 is absent, in progress, or unseeded, treat that as capture-time context rather than current truth. The classification and
 remaining gaps below are still useful, but they must be read alongside the current status document.

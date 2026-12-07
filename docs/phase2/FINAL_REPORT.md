@@ -22,7 +22,7 @@ Phase 2 closed the previously missing product loop:
 
 The platform is **demonstration-ready**, including a two-tenant isolation suite and browser-driven draft-to-issuance and
 correction-to-issuance lifecycles. It is **not pilot-ready**, because accuracy has not been measured on authorised data,
-there is no independent security or accessibility assessment, the browser flows do not cover failure paths, and several
+there is no independent security or accessibility assessment, the browser flows cover four selected failure paths but not every failure mode, and several
 advertised capabilities (business licensing, public records, forecasting, developer API) remain unimplemented.
 
 ---
@@ -129,7 +129,7 @@ Each is listed in `IMPLEMENTATION_STATUS.md` and `BLOCKERS.md`; marketing copy m
 
 ## 7. Test results
 
-See `TEST_RESULTS.md` for commands and outputs. Summary: **35 unit tests pass**, **3 Playwright tests pass** against a
+See `TEST_RESULTS.md` for commands and outputs. Summary: **35 unit tests pass**, **7 Playwright tests pass** against a
 production build and fresh isolated seed, typecheck passes, and the production build passes. No exhaustive integration
 suite, accessibility audit, load test, or penetration test ran. Those are gaps, not silent passes.
 

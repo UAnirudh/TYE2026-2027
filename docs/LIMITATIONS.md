@@ -140,7 +140,7 @@ No integration may be described as live, certified, or tested.
 | Rules/workflow tests | Covered by Vitest: rules evaluation, workflow validation, lifecycle gates, and evidence tests. No live integration suite. |
 | AI output validation tests | Unit tests cover citation/evidence gates and normalized boxes. No measured accuracy on authorised documents. |
 | Accessibility tests | None. |
-| End-to-end tests | Three Playwright tests against a production build and fresh seed: cross-tenant isolation, a draft → upload → pre-check → submission → intake → approval → issuance application, and correction → response → approval → issuance → inspection request on a seeded candidate. One record is not carried from draft through correction, and failure paths are not covered. |
+| End-to-end tests | Seven Playwright tests against a production build and fresh seed: cross-tenant isolation, a draft → upload → pre-check → submission → intake → approval → issuance application, correction → response → approval → issuance → inspection request on a seeded candidate, and four failure paths (invalid upload, unsigned declaration, role-forbidden approval, approval blocked by pending findings). One record is not carried from draft through correction, and other failure modes are not covered. |
 | Performance | No measurements. PDF parsing is synchronous and CPU-bound; the job loop is sequential. |
 | Browser/device review | Not performed in this documentation pass. |
 
@@ -153,7 +153,7 @@ prior production build.
 
 | Area | Limitation |
 | --- | --- |
-| Deployment | Not deployed. Single Node process on loopback; no public URL. |
+| Deployment | The application is not deployed. Single Node process on loopback; no public URL. GitHub Pages hosts a static overview from `site/` only, because Pages cannot run Node.js, SQLite, sessions, or jobs. |
 | Docker Compose | Not present, despite the brief. |
 | CI/CD | Not present. |
 | Worker | Standalone script exists but is not containerised or supervised. |

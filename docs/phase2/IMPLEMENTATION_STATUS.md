@@ -20,7 +20,8 @@ probe found and fixed a fourth, a permit CSV export capped at 100 rows that sile
 permits. A second
 fictional tenant, Brightwater, and an automated cross-tenant API/UI suite are also present. The test creates and
 submits a new application, takes it through intake to issuance, then exercises corrections on the seeded candidate;
-the two are different records, and failure paths remain covered by separate HTTP checks.
+the two are different records. Four failure paths are browser-tested (invalid upload, unsigned declaration,
+role-forbidden approval, and approval blocked by pending findings); other failure modes remain unit/HTTP checks.
 
 It remains **pilot-shaped but not pilot-ready**: the AI quality evidence is synthetic, accessibility and security have
 not been independently assessed, there is no CI or load test, and business licensing, public records, forecasting,
@@ -35,9 +36,10 @@ scenario planning, ROI reporting, the developer platform, and the commercial bil
 | `tsc -p apps/web/tsconfig.json --noEmit` | **exit 0** |
 | `vitest run` | **35 tests in 5 files, all passing** |
 | `next build` (production) | **exit 0**, no lockfile-root warning after pinning `outputFileTracingRoot` |
-| `playwright test` | **3 tests passing** against a production build and fresh isolated seed |
+| `playwright test` | **7 tests passing** against a production build and fresh isolated seed |
 | Cross-tenant API and UI isolation | **2 Playwright tests passing** in both directions; permits, files, search, CSV, staff pages, portal pages, and cross-tenant write attempts (correction, transition, inspection request) by a shared applicant |
 | Browser lifecycle | **1 Playwright test passing**: applicant draft → upload → pre-check → submission → staff intake → approval → issuance, then a seeded candidate through correction → response/resubmission → resolution → re-review → approval → issuance → inspection request |
+| Browser failure paths | **4 Playwright tests passing**: invalid upload rejected without a stored document; unsigned declaration blocked in the UI and by the API; a plan reviewer cannot approve; approval is disabled and rejected while findings await a disposition |
 | Browser: `/staff/permits/permit_011/review` | PDF.js rendered page 1 (canvas 367×475 device pixels); findings list, citations, and coverage panel present; no console errors |
 | Browser: `/staff/permits/permit_011/compare?mode=overlay` | two page canvases rendered, overlay opacity 0.5, **22 changed-text boxes**, 6 added / 27 removed extracted lines, 2 dimension-related text changes, 2 changed pages; no console errors |
 | HTTP: document default and pinned version | `/pages` and `/file` without `version` return the **current** v2 (1 page); `?version=<v1>` returns v1 (2 pages); file response carries `x-document-version-id` |
@@ -147,7 +149,7 @@ Commands are recorded in `TEST_RESULTS.md`.
 | Accessibility | Unverified | Semantic HTML and focus styles; no axe/manual/AT audit |
 | i18n / Spanish | **Not implemented** | English strings inline |
 | Dark theme | **Not implemented** | Light theme only |
-| Automated tests | 35 unit tests + 3 Playwright tests | No CI, accessibility, load, or exhaustive endpoint integration tests |
+| Automated tests | 35 unit tests + 7 Playwright tests | No CI, accessibility, load, or exhaustive endpoint integration tests |
 | CI / deployment | **Not implemented** | Local loopback only |
 | Performance evidence | **Not measured** | SQLite single writer; in-process jobs |
 
@@ -232,7 +234,8 @@ The seed now produces a coherent demo: reviewed applications receive disposition
 ## 8. Recommended next sequence
 
 1. Put typecheck, unit tests, the production build, and Playwright in CI with the E2E runner.
-2. Add failure-path checks to the browser lifecycle (invalid upload, missing declaration, forbidden transition).
+2. Broaden browser failure-path coverage beyond the four covered paths (upload size limits, expired sessions, broader
+   forbidden staff transitions) and add a single application carried from draft through correction and issuance.
 3. Build business licensing using the shared permit/workflow/document infrastructure, then public records with a real
    redaction pipeline; only then advertise them.
 4. Add evaluation measurement on a labelled, authorized holdout and publish sample sizes.

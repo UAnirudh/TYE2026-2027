@@ -67,7 +67,7 @@ are **not read** by the current code. Do not assume changing them changes behavi
 | `./node_modules/.bin/tsx scripts/reset-demo.ts` | Delete the database and local storage, then reseed |
 | `./node_modules/.bin/tsx scripts/worker.ts` | Standalone job loop via `tsx` (Node) |
 | `bun run test` | Vitest: 35 unit tests in 5 files |
-| `bun run build` then `bun run test:e2e` | Playwright: 3 tests against a production build and fresh isolated seed on port 3210 |
+| `bun run build` then `bun run test:e2e` | Playwright: 7 tests against a production build and fresh isolated seed on port 3210 |
 
 ### Port already in use (Windows)
 
@@ -200,3 +200,8 @@ Do not deploy publicly without authorisation. Before any shared environment:
 
 The application is intended to bind to loopback. Binding to `0.0.0.0` exposes an unreviewed system and may trigger host
 firewall prompts.
+
+GitHub Pages is used only for the static project overview in `site/`, published by `.github/workflows/pages.yml`. It
+cannot host the application: Pages serves static files and the app needs Node.js 24, a persistent SQLite database,
+authenticated sessions, route handlers, and background jobs. A deployed demo needs a Node-capable host with persistent
+storage, a separate worker, and the constraints above.

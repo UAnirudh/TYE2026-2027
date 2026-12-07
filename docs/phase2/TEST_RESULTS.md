@@ -12,18 +12,39 @@ Nothing here proves behaviour that was not exercised.
 | TypeScript | `./node_modules/.bin/tsc -p apps/web/tsconfig.json --noEmit` | **Pass**, exit 0 |
 | Unit tests | `./node_modules/.bin/vitest run` | **Pass**, 5 files / 35 tests |
 | Production build | `cd apps/web && ../../node_modules/.bin/next build` | **Pass**, exit 0, no warnings |
-| Browser + isolation E2E | `./node_modules/.bin/playwright test --reporter=list` | **Pass**, 3 tests in 20.8s |
+| Browser + isolation E2E | `./node_modules/.bin/playwright test --reporter=list` | **Pass**, 7 tests in 25.0s |
 
 The Playwright run used `scripts/e2e-server.mjs`: it deleted `data/e2e/`, seeded a fresh isolated database and storage
 directory, then served the production build on `127.0.0.1:3210` with jobs disabled. It did not touch the normal demo
-database. The two tenant-isolation tests and the lifecycle test ran serially in one worker.
+database. All seven tests ran serially in one worker.
 
 ```
-Running 3 tests using 1 worker
-  ok 1 permit-lifecycle.spec.ts › applicant completes a draft-to-issuance application and a correction-to-issuance lifecycle
-  ok 2 tenant-isolation.spec.ts › staff cannot read another municipality's permits or documents
-  ok 3 tenant-isolation.spec.ts › applicants only see their own municipality and records
-  3 passed (20.8s)
+Running 7 tests using 1 worker
+  ok 1 failure-paths.spec.ts › an invalid upload is rejected and the draft cannot continue
+  ok 2 failure-paths.spec.ts › an unsigned declaration blocks submission in the UI and on the server
+  ok 3 failure-paths.spec.ts › a plan reviewer cannot approve a permit through the UI or the API
+  ok 4 failure-paths.spec.ts › approval is blocked while findings await a reviewer disposition
+  ok 5 permit-lifecycle.spec.ts › applicant completes a draft-to-issuance application and a correction-to-issuance lifecycle
+  ok 6 tenant-isolation.spec.ts › staff cannot read another municipality's permits or documents
+  ok 7 tenant-isolation.spec.ts › applicants only see their own municipality and records
+  7 passed (25.0s)
+```
+
+The failure paths are exercised through the browser, not only through HTTP. The invalid-upload test submits a file whose
+bytes are not a PDF and confirms the error, that the wizard will not advance, and that no document row was created. The
+declaration test reaches the review step, submits without signing, confirms the UI blocks it, and then sends the same
+submit transition from the signed-in browser session to confirm the API returns `declaration_required` and the permit
+stays `DRAFT`. The role test signs in as a plan reviewer, confirms "Approve permit" is absent from the flexible-action
+menu, and confirms a direct transition returns `forbidden_transition`. The findings test advances a seeded application
+to `FINAL_REVIEW`, confirms approval is visibly disabled, and confirms the API rejects it with `findings_pending`.
+
+```
+Running 4 tests using 1 worker
+  ok 1 failure-paths.spec.ts › an invalid upload is rejected and the draft cannot continue (2.4s)
+  ok 2 failure-paths.spec.ts › an unsigned declaration blocks submission in the UI and on the server (1.8s)
+  ok 3 failure-paths.spec.ts › a plan reviewer cannot approve a permit through the UI or the API (1.0s)
+  ok 4 failure-paths.spec.ts › approval is blocked while findings await a reviewer disposition (1.8s)
+  4 passed (11.8s)
 ```
 
 The lifecycle test drove the applicant wizard from an empty draft: it uploaded the seeded synthetic site plan, ran the
@@ -71,7 +92,7 @@ permits.
 | Seed citations | SQL over all findings and correction items | **0 uncited findings**, **0 uncited notice items** |
 | Seed consistency | `tsx scripts/seed.ts` then read-only SQL | 2 municipalities; 128 permits; 221 findings; 0 without a regulation section; 81 dispositions; 2 notices |
 | Lint | — | Not run; no ESLint configuration |
-| Playwright / E2E | `./node_modules/.bin/playwright test` | **Pass**, 3 tests against a production build and isolated seed |
+| Playwright / E2E | `./node_modules/.bin/playwright test` | **Pass**, 7 tests against a production build and isolated seed |
 | Accessibility audit | — | Not run |
 | Load / performance | — | Not run |
 | Security scan / pen test | — | Not run |
@@ -169,10 +190,11 @@ Using the Local Chromium browser against the running dev server:
    finding; the page footer names it as the evidence version and offers a return to the current version. Verified by
    HTTP headers and page markup, not clicked through.
 
-Not browser-checked: finding disposition dialog, failure paths (invalid upload, missing declaration, forbidden
-transition), 311 submission, mobile layouts, keyboard navigation, screen readers. Wizard submission, document upload,
-staff intake, correction response, approval, issuance, and the applicant's inspection request are covered by the
-Playwright lifecycle. Intake and corrections are exercised on different applications rather than one continuous record.
+The four failure paths in section 0 are browser-checked. Not browser-checked: finding disposition dialog, other failure
+modes (upload size limits, expired sessions, broader forbidden staff transitions), 311 submission, mobile layouts,
+keyboard navigation, screen readers. Wizard submission, document upload, staff intake, correction response, approval,
+issuance, and the applicant's inspection request are covered by the Playwright lifecycle. Intake and corrections are
+exercised on different applications rather than one continuous record.
 
 ---
 
@@ -209,7 +231,8 @@ items are all `response_submitted` and whose permit is `RESUBMITTED`.
 
 ## 7. Still required before a pilot claim
 
-1. Add failure-path checks to the Playwright lifecycle (invalid upload, missing declaration, forbidden transition).
+1. Broaden browser failure-path coverage beyond the four covered paths (upload size limits, expired sessions, broader
+   forbidden staff transitions) and add a single application carried from draft through correction and issuance.
 2. Integration tests for upload signature rejection, job idempotency, and audit-chain verification.
 3. axe + manual keyboard/screen-reader pass on workbench, wizard, corrections, and 311.
 4. Load test at seed scale and 10× permits; record latency, memory, and job throughput.

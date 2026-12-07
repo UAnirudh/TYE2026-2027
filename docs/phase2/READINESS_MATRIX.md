@@ -78,9 +78,9 @@ A production pilot with real applicants is **not** supported by this build.
 
 | Gate | Status | Notes |
 | --- | --- | --- |
-| Phase 1 lifecycle passes in a browser | Partial | Draft → upload → pre-check → submission → intake → approval → issuance passes; corrections → issuance and the inspection request also pass, but on a separate seeded application. Failure paths are not covered. |
-| Playwright acceptance suite green | Yes | 3 tests, locally; not in CI |
-| Unit/integration/tenant-isolation suites green | Yes | 35 unit + 3 Playwright; targeted rather than exhaustive |
+| Phase 1 lifecycle passes in a browser | Partial | Draft → upload → pre-check → submission → intake → approval → issuance passes; corrections → issuance and the inspection request also pass, but on a separate seeded application. Four failure paths are covered; other failure modes are not. |
+| Playwright acceptance suite green | Yes | 7 tests, locally; not in CI |
+| Unit/integration/tenant-isolation suites green | Yes | 35 unit + 7 Playwright; targeted rather than exhaustive |
 | Seed shows corrections and dispositions | Yes | 2 notices / 6 items and 81 dispositions in 221 findings |
 | Document upload/download with auth | Yes | Authenticated route and version pinning HTTP-checked |
 | PDF viewer with evidence highlight | Yes | Workbench and overlay browser-checked |

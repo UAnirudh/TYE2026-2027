@@ -57,7 +57,7 @@ resolve by coding alone, or a defect that prevents verification. Resolved items 
 | R-07 | Broken `/docs/limitations` link | Limitations page created and rechecked |
 | R-08 | `.env.example` template marker and false SMTP claim | Template marker removed; SMTP claim corrected; unverified integrations labelled |
 | R-09 | Only one seeded municipality | Brightwater second tenant added; two Playwright tests cover cross-tenant API and page access in both directions |
-| R-10 | No Playwright configuration or lifecycle spec | Config plus three production-build E2E tests; draft-to-issuance and correction-to-issuance lifecycles are browser-driven |
+| R-10 | No Playwright configuration or lifecycle spec | Config plus seven production-build E2E tests; draft-to-issuance and correction-to-issuance lifecycles and four failure paths are browser-driven |
 
 ---
 

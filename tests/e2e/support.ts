@@ -3,6 +3,8 @@ import { expect, request, type APIRequestContext, type Browser, type Page } from
 export const PASSWORD = process.env.DEMO_PASSWORD ?? "Demo!Passw0rd";
 export const CEDARBROOK_STAFF = "dana.whitfield@cedarbrook.gov";
 export const CEDARBROOK_APPLICANT = "jordan.reyes@example.com";
+export const CEDARBROOK_MANAGER = "marcus.lee@cedarbrook.gov";
+export const CEDARBROOK_REVIEWER = "priya.raman@cedarbrook.gov";
 export const BRIGHTWATER_STAFF = "maya.chen@brightwater.gov";
 export const BRIGHTWATER_APPLICANT = "noah.patel@example.com";
 
@@ -38,17 +40,45 @@ export async function signIn(page: Page, email: string): Promise<void> {
     if (attempt === 2) throw new Error(`Sign-in request for ${email} did not succeed.`);
   }
   await page.waitForURL(/\/(staff|portal)\/dashboard/, { timeout: 30_000 });
+  sessionCache.set(email, await page.context().storageState());
+}
+
+type StorageState = Awaited<ReturnType<APIRequestContext["storageState"]>>;
+
+/**
+ * Sign-in is rate limited to 10 requests a minute. Cache each demo account's
+ * session so a larger suite does not trip that limit, and so every test still
+ * exercises the pages as that account.
+ */
+const sessionCache = new Map<string, StorageState>();
+
+async function sessionFor(email: string): Promise<StorageState> {
+  const cached = sessionCache.get(email);
+  if (cached) return cached;
+  const context = await request.newContext({ baseURL: testBaseUrl() });
+  try {
+    const response = await context.post("/api/v1/auth/login", {
+      data: { email, password: PASSWORD },
+      headers: { origin: testBaseUrl() },
+    });
+    expect(response.status(), `login failed for ${email}: ${await response.text()}`).toBe(200);
+    const state = await context.storageState();
+    sessionCache.set(email, state);
+    return state;
+  } finally {
+    await context.dispose();
+  }
+}
+
+/** Attach a cached demo session to an existing page without another login. */
+export async function useSession(page: Page, email: string): Promise<void> {
+  const state = await sessionFor(email);
+  await page.context().addCookies(state.cookies);
 }
 
 /** Create an authenticated API request context with the same session semantics as a browser. */
 export async function apiLogin(email: string): Promise<APIRequestContext> {
-  const context = await request.newContext({ baseURL: testBaseUrl() });
-  const response = await context.post("/api/v1/auth/login", {
-    data: { email, password: PASSWORD },
-    headers: { origin: testBaseUrl() },
-  });
-  expect(response.status(), `login failed for ${email}: ${await response.text()}`).toBe(200);
-  return context;
+  return request.newContext({ baseURL: testBaseUrl(), storageState: await sessionFor(email) });
 }
 
 export async function browserContextFor(browser: Browser, api: APIRequestContext) {

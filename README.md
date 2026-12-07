@@ -87,7 +87,9 @@ civiclayer/
     rules-engine/            Typed rule model, evaluator, units, Cedarbrook rule library
     ui/                      Design-system components
     workflow-engine/         Workflow graph types, validation, deterministic executor, templates
-  tests/e2e/                Playwright cross-tenant and lifecycle specifications
+  tests/e2e/                Playwright cross-tenant, lifecycle, and failure-path specifications
+  site/                     Static project overview published to GitHub Pages
+  .github/workflows/        Pages deployment workflow
   scripts/
     seed.ts                  Force reseed the demo tenant
     e2e-server.mjs           Reset data/e2e and serve the production build for Playwright
@@ -153,7 +155,7 @@ that `APP_ORIGIN` is currently a documented value, not read by the code; origin 
 | `bun run build` | Production build |
 | `bun run start` | Start the production server |
 | `bun run test` | Vitest: **35 unit tests in 5 files** |
-| `bun run test:e2e` | Playwright: **3 tests** against a production build and a fresh isolated database on port 3210 |
+| `bun run test:e2e` | Playwright: **7 tests** against a production build and a fresh isolated database on port 3210 |
 
 ### Demo accounts
 
@@ -259,16 +261,30 @@ navigation design alone.
 ## Testing status
 
 The repository has five Vitest suites (lifecycle/role gates, rules evaluation, workflow validation, evidence and upload
-safety, and 311 policy: **35 tests passing**) and three Playwright tests (cross-tenant isolation in both directions and
-an applicant draft carried through upload, pre-check, submission, intake, approval and issuance, plus the seeded
-correction-to-issuance lifecycle: **3 passing**). The E2E runner reseeds `data/e2e/` and serves a production build;
-it does not touch the normal demo database. See `docs/phase2/TEST_RESULTS.md` for commands and outputs.
+safety, and 311 policy: **35 tests passing**) and seven Playwright tests (cross-tenant isolation in both directions, an
+applicant draft carried through upload, pre-check, submission, intake, approval and issuance, the seeded
+correction-to-issuance lifecycle, and four failure paths: an invalid upload, an unsigned declaration, a role-forbidden
+approval, and approval blocked by pending findings: **7 passing**). The E2E runner reseeds `data/e2e/` and serves a
+production build; it does not touch the normal demo database. See `docs/phase2/TEST_RESULTS.md` for commands and
+outputs.
 
-There is still no CI, accessibility audit, load test, or exhaustive endpoint integration suite. The browser suites use
-separate applications for intake and corrections and do not cover failure paths. Test coverage remains a required next
-step.
+There is still no CI, accessibility audit, load test, or exhaustive endpoint integration suite. The browser lifecycle
+uses separate applications for intake and corrections, and the failure-path suite covers four selected paths rather
+than every failure mode. Test coverage remains a required next step.
 
 Type checking is configured (`bun run typecheck`). Run it before trusting a change.
+
+---
+
+## Project site (GitHub Pages)
+
+`.github/workflows/pages.yml` publishes the static overview in `site/` to GitHub Pages when `main` is pushed, or by
+manual dispatch. It is an informational page only: **the application cannot run on GitHub Pages**, because it needs
+Node.js 24, the `node:sqlite` database on persistent disk, authenticated sessions, route handlers, and background jobs;
+GitHub Pages serves static files only. Publishing the workflow requires Pages to be enabled for the repository with
+**GitHub Actions** as the source, which this repository now has. The Pages site is public even though this repository is
+private, so `site/` is self-contained and does not link to repository pages. A public deployment of the working demo
+needs a Node-capable host with persistent storage, which this repository does not configure.
 
 ---
 

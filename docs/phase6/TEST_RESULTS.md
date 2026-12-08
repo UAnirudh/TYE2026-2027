@@ -109,3 +109,42 @@ environment rather than only in a unit test.
   and no screenshot was taken.
 
 Nothing here supports a claim of production readiness or accuracy on real applications.
+
+## 8. Follow-up pass — abstention tone and the conditions panel
+
+Requested change: an abstention must not read as a violation, and the panel had to be confirmed in a
+browser rather than only in jsdom.
+
+| Check | Result |
+| --- | --- |
+| `postureTone("abstained")` | `neutral` (was `danger`); test asserts `not.toBe("danger")` |
+| `node ./node_modules/typescript/bin/tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
+| `node ./node_modules/vitest/vitest.mjs run` | 138 passed in 17 files, exit 0 |
+| Panel in Chromium against a seeded copy | rendered, see below |
+
+What the browser session showed, on `permit_011` (`BLD-2026-0011`) at `127.0.0.1:3301`:
+
+- the deep link `?finding=…` selects the finding and renders the panel;
+- heading `EVIDENCE CONDITIONS`, badge `Not concluded`, computed `color: rgb(71, 85, 105)` on
+  `rgb(241, 245, 249)` — the neutral badge, not the danger badge;
+- one outstanding condition (`Cited document region is located`) with its explanation;
+- `WOULD RESOLVE IT` lists one item, matching the one condition.
+
+### A defect the browser session exposed
+
+The first seeded render listed five unknown conditions. Three had details like "The citation was not
+re-examined for this record" and "Numbers in the finding were not checked" — checks that never ran,
+because verification short-circuits when the trail is unusable. The panel presented them as unresolved
+gaps and asked for an approved regulation section and a code edition the finding already had.
+
+Fixed in `uncertainty.ts`: conditions are kept only when their verification check exists, and
+`resolvingInformation` iterates the same filtered list. Because review runs are cached on inputs,
+`REVIEW_PIPELINE_VERSION` moved `reasoning-v3` → `reasoning-v5`; a re-run without the bump returned the
+cached report and the old assessment, which is the stale-cache failure the phase-4 decision predicted.
+After the bump the seeded record carries four conditions (one outstanding) and one resolving item.
+
+### Not verified here
+
+The panel is still not asserted in the end-to-end suite. Screenshot capture in the preview panel cropped
+the right-hand pane, so no image is kept as evidence — the confirmation above is the rendered DOM and its
+computed styles. No accessibility audit was run.

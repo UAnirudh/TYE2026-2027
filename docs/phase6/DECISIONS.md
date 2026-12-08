@@ -71,3 +71,30 @@ anything without one is marked implemented-but-unverified.
 reader can re-run the evidence.
 
 **Cost.** The inventory is unflattering: most of the intelligence layer is unreachable from the UI.
+
+## D6-8. Abstention is neutral, never a warning about the applicant
+
+**Decision.** `postureTone("abstained")` returns `neutral`; the badge reads "Not concluded" in the same
+slate treatment as the unverified verification badge.
+
+**Why.** "Could not check" describes the system's evidence, not the application. Rendering it in the
+danger tone tells a reviewer something is wrong with the submission when the pipeline simply declined to
+conclude. `VerificationBadge` already maps `unverified` to `neutral`; the review panel was the outlier.
+
+**Cost.** An abstention is less visually urgent than a real failure. That is the intent — the
+outstanding-condition list carries the specificity instead of colour.
+
+## D6-9. A check that never ran is not a condition
+
+**Decision.** Conditions backed by a verification check are emitted only when that check actually ran,
+and `resolvingInformation` is built from the same filtered list.
+
+**Why.** In a seeded browser session the panel listed five unknowns, three of which read "not
+re-examined" or "not checked". Those checks never ran: the citation gate runs before a finding exists and
+verification stops early once the trail is unusable. To a reviewer that reads as five gaps in the record,
+and it asks for an approved regulation and a code edition that are already attached. Manufacturing gaps
+is the opposite of what the panel is for.
+
+**Cost.** The panel shows fewer lines, so the earlier citation gate is no longer visible there. Existing
+records only recompute because `REVIEW_PIPELINE_VERSION` moved to `reasoning-v5` — observed directly: a
+re-run returned the cached report until the version changed.

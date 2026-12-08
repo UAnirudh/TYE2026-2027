@@ -71,7 +71,8 @@ describe("finding uncertainty view model", () => {
     expect(postureLabel("abstained")).toMatch(/not concluded/i);
     expect(postureTone("supported")).toBe("success");
     expect(postureTone("needs_human_confirmation")).toBe("warning");
-    expect(postureTone("abstained")).toBe("danger");
+    expect(postureTone("abstained")).toBe("neutral");
+    expect(postureTone("abstained")).not.toBe("danger");
     expect(conditionStateLabel("unknown")).toBe("Unknown");
   });
 

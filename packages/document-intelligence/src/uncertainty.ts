@@ -214,15 +214,31 @@ export function assessDetermination(input: DeterminationInput): DeterminationAss
     },
   ];
 
-  const blockingUnsatisfied = conditions.filter((entry) => entry.blocking && entry.state !== "satisfied");
-  const gaps = conditions.filter((entry) => !entry.blocking && entry.state !== "satisfied");
+  // A condition backed by a verification check only exists when that check ran.
+  // Reporting "not re-examined" as an unresolved condition would manufacture a
+  // gap the record never had: the citation gate runs before a finding exists,
+  // and verification stops early once the trail is unusable.
+  const VERIFY_CHECK: Partial<Record<UncertaintyCondition["id"], string>> = {
+    document_located: "document_present",
+    excerpt_quoted: "excerpt_present",
+    citation_approved: "citation_present",
+    citation_in_force: "citation_in_force",
+    numbers_supported: "numeric_support",
+  };
+  const examined = conditions.filter((entry) => {
+    const checkId = VERIFY_CHECK[entry.id];
+    return !checkId || input.verification.checks.some((check) => check.id === checkId);
+  });
+
+  const blockingUnsatisfied = examined.filter((entry) => entry.blocking && entry.state !== "satisfied");
+  const gaps = examined.filter((entry) => !entry.blocking && entry.state !== "satisfied");
   const unverifiedTrail =
     input.verification.quality === "contradictory" ||
     (input.isActionable &&
       (input.verification.quality === "unverified" || input.verification.quality === "missing"));
 
   const resolvingInformation: string[] = [];
-  for (const condition of conditions) {
+  for (const condition of examined) {
     switch (condition.id) {
       case "document_located":
         if (condition.state !== "satisfied") {
@@ -316,7 +332,7 @@ export function assessDetermination(input: DeterminationInput): DeterminationAss
   return {
     posture,
     label,
-    conditions,
+    conditions: examined,
     abstained: posture === "abstained",
     abstentionReason,
     resolvingInformation: [...new Set(resolvingInformation)],

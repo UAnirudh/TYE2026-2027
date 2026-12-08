@@ -207,7 +207,7 @@ function severityFromRule(value: string): Severity {
  * gate). Cached runs are keyed on this value, so a code change can never keep
  * serving findings produced by an older pipeline.
  */
-export const REVIEW_PIPELINE_VERSION = "2026-12-08.reasoning-v3";
+export const REVIEW_PIPELINE_VERSION = "2026-12-08.reasoning-v5";
 
 export async function runPermitReview(
   permitId: string,

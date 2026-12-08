@@ -125,6 +125,12 @@ describe("determination uncertainty", () => {
     );
     expect(result.posture).toBe("abstained");
     expect(result.abstained).toBe(true);
+    // Checks that never ran are not conditions: listing them would report a gap
+    // the record does not have and invite a reviewer to chase a phantom.
+    expect(result.conditions.map((condition) => condition.id)).not.toContain("citation_approved");
+    expect(result.conditions.map((condition) => condition.id)).not.toContain("numbers_supported");
+    // Nothing should be requested that no displayed condition is missing.
+    expect(result.resolvingInformation.join(" ")).not.toMatch(/approved regulation section|code edition/i);
   });
 
   it("never expresses uncertainty as a percentage or probability", () => {

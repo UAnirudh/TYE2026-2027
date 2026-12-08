@@ -99,10 +99,15 @@ export function postureLabel(posture: FindingUncertainty["posture"]): string {
   }
 }
 
-export function postureTone(posture: FindingUncertainty["posture"]): "success" | "warning" | "danger" {
+/**
+ * Tone for the posture badge. Abstention is deliberately neutral, not danger:
+ * the check did not find a violation, it declined to conclude. Rendering it red
+ * would read as an accusation the system never made.
+ */
+export function postureTone(posture: FindingUncertainty["posture"]): "success" | "warning" | "neutral" {
   if (posture === "supported") return "success";
   if (posture === "needs_human_confirmation") return "warning";
-  return "danger";
+  return "neutral";
 }
 
 export function conditionStateLabel(state: ConditionState): string {

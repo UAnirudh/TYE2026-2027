@@ -31,8 +31,23 @@ in Phase 5 and is covered by `packages/rules-engine/src/evaluate.test.ts`.
   abstention reason, and what would resolve it, as text rather than colour alone; malformed or legacy
   JSON degrades to "no recorded assessment" instead of crashing.
 - **Verification:** `apps/web/lib/finding-uncertainty.test.ts` (6), `finding-uncertainty-panel.test.tsx`
-  (3), full e2e suite, production build.
+  (3), `packages/document-intelligence/src/uncertainty.test.ts` (9, including the condition filter),
+  full e2e suite, production build.
+- **Follow-up (2026-12-08):** an abstention now renders in the neutral tone rather than danger, and a
+  condition whose verification check never ran is no longer emitted, so the panel stops reporting gaps
+  the record does not have. Confirmed in a seeded browser session; see `TEST_RESULTS.md` §8. The panel
+  still has no end-to-end assertion — tracked as CL6-013.
 - **Status:** done.
+
+### CL6-013 — Assert the uncertainty panel in the end-to-end suite
+
+- **Problem:** the panel is covered only by unit and jsdom tests. A regression in the page's
+  `uncertainty_json` selection or in the panel's placement would pass the whole suite, which is how the
+  missing `.test.tsx` collection survived a green run.
+- **Acceptance:** one Playwright test opens a seeded permit's review page with a `?finding=` deep link,
+  asserts the panel heading, the posture text, and the outstanding-condition count, and fails if the
+  panel is absent.
+- **Status:** open.
 
 ### CL6-003 — Unit-test the review orchestrator
 

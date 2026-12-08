@@ -1,4 +1,5 @@
 import type { AssessmentOutcome } from "@civiclayer/contracts";
+import { assessApplicability } from "./applicability";
 import { asNumber } from "./units";
 import type {
   ComplianceRule,
@@ -139,6 +140,63 @@ export function evaluateRule(rule: ComplianceRule, facts: FactMap): RuleEvaluati
     conditions: [] as RuleEvaluation["conditions"],
   };
 
+  // Applicability is a separate question from compliance, and it is not
+  // two-valued: a missing fact means "cannot tell", never "does not apply".
+  // Treating an absent fact as a failed condition used to drop every zoning
+  // rule when zoning was unknown, which silently hid required checks.
+  const applicabilityConditions = (logic.appliesWhen ?? []).map((condition) => ({
+    fact: condition.fact,
+    op: condition.op,
+    value: Array.isArray(condition.value)
+      ? condition.value.filter((entry): entry is string | number | boolean => entry !== null && entry !== undefined)
+      : condition.value,
+    label: condition.label,
+    interpretive: condition.interpretive,
+  }));
+  const applicability =
+    applicabilityConditions.length > 0
+      ? assessApplicability({ key: rule.key, appliesWhen: applicabilityConditions }, facts)
+      : null;
+
+  if (applicability && applicability.decision === "not_applicable") {
+    return {
+      ...base,
+      outcome: "not_applicable",
+      checked: false,
+      message: `${rule.name} does not apply to this application.`,
+      skippedReason: applicability.reasoning,
+      conditions: logic.appliesWhen?.map((c) => describeCondition(c, facts)) ?? [],
+      applicability,
+    };
+  }
+
+  if (applicability && applicability.decision !== "applicable") {
+    const unresolved = applicability.conditions
+      .filter((condition) => condition.state === "unknown")
+      .map((condition) => `${condition.fact} (${condition.label})`);
+    return {
+      ...base,
+      outcome: "unable_to_determine",
+      checked: false,
+      message:
+        applicability.decision === "insufficient_information"
+          ? `Whether ${rule.name.toLowerCase()} applies cannot be determined. ${applicability.reasoning}`
+          : `${applicability.reasoning} A reviewer must resolve applicability before this check can produce a finding.`,
+      skippedReason:
+        applicability.decision === "insufficient_information"
+          ? `Applicability unresolved; missing facts: ${applicability.missingFacts.join(", ")}`
+          : `Applicability ${applicability.decision.replace(/_/g, " ")}${
+              unresolved.length > 0 ? `: ${unresolved.join(", ")}` : ""
+            }`,
+      conditions: logic.appliesWhen?.map((c) => describeCondition(c, facts)) ?? [],
+      requiresHumanReview: applicability.requiresHumanReview,
+      applicability,
+    };
+  }
+
+  // Scope is decided before merits: an out-of-scope project is not applicable
+  // even when the measurement itself is absent. Checking `requires` first would
+  // turn an out-of-scope project into a spurious information request.
   if (missing.length > 0) {
     return {
       ...base,
@@ -150,17 +208,7 @@ export function evaluateRule(rule: ComplianceRule, facts: FactMap): RuleEvaluati
           .map((key) => factLabel(key, facts))
           .join(", ")} ${missing.length === 1 ? "is" : "are"} missing.`,
       skippedReason: `Missing facts: ${missing.join(", ")}`,
-    };
-  }
-
-  if (logic.appliesWhen && !logic.appliesWhen.every((c) => conditionMet(c, facts))) {
-    return {
-      ...base,
-      outcome: "not_applicable",
-      checked: false,
-      message: `${rule.name} does not apply to this application.`,
-      skippedReason: "Applicability condition not met",
-      conditions: logic.appliesWhen.map((c) => describeCondition(c, facts)),
+      applicability: applicability ?? undefined,
     };
   }
 
@@ -186,6 +234,7 @@ export function evaluateRule(rule: ComplianceRule, facts: FactMap): RuleEvaluati
     message: fill(template, facts, conditions),
     conditions,
     unit: facts[checkedConditions[0]?.fact ?? ""]?.unit,
+    applicability: applicability ?? undefined,
   };
 }
 

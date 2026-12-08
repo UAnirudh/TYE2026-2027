@@ -1,20 +1,23 @@
 # Implementation status
 
-**Snapshot: 2026-12-08, after the Phase 4 audit.** This is the short, current tracker. The detailed Phase 2
+**Snapshot: 2026-12-08, after the Phase 5 build.** This is the short, current tracker. The detailed Phase 2
 record is in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md); test commands are in
 [`phase2/TEST_RESULTS.md`](phase2/TEST_RESULTS.md). Phase 3 — the public GitHub Pages showcase, its browser-local
 synthetic demonstration, and the deployment/launch planning documents — is recorded in
 [`phase3/IMPLEMENTATION_STATUS.md`](phase3/IMPLEMENTATION_STATUS.md); it adds no server capability and changes nothing
 below. Phase 4 (evidence verification, applicability reasoning, defect repair, and the audit of what is actually
 built) is recorded in [`phase4/IMPLEMENTATION_STATUS.md`](phase4/IMPLEMENTATION_STATUS.md); it does not deploy anything
-or change the hosted infrastructure. If this file and the tree disagree, the tree wins.
+or change the hosted infrastructure. Phase 5 (applicability repair, reasoning traces, the regulatory compiler, review planning and uncertainty, and the deterministic evaluation harness) is recorded in
+[`phase5/IMPLEMENTATION_STATUS.md`](phase5/IMPLEMENTATION_STATUS.md); it adds libraries and one schema column, does
+not deploy anything, and leaves three of the six differentiators unbuilt. If this file and the tree disagree, the tree
+wins.
 
 Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.3:
 
 | Check | Result |
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| `vitest run` | 58 tests in 7 files, all passing (35 before Phase 4) |
+| `vitest run` | 129 tests in 15 files, all passing (58 before Phase 5) |
 | `next build` (production) | exit 0, no warnings |
 | `playwright test` | 7 tests passing against a production build and a fresh isolated database |
 | Seed | 2 fictional municipalities, 128 permits, 30 documents / 31 versions, 221 findings, 0 findings without a regulation section |

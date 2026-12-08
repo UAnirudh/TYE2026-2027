@@ -12,7 +12,7 @@
  *   infrastructure/migrations/postgres/0001_init.sql for the production path.
  */
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const SCHEMA_SQL = /* sql */ `
 PRAGMA foreign_keys = ON;
@@ -516,6 +516,7 @@ CREATE TABLE IF NOT EXISTS findings (
   rule_key TEXT,
   ai_model TEXT,
   confidence_label TEXT,
+  uncertainty_json TEXT,
   reviewer_id TEXT,
   reviewer_disposition TEXT NOT NULL DEFAULT 'pending',
   reviewer_reasoning TEXT,

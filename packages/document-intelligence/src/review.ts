@@ -16,6 +16,7 @@ import {
 } from "@civiclayer/rules-engine";
 import { getAiProvider } from "./ai/provider";
 import { verifyEvidence } from "./evidence-verification";
+import { assessDetermination, type DeterminationAssessment } from "./uncertainty";
 
 export interface ReviewFinding {
   id: string;
@@ -38,6 +39,8 @@ export interface ReviewFinding {
   evidenceExcerpt: string | null;
   bbox: { x: number; y: number; width: number; height: number } | null;
   disposition: string;
+  /** Evidence conditions and abstention state for this finding, when recorded. */
+  uncertainty: DeterminationAssessment | null;
 }
 
 export interface ReviewOutcome {
@@ -204,7 +207,7 @@ function severityFromRule(value: string): Severity {
  * gate). Cached runs are keyed on this value, so a code change can never keep
  * serving findings produced by an older pipeline.
  */
-export const REVIEW_PIPELINE_VERSION = "2026-12-08.evidence-v2";
+export const REVIEW_PIPELINE_VERSION = "2026-12-08.reasoning-v3";
 
 export async function runPermitReview(
   permitId: string,
@@ -310,6 +313,7 @@ export async function runPermitReview(
       evidence_excerpt: string | null;
       bbox_json: string | null;
       reviewer_disposition: string;
+      uncertainty_json: string | null;
       section_no: string | null;
       code_ref: string | null;
     }>(
@@ -351,6 +355,7 @@ export async function runPermitReview(
         evidenceExcerpt: finding.evidence_excerpt,
         bbox: parseJson(finding.bbox_json, null),
         disposition: finding.reviewer_disposition,
+        uncertainty: parseJson<DeterminationAssessment | null>(finding.uncertainty_json, null),
       })),
       checksPerformed: runRow?.checks_performed ?? 0,
       checksSkipped: parseJson(runRow?.checks_skipped_json, []),
@@ -553,6 +558,7 @@ export async function runPermitReview(
       extracted: Record<string, unknown>;
       expected: Record<string, unknown>;
       reviewerNote?: string;
+      uncertainty: DeterminationAssessment;
     }[] = [];
 
     for (const { rule, evaluation } of evaluations) {
@@ -650,6 +656,18 @@ export async function runPermitReview(
         explanation = `${explanation}\n\nReviewer note: ${[...new Set(limitations)].join(" ")}`;
       }
 
+      // Uncertainty is a set of named evidence conditions, never a score. It
+      // decides whether this candidate may be presented as supported, needs a
+      // person to confirm one named gap, or is an abstention.
+      const determination = assessDetermination({
+        verification: evidenceCheck,
+        applicability: evaluation.applicability ?? null,
+        missingFacts:
+          evaluation.applicability?.missingFacts ??
+          (evaluation.skippedReason ? [evaluation.skippedReason] : []),
+        isActionable,
+      });
+
       findingsToInsert.push({
         id: uid("fnd"),
         rule,
@@ -668,6 +686,7 @@ export async function runPermitReview(
           evaluation.conditions.map((condition) => [condition.fact, condition.expected]),
         ),
         reviewerNote: evaluation.reviewerNote,
+        uncertainty: determination,
       });
     }
 
@@ -687,6 +706,71 @@ export async function runPermitReview(
       if (difference <= tolerance) continue;
       const document = documents.find((doc) => doc.version_id === field.document_version_id);
       const citation = rules.find((rule) => rule.key === "DOC-ADDRESS-MATCH");
+      const mismatchDescription =
+        `Declared ${declared} ${field.unit ?? ""} for ${field.label.toLowerCase()} disagrees with the drawing's ${extracted} ${field.unit ?? ""}`;
+      const evidence: EvidenceInfo | null = document
+        ? {
+            documentId: document.id,
+            versionId: field.document_version_id,
+            pageNo: field.page_no,
+            excerpt: field.evidence_excerpt ?? "",
+            bbox: parseJson(field.bbox_json, null),
+          }
+        : null;
+      const mismatchText =
+        `The application declares ${declared} ${field.unit ?? ""} for ${field.label.toLowerCase()}, but the drawings show ${extracted} ${field.unit ?? ""}. ` +
+        `Confirm which value is correct before the permit is approved.`;
+      // Two sources that disagree cannot be "verified" against each other, so the
+      // evidence trail is scored the same way as any other finding and the
+      // contradiction itself is recorded as the reason for abstaining.
+      const citedPageRow = evidence
+        ? one<{ text: string | null }>(
+            "SELECT text FROM document_pages WHERE document_version_id = ? AND page_no = ?",
+            [evidence.versionId, evidence.pageNo],
+          )
+        : null;
+      const mismatchVerification = verifyEvidence({
+        claimText: mismatchText,
+        subject: evidence
+          ? {
+              documentId: evidence.documentId,
+              versionId: evidence.versionId,
+              pageNo: evidence.pageNo,
+              excerpt: evidence.excerpt || null,
+              bbox: evidence.bbox,
+            }
+          : { documentId: null, versionId: null, pageNo: null, excerpt: null, bbox: null },
+        document: evidence
+          ? {
+              documentId: evidence.documentId,
+              versionId: evidence.versionId,
+              pageNo: evidence.pageNo,
+              text: citedPageRow?.text ?? null,
+            }
+          : null,
+        regulation: citation
+          ? {
+              sectionId: citation.regulation_section_id,
+              codeRef: citation.code_ref,
+              sectionNo: citation.section_no,
+              status: citation.regulation_status,
+              effectiveFrom: citation.effective_from,
+              effectiveTo: citation.effective_to,
+              sectionText: citation.section_text,
+            }
+          : null,
+        applicationDate: submittedAt,
+        isActionable: true,
+        extraAllowedText: [String(declared), String(extracted), declaredRaw],
+        contradictions: [mismatchDescription],
+      });
+      const mismatchDetermination = assessDetermination({
+        verification: mismatchVerification,
+        applicability: null,
+        missingFacts: [],
+        isActionable: true,
+        contradictions: [mismatchDescription],
+      });
       findingsToInsert.push({
         id: uid("fnd"),
         // Cross-document consistency is an administrative filing requirement;
@@ -694,27 +778,18 @@ export async function runPermitReview(
         rule: citation ?? null,
         evaluation: null,
         title: "Application value differs from the drawings",
-        explanation:
-          `The application declares ${declared} ${field.unit ?? ""} for ${field.label.toLowerCase()}, but the drawings show ${extracted} ${field.unit ?? ""}. ` +
-          `Confirm which value is correct before the permit is approved.`,
+        explanation: mismatchText,
         category: "administrative",
         severity: "medium",
         outcome: "potential_noncompliance",
-        verification: field.bbox_json ? "verified" : "partially_verified",
-        evidence: document
-          ? {
-              documentId: document.id,
-              versionId: field.document_version_id,
-              pageNo: field.page_no,
-              excerpt: field.evidence_excerpt ?? "",
-              bbox: parseJson(field.bbox_json, null),
-            }
-          : null,
+        verification: mismatchVerification.verificationStatus,
+        evidence,
         extracted: { declared, drawing: extracted },
         expected: { difference: Number(difference.toFixed(2)) },
         reviewerNote: citation?.section_no
           ? `See ${citation.code_ref} ${citation.section_no} for the filing requirement.`
           : undefined,
+        uncertainty: mismatchDetermination,
       });
     }
 
@@ -747,8 +822,8 @@ export async function runPermitReview(
           `INSERT INTO findings (id, municipality_id, permit_id, review_run_id, requirement_key, category, title, explanation,
             severity, outcome, regulation_id, regulation_section_id, cited_text, evidence_document_id, evidence_version_id,
             evidence_page, evidence_excerpt, bbox_json, extracted_values_json, expected_values_json, verification_status,
-            rule_key, ai_model, confidence_label, reviewer_disposition, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+            rule_key, ai_model, confidence_label, uncertainty_json, reviewer_disposition, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
           [
             finding.id,
             permit.municipality_id,
@@ -773,7 +848,8 @@ export async function runPermitReview(
             finding.verification,
             finding.rule?.key ?? null,
             info.textModel,
-            finding.verification === "verified" ? "evidence_verified" : "needs_confirmation",
+            finding.uncertainty.label,
+            json(finding.uncertainty),
             now,
           ],
         );
@@ -879,6 +955,7 @@ export async function runPermitReview(
         evidenceExcerpt: finding.evidence?.excerpt ?? null,
         bbox: finding.evidence?.bbox ?? null,
         disposition: "pending",
+        uncertainty: finding.uncertainty,
       })),
       checksPerformed: evaluations.length,
       checksSkipped,

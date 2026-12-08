@@ -5,6 +5,8 @@ export * from "./classify";
 export * from "./fields";
 export * from "./process";
 export * from "./evidence-verification";
+export * from "./uncertainty";
+export * from "./review-plan";
 export * from "./review";
 export * from "./assistant";
 export * from "./ai/provider";

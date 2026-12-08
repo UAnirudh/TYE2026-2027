@@ -1,4 +1,5 @@
 import type { AssessmentOutcome, Severity } from "@civiclayer/contracts";
+import type { ApplicabilityAssessment } from "./applicability";
 
 export type FactValue = string | number | boolean | null | undefined;
 
@@ -41,6 +42,12 @@ export interface Condition {
   value?: FactValue | FactValue[];
   /** Human-readable label used in the explanation. */
   label?: string;
+  /**
+   * True when the condition depends on language a person must interpret (for
+   * example "historic"). An interpretive condition never yields a deterministic
+   * applicability decision on its own.
+   */
+  interpretive?: boolean;
 }
 
 export interface RuleLogic {
@@ -99,4 +106,8 @@ export interface RuleEvaluation {
   citationHint?: string;
   reviewerNote?: string;
   unit?: string;
+  /** True when applicability itself needs a human decision. */
+  requiresHumanReview?: boolean;
+  /** Structured applicability result, when the rule declares appliesWhen conditions. */
+  applicability?: ApplicabilityAssessment;
 }

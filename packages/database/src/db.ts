@@ -60,8 +60,27 @@ export function getDb(): DatabaseSync {
   return db;
 }
 
+/**
+ * Add a column to an existing table when it is missing.
+ *
+ * SCHEMA_SQL uses CREATE TABLE IF NOT EXISTS, so a database created by an
+ * earlier version never gains new columns from it. Table and column names here
+ * are compile-time literals, never request input.
+ */
+function ensureColumn(db: DatabaseSync, table: string, column: string, definition: string): void {
+  const existing = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (existing.some((entry) => entry.name === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+/** Columns added after the first release, applied idempotently on every open. */
+function applyColumnMigrations(db: DatabaseSync): void {
+  ensureColumn(db, "findings", "uncertainty_json", "TEXT");
+}
+
 export function migrate(db: DatabaseSync = getDb()): void {
   db.exec(SCHEMA_SQL);
+  applyColumnMigrations(db);
   const row = db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get() as
     | { version: number | null }
     | undefined;
@@ -177,6 +196,7 @@ export function useInMemoryDb(): DatabaseSync {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys = ON;");
   db.exec(SCHEMA_SQL);
+  applyColumnMigrations(db);
   cached = db;
   migrateChecked = true;
   return db;

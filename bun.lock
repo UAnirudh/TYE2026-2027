@@ -101,9 +101,27 @@
         "@civiclayer/rules-engine": "0.1.0",
       },
     },
+    "packages/evaluation": {
+      "name": "@civiclayer/evaluation",
+      "version": "0.1.0",
+      "dependencies": {
+        "@civiclayer/contracts": "0.1.0",
+        "@civiclayer/regulatory-compiler": "0.1.0",
+        "@civiclayer/rules-engine": "0.1.0",
+        "@civiclayer/workflow-engine": "0.1.0",
+      },
+    },
     "packages/integrations": {
       "name": "@civiclayer/integrations",
       "version": "0.1.0",
+    },
+    "packages/regulatory-compiler": {
+      "name": "@civiclayer/regulatory-compiler",
+      "version": "0.1.0",
+      "dependencies": {
+        "@civiclayer/contracts": "0.1.0",
+        "@civiclayer/rules-engine": "0.1.0",
+      },
     },
     "packages/rules-engine": {
       "name": "@civiclayer/rules-engine",
@@ -192,7 +210,11 @@
 
     "@civiclayer/document-intelligence": ["@civiclayer/document-intelligence@workspace:packages/document-intelligence"],
 
+    "@civiclayer/evaluation": ["@civiclayer/evaluation@workspace:packages/evaluation"],
+
     "@civiclayer/integrations": ["@civiclayer/integrations@workspace:packages/integrations"],
+
+    "@civiclayer/regulatory-compiler": ["@civiclayer/regulatory-compiler@workspace:packages/regulatory-compiler"],
 
     "@civiclayer/rules-engine": ["@civiclayer/rules-engine@workspace:packages/rules-engine"],
 

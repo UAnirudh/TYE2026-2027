@@ -15,7 +15,7 @@ import {
   type RuleEvaluation,
 } from "@civiclayer/rules-engine";
 import { getAiProvider } from "./ai/provider";
-import { normalise } from "./pdf/evidence";
+import { verifyEvidence } from "./evidence-verification";
 
 export interface ReviewFinding {
   id: string;
@@ -186,20 +186,6 @@ function parseDate(value: string | null | undefined): Date | null {
   return Number.isNaN(iso.getTime()) ? null : iso;
 }
 
-/** Reject explanations that introduce numbers not present in the evidence. */
-function unsupportedNumbers(explanation: string, allowed: string): string[] {
-  const numbers = explanation.match(/\b\d+(?:[.,]\d+)?\b/g) ?? [];
-  const haystack = normalise(allowed);
-  const unsupported: string[] = [];
-  for (const number of numbers) {
-    const normalised = number.replace(/,/g, "");
-    if (!haystack.includes(normalised) && !haystack.includes(normalised.replace(".", " "))) {
-      unsupported.push(number);
-    }
-  }
-  return [...new Set(unsupported)];
-}
-
 function severityFromRule(value: string): Severity {
   return (["critical", "high", "medium", "low", "info"] as const).includes(value as Severity)
     ? (value as Severity)
@@ -213,6 +199,13 @@ function severityFromRule(value: string): Severity {
  * retrieve authoritative citations -> validate evidence -> persist findings as
  * recommendations. Nothing here changes permit status or approves anything.
  */
+/**
+ * Bump when review behaviour changes (evidence rules, fact extraction, citation
+ * gate). Cached runs are keyed on this value, so a code change can never keep
+ * serving findings produced by an older pipeline.
+ */
+export const REVIEW_PIPELINE_VERSION = "2026-12-08.evidence-v2";
+
 export async function runPermitReview(
   permitId: string,
   options: { actorId?: string | null; trigger?: string; runnerRole?: string | null } = {},
@@ -286,6 +279,7 @@ export async function runPermitReview(
         rules: rules.map((rule) => `${rule.key}:${rule.version}`),
         provider: info.provider,
         model: info.textModel,
+        pipeline: REVIEW_PIPELINE_VERSION,
       }),
     )
     .digest("hex")
@@ -594,45 +588,66 @@ export async function runPermitReview(
 
       const isActionable =
         evaluation.outcome === "potential_noncompliance" || evaluation.outcome === "missing_information";
-      let verification: VerificationStatus = "verified";
       let explanation = evaluation.message;
-      const limitations: string[] = [];
 
-      if (evidence) {
-        const pageText = one<{ text: string | null }>(
-          "SELECT text FROM document_pages WHERE document_version_id = ? AND page_no = ?",
-          [evidence.versionId, evidence.pageNo],
-        );
-        if (!pageText) {
-          verification = "unverified";
-          limitations.push("The referenced page could not be loaded, so the evidence region could not be verified.");
-        } else if (evidence.excerpt && !normalise(pageText.text ?? "").includes(normalise(evidence.excerpt).slice(0, 60))) {
-          verification = "partially_verified";
-          limitations.push("The quoted excerpt could not be matched character-for-character on the page.");
-        }
-      } else if (isActionable) {
-        verification = "unverified";
-        limitations.push("No document region supports this finding yet; it asks for information rather than asserting a fact.");
-      } else if (evaluation.outcome === "unable_to_determine") {
-        // The rule could not run because a measurement is missing. Recording it
-        // as "verified" would overstate what the system actually knows.
-        verification = "unverified";
+      // Evidence verification is shared with the rest of the product rather than
+      // reimplemented here, so the rules about citations, pages, excerpts, and
+      // unsupported numbers stay in one tested place.
+      const citedPage = evidence
+        ? one<{ text: string | null }>(
+            "SELECT text FROM document_pages WHERE document_version_id = ? AND page_no = ?",
+            [evidence.versionId, evidence.pageNo],
+          )
+        : null;
+      const evidenceCheck = verifyEvidence({
+        claimText: evaluation.message,
+        subject: evidence
+          ? {
+              documentId: evidence.documentId,
+              versionId: evidence.versionId,
+              pageNo: evidence.pageNo,
+              excerpt: evidence.excerpt || null,
+              bbox: evidence.bbox,
+            }
+          : { documentId: null, versionId: null, pageNo: null, excerpt: null, bbox: null },
+        document: evidence
+          ? {
+              documentId: evidence.documentId,
+              versionId: evidence.versionId,
+              pageNo: evidence.pageNo,
+              text: citedPage?.text ?? null,
+            }
+          : null,
+        regulation: {
+          sectionId: rule.regulation_section_id,
+          codeRef: rule.code_ref,
+          sectionNo: rule.section_no,
+          status: rule.regulation_status,
+          effectiveFrom: rule.effective_from,
+          effectiveTo: rule.effective_to,
+          sectionText: rule.section_text,
+        },
+        applicationDate: submittedAt,
+        isActionable,
+        extraAllowedText: [rule.section_text ?? "", evidence?.excerpt ?? ""],
+      });
+
+      // A passed check on declared facts has no evidence trail to verify; keep
+      // its historical label rather than claiming evidence that does not exist.
+      const verification: VerificationStatus =
+        evidence || isActionable || evaluation.outcome === "unable_to_determine"
+          ? evidenceCheck.verificationStatus
+          : "verified";
+
+      const limitations = [...evidenceCheck.limitations];
+      if (!evidence && evaluation.outcome === "unable_to_determine") {
         limitations.push(
           "This check did not run because a required measurement is missing from the submission. It is a request for information, not a conclusion.",
         );
       }
 
-      const allowedNumbers = [rule.section_text ?? "", evidence?.excerpt ?? "", evaluation.message].join(" ");
-      const unsupported = isActionable ? unsupportedNumbers(explanation, allowedNumbers) : [];
-      if (unsupported.length > 0) {
-        verification = verification === "verified" ? "partially_verified" : verification;
-        limitations.push(
-          `The generated text mentioned values not present in the cited evidence (${unsupported.slice(0, 3).join(", ")}); confirm before sending.`,
-        );
-      }
-
       if (limitations.length > 0) {
-        explanation = `${explanation}\n\nReviewer note: ${limitations.join(" ")}`;
+        explanation = `${explanation}\n\nReviewer note: ${[...new Set(limitations)].join(" ")}`;
       }
 
       findingsToInsert.push({

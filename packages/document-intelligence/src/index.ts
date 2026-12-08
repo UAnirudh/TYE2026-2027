@@ -4,6 +4,7 @@ export * from "./pdf/font-metrics";
 export * from "./classify";
 export * from "./fields";
 export * from "./process";
+export * from "./evidence-verification";
 export * from "./review";
 export * from "./assistant";
 export * from "./ai/provider";

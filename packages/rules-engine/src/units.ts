@@ -82,7 +82,11 @@ export function asNumber(value: unknown): number | null {
   if (typeof value === "string") {
     const parsed = parseMeasurement(value);
     if (parsed) return parsed.value;
-    const cleaned = Number(value.replace(/[^0-9.-]/g, ""));
+    const digits = value.replace(/[^0-9.-]/g, "");
+    // A string with no digits is not zero. Treating it as zero would let a
+    // value like "tall" silently satisfy or fail a numeric rule.
+    if (digits.replace(/[.-]/g, "") === "") return null;
+    const cleaned = Number(digits);
     return Number.isFinite(cleaned) ? cleaned : null;
   }
   return null;

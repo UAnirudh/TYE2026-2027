@@ -35,6 +35,8 @@ import {
   type ReviewerDisposition,
 } from "@civiclayer/contracts";
 import { PdfViewer, type EvidenceBox } from "./pdf-viewer";
+import { FindingUncertaintyPanel } from "./finding-uncertainty-panel";
+import type { FindingUncertainty } from "@/lib/finding-uncertainty";
 
 interface Doc {
   id: string;
@@ -67,6 +69,7 @@ interface Finding {
   evidencePage: number | null;
   evidenceExcerpt: string | null;
   bbox: EvidenceBox | null;
+  uncertainty: FindingUncertainty | null;
 }
 
 interface CoverageRow {
@@ -485,6 +488,10 @@ export function ReviewWorkbench({
                   </div>
                   <h3 className="mt-1.5 text-[13px] font-semibold text-ink">{activeFinding.title}</h3>
                   <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-ink-muted">{activeFinding.explanation}</p>
+
+                  {activeFinding.uncertainty ? (
+                    <FindingUncertaintyPanel uncertainty={activeFinding.uncertainty} />
+                  ) : null}
 
                   {activeFinding.evidenceExcerpt ? (
                     <div className="mt-2 rounded border border-line bg-surface-2/60 p-2">

@@ -1,0 +1,138 @@
+# Phase 6 — engineering backlog
+
+Every task carries an identifier, the problem, acceptance criteria, and how it is verified. Status is
+`done`, `open`, `blocked`, or `needs decision`. Priorities: P0 critical defect or security, P1 core
+reliability, P2 differentiation, P3 enterprise, P4 research.
+
+Tasks are ordered by priority, not by the order they were discovered.
+
+## P0 — critical
+
+None open. The last P0-class defect (unknown applicability silently dropping zoning checks) was fixed
+in Phase 5 and is covered by `packages/rules-engine/src/evaluate.test.ts`.
+
+## P1 — core reliability
+
+### CL6-001 — Make `.test.tsx` files actually run
+
+- **Problem:** `vitest.config.ts` matched only `*.test.ts`, so component tests were silently skipped
+  while the suite reported success.
+- **Acceptance:** the pattern covers `{ts,tsx}`; `@/` resolves; JSX uses the automatic runtime; the
+  panel test executes and passes.
+- **Verification:** `vitest run` reports 138 tests in 17 files including the `.tsx` file.
+- **Status:** done.
+
+### CL6-002 — Surface recorded uncertainty to reviewers
+
+- **Problem:** the pipeline stored evidence conditions and abstention state, but no screen showed
+  them. A reviewer saw a badge and an explanation string with no way to tell a supported finding from
+  an abstention.
+- **Acceptance:** the review workbench renders the posture, unresolved conditions (blocking first), the
+  abstention reason, and what would resolve it, as text rather than colour alone; malformed or legacy
+  JSON degrades to "no recorded assessment" instead of crashing.
+- **Verification:** `apps/web/lib/finding-uncertainty.test.ts` (6), `finding-uncertainty-panel.test.tsx`
+  (3), full e2e suite, production build.
+- **Status:** done.
+
+### CL6-003 — Unit-test the review orchestrator
+
+- **Problem:** `packages/document-intelligence/src/review.ts` is the least-tested, highest-consequence
+  file. It is exercised only by the seed and a manual database-copy run.
+- **Acceptance:** a test that runs `runPermitReview` against a seeded in-memory database, asserts the
+  cache path is idempotent, asserts a superseded pending finding is not resurrected, and asserts a
+  confirmed finding survives a re-run.
+- **Verification:** new test file; must fail if the pipeline version is not part of the cache key.
+- **Status:** open.
+
+### CL6-004 — Warn when a provision contains more than one threshold
+
+- **Problem:** `compileProvision` compiles the first threshold only. A section stating both a minimum
+  and a maximum silently loses one.
+- **Acceptance:** extraction records the threshold count; compilation raises a `blocking_ambiguity`
+  when more than one distinct threshold is present.
+- **Verification:** unit test with a two-threshold provision; the draft must be invalid.
+- **Status:** open.
+
+### CL6-005 — Render the review plan before a review runs
+
+- **Problem:** `review-plan.ts` is tested but unreachable, so a reviewer cannot see what will be
+  checked, what will become an information request, and what is unsupported.
+- **Acceptance:** a panel on the review page shows ready/blocked checks, missing documents, and the
+  unsupported-areas list; it must never say a check passed.
+- **Verification:** component test plus e2e assertion.
+- **Status:** open.
+
+## P2 — differentiation
+
+### CL6-006 — Evidence dependency graph (minimum viable)
+
+- **Problem:** findings link to a document version and page, but there is no way to ask which findings
+  depend on an extracted measurement or a regulation section.
+- **Acceptance:** a stored edge table (fact, document version, regulation section, finding) supporting
+  reverse lookup; a query that lists affected findings when a measurement or section changes.
+- **Verification:** unit tests over a synthetic fixture; a migration applied to a database copy.
+- **Status:** open.
+
+### CL6-007 — Incremental re-review equivalence
+
+- **Problem:** every review re-runs in full. Incremental processing is only safe if it is proven
+  equivalent.
+- **Acceptance:** for a supported scenario (one measurement changed), incremental output equals a full
+  re-run, compared as a normalised set; otherwise the code falls back to full processing and records
+  that it did.
+- **Dependency:** CL6-006.
+- **Status:** open.
+
+### CL6-008 — Regulatory workbench screen
+
+- **Problem:** the compiler has no interface, so a reviewer cannot compare source text with a draft
+  rule or approve one.
+- **Acceptance:** three-panel layout with source evidence, structured requirement, and generated tests,
+  validation issues, and ambiguities; publish is blocked without a named approver and attestation.
+- **Dependency:** an approved-corpus workflow that does not yet exist.
+- **Status:** needs decision.
+
+## P3 — enterprise
+
+### CL6-009 — Municipality readiness checklist
+
+- **Problem:** activating a tenant is manual and undocumented.
+- **Acceptance:** a checklist of required configuration (departments, roles, permit types, documents,
+  approved regulations, validated workflows, security settings) with explicit incomplete items, and no
+  single opaque score.
+- **Status:** open.
+
+### CL6-010 — Integration dry-run and provenance
+
+- **Problem:** integrations are a demonstration adapter with no dry-run, conflict detection, or
+  provenance record.
+- **Acceptance:** a dry-run mode that reports would-change counts without writing, plus stored
+  provenance per synchronised field.
+- **Status:** open.
+
+## P4 — research
+
+### CL6-011 — Synthetic drawing generator
+
+- **Problem:** document intelligence cannot be measured without ground truth.
+- **Acceptance:** deterministic generation of site plans with known dimension values and positions,
+  plus a documented statement that synthetic accuracy is not real-world accuracy.
+- **Status:** open.
+
+### CL6-012 — Calibration study
+
+- **Problem:** uncertainty labels are uncalibrated by design; whether they track error is unknown.
+- **Acceptance:** a study design and, only where a probabilistic output exists, reliability diagrams.
+  No percentages are displayed until calibration is measured.
+- **Status:** open.
+
+## Blocked
+
+| Task | Blocker |
+| --- | --- |
+| Hosted staging verification | No hosting account or credentials |
+| External model evaluation | No provider configured; tenant authorisation required |
+| CI enforcement | GitHub Actions billing block |
+| Postgres port | No target database |
+| Pilot measurement | No authorised municipal partner or data |
+| Security and accessibility audit | Requires an independent assessor |

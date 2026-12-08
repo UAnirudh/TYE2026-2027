@@ -9,8 +9,10 @@ below. Phase 4 (evidence verification, applicability reasoning, defect repair, a
 built) is recorded in [`phase4/IMPLEMENTATION_STATUS.md`](phase4/IMPLEMENTATION_STATUS.md); it does not deploy anything
 or change the hosted infrastructure. Phase 5 (applicability repair, reasoning traces, the regulatory compiler, review planning and uncertainty, and the deterministic evaluation harness) is recorded in
 [`phase5/IMPLEMENTATION_STATUS.md`](phase5/IMPLEMENTATION_STATUS.md); it adds libraries and one schema column, does
-not deploy anything, and leaves three of the six differentiators unbuilt. If this file and the tree disagree, the tree
-wins.
+not deploy anything, and leaves three of the six differentiators unbuilt. Phase 6 (verification before expansion: the
+production build and blocked end-to-end suite were run, two test-harness defects were fixed, and recorded uncertainty
+is now shown to reviewers) is recorded in [`phase6/IMPLEMENTATION_STATUS.md`](phase6/IMPLEMENTATION_STATUS.md); its
+capability inventory and backlog are the current authoritative list. If this file and the tree disagree, the tree wins.
 
 Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.3:
 

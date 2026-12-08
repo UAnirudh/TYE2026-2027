@@ -8,6 +8,7 @@ import { requireStaff } from "@/lib/auth";
 import { ensurePermitAccess, loadPermitOrThrow } from "@/lib/permits";
 import { coverageLabel, reviewCoverage } from "@/lib/review-coverage";
 import { ReviewWorkbench } from "@/components/review/review-workbench";
+import { parseFindingUncertainty } from "@/lib/finding-uncertainty";
 
 export const metadata: Metadata = { title: "Review workbench" };
 export const dynamic = "force-dynamic";
@@ -69,10 +70,12 @@ export default async function ReviewWorkbenchPage({
     evidence_excerpt: string | null;
     bbox_json: string | null;
     doubt_reason: string | null;
+    uncertainty_json: string | null;
   }>(
     `SELECT f.id, f.title, f.explanation, f.severity, f.outcome, f.verification_status, f.reviewer_disposition, f.category,
             r.code_ref, r.title AS regulation_title, r.source_url, s.section_no, f.cited_text, f.evidence_document_id,
-            f.evidence_version_id, f.evidence_page, f.evidence_excerpt, f.bbox_json, f.reviewer_reasoning AS doubt_reason
+            f.evidence_version_id, f.evidence_page, f.evidence_excerpt, f.bbox_json, f.uncertainty_json,
+            f.reviewer_reasoning AS doubt_reason
      FROM findings f
      LEFT JOIN regulations r ON r.id = f.regulation_id
      LEFT JOIN regulation_sections s ON s.id = f.regulation_section_id
@@ -153,6 +156,7 @@ export default async function ReviewWorkbenchPage({
           evidencePage: finding.evidence_page,
           evidenceExcerpt: finding.evidence_excerpt,
           bbox: finding.bbox_json ? (JSON.parse(finding.bbox_json) as { x: number; y: number; width: number; height: number }) : null,
+          uncertainty: parseFindingUncertainty(finding.uncertainty_json),
         }))}
         coverage={coverage.rows.map((row) => ({ ...row, label: row.label, statusLabel: coverageLabel(row.status) }))}
         notExamined={coverage.notExamined}

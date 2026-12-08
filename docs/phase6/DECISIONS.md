@@ -87,7 +87,7 @@ outstanding-condition list carries the specificity instead of colour.
 ## D6-9. A check that never ran is not a condition
 
 **Decision.** Conditions backed by a verification check are emitted only when that check actually ran,
-and `resolvingInformation` is built from the same filtered list.
+and `resolvingInformation` is built from that same list.
 
 **Why.** In a seeded browser session the panel listed five unknowns, three of which read "not
 re-examined" or "not checked". Those checks never ran: the citation gate runs before a finding exists and
@@ -98,3 +98,8 @@ is the opposite of what the panel is for.
 **Cost.** The panel shows fewer lines, so the earlier citation gate is no longer visible there. Existing
 records only recompute because `REVIEW_PIPELINE_VERSION` moved to `reasoning-v5` — observed directly: a
 re-run returned the cached report until the version changed.
+
+**Refinement after review.** The first implementation built all eight conditions and then filtered them
+against a separate check-id map. That duplicated the mapping and kept five fallback strings that could
+never render. Each check-backed condition is now constructed from its check in one place, so "emitted only
+when the check ran" is structural rather than a second pass that has to stay in sync.

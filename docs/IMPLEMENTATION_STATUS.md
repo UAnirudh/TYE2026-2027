@@ -19,9 +19,9 @@ Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.
 | Check | Result |
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| `vitest run` | 129 tests in 15 files, all passing (58 before Phase 5) |
+| `vitest run` | 138 tests in 17 files, all passing |
 | `next build` (production) | exit 0, no warnings |
-| `playwright test` | 7 tests passing against a production build and a fresh isolated database |
+| `playwright test` | 8 tests passing against a production build and a fresh isolated database |
 | Seed | 2 fictional municipalities, 128 permits, 30 documents / 31 versions, 221 findings, 0 findings without a regulation section |
 
 The Playwright lifecycle begins with an empty draft in the applicant wizard: it uploads a real PDF, runs the pre-check,
@@ -30,7 +30,9 @@ and issuance as a separate human decision. A second, seeded correction candidate
 the applicant response and resubmission, staff resolution, re-review, approval, issuance, and the applicant's
 inspection request. The two halves use different applications, so one record is not carried from draft through
 correction. Four failure-path tests cover an invalid upload, an unsigned declaration in both the UI and the API, a
-role-forbidden approval, and approval blocked by pending findings; other failure paths are not covered. The isolation
+role-forbidden approval, and approval blocked by pending findings; other failure paths are not covered. The review-panel
+test follows the findings tab's own deep link and asserts an abstention's neutral posture, its one outstanding condition,
+and the matching resolving item. The isolation
 suite covers permit lists, permit detail, document files, search, CSV export, and both staff and portal pages; it is
 not an exhaustive audit of every endpoint.
 
@@ -48,7 +50,7 @@ not an exhaustive audit of every endpoint.
 | **5. Review cycle** | Browser-verified for draft-to-issuance, correction-to-issuance, and four failure paths | Applicant wizard, upload, pre-check and submission; staff intake through approval and issuance; correction notices/items/responses; applicant resubmission; re-review; applicant inspection request; invalid upload, unsigned declaration, forbidden approval, and pending-findings block in the browser | Broader failure-path coverage; carrying one record from draft through correction; mobile/AT review |
 | **6. Operations** | Partial | Dashboard KPIs/charts/queues/activity/CSV; notifications; inspections; admin settings/audit | Forecasting, simulation, support grants, production monitoring |
 | **7. Advanced** | Partial | Workflow engine, builder, templates; agent/evaluation screens; adapter interfaces | Live integrations, webhooks, developer API, platform billing |
-| **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 35 unit tests; 7 Playwright tests; production build | Independent accessibility and security assessment, load test, public deployment of the application (Pages hosts the static showcase and the browser-local demonstration only) |
+| **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 138 unit tests; 8 Playwright tests; production build | Independent accessibility and security assessment, load test, public deployment of the application (Pages hosts the static showcase and the browser-local demonstration only) |
 
 ---
 
@@ -82,6 +84,7 @@ Nothing in either tenant represents a real jurisdiction, person, property, docum
 | Cross-tenant API/UI (Playwright) | `tests/e2e/tenant-isolation.spec.ts` | A Cedarbrook staff session cannot read or write Brightwater permits, files, search hits, or CSV rows, and vice versa; each CSV contains exactly the tenant's API total; a shared applicant with permits in both tenants cannot inspect, read, or search the inactive tenant's permit; a staff fixture with memberships in both tenants sees its active municipality's notification, including in the server HTML, and not the inactive one's; cross-tenant browser pages are 404 |
 | Lifecycle (Playwright) | `tests/e2e/permit-lifecycle.spec.ts` | Applicant creates a draft in the wizard, uploads a plan, runs the pre-check and submits; staff take that application through intake, acceptance, department review, approval and issuance. A seeded candidate then covers the cited correction, response and resubmission through resolution, re-review, approval, issuance and the applicant's inspection request |
 | Failure paths (Playwright) | `tests/e2e/failure-paths.spec.ts` | Invalid upload is rejected without a stored document; an unsigned declaration is blocked in the UI and by the API; a plan reviewer cannot approve a permit through the UI or a direct transition; approval is disabled and rejected while findings await a reviewer disposition |
+| Uncertainty panel (Playwright) | `tests/e2e/review-uncertainty.spec.ts` | A finding's own deep link opens the review page with `?finding=`, and the evidence-conditions panel renders the recorded abstention, its single outstanding condition and what would resolve it |
 
 The E2E runner (`scripts/e2e-server.mjs`) deletes `data/e2e/`, reseeds a fresh SQLite database, and serves a
 production `next start` build on loopback port 3210. Tests do not touch the normal demo database.

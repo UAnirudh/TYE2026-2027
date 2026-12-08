@@ -117,9 +117,11 @@ browser rather than only in jsdom.
 
 | Check | Result |
 | --- | --- |
-| `postureTone("abstained")` | `neutral` (was `danger`); test asserts `not.toBe("danger")` |
+| `postureTone("abstained")` | `neutral` (was `danger`); the return type no longer admits `danger` |
 | `node ./node_modules/typescript/bin/tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
 | `node ./node_modules/vitest/vitest.mjs run` | 138 passed in 17 files, exit 0 |
+| `bun run build` | exit 0 |
+| `playwright test` | 8 passed, including `review-uncertainty.spec.ts`, against a fresh seed and production build |
 | Panel in Chromium against a seeded copy | rendered, see below |
 
 What the browser session showed, on `permit_011` (`BLD-2026-0011`) at `127.0.0.1:3301`:
@@ -138,13 +140,21 @@ because verification short-circuits when the trail is unusable. The panel presen
 gaps and asked for an approved regulation section and a code edition the finding already had.
 
 Fixed in `uncertainty.ts`: conditions are kept only when their verification check exists, and
-`resolvingInformation` iterates the same filtered list. Because review runs are cached on inputs,
+`resolvingInformation` iterates that same list. Because review runs are cached on inputs,
 `REVIEW_PIPELINE_VERSION` moved `reasoning-v3` → `reasoning-v5`; a re-run without the bump returned the
 cached report and the old assessment, which is the stale-cache failure the phase-4 decision predicted.
 After the bump the seeded record carries four conditions (one outstanding) and one resolving item.
 
+### End-to-end coverage (CL6-013)
+
+`tests/e2e/review-uncertainty.spec.ts` signs in as Cedarbrook staff, opens
+`/staff/permits/permit_011?tab=findings`, and follows the finding card's own link, so the `?finding=` URL
+is one the record produced rather than a hardcoded identifier. It asserts the evidence-conditions region,
+the `Not concluded` posture, the abstention reason, exactly one outstanding condition, and exactly one
+`Would resolve it` item. A page without the panel fails the test.
+
 ### Not verified here
 
-The panel is still not asserted in the end-to-end suite. Screenshot capture in the preview panel cropped
-the right-hand pane, so no image is kept as evidence — the confirmation above is the rendered DOM and its
-computed styles. No accessibility audit was run.
+Screenshot capture in the preview panel cropped the right-hand pane, so no image is kept as evidence —
+the browser confirmation above is the rendered DOM and its computed styles. No accessibility audit was
+run, and the panel was not exercised with a screen reader.

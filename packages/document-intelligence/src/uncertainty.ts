@@ -15,7 +15,7 @@
  * There are no scores, no percentages, and no inferred probabilities.
  */
 
-import type { EvidenceVerification } from "./evidence-verification";
+import type { EvidenceCheck, EvidenceVerification } from "./evidence-verification";
 import type { ApplicabilityAssessment } from "@civiclayer/rules-engine";
 
 export type DeterminationPosture = "supported" | "needs_human_confirmation" | "abstained";
@@ -79,23 +79,33 @@ const CONDITION_LABELS: Record<UncertaintyConditionId, string> = {
   cross_document_agreement: "Documents agree with the application",
 };
 
-function checkState(
-  verification: EvidenceVerification,
-  id: "document_present" | "excerpt_present" | "citation_present" | "citation_in_force" | "numeric_support",
-): ConditionPosture {
-  const check = verification.checks.find((entry) => entry.id === id);
-  if (!check) return "unknown";
-  if (check.status === "pass") return "satisfied";
-  if (check.status === "fail") return "unsatisfied";
+/** Condition ids that mirror a verification check rather than a computed fact. */
+type CheckConditionId = Extract<
+  UncertaintyConditionId,
+  "document_located" | "excerpt_quoted" | "citation_approved" | "citation_in_force" | "numbers_supported"
+>;
+
+function stateFromStatus(status: EvidenceCheck["status"]): ConditionPosture {
+  if (status === "pass") return "satisfied";
+  if (status === "fail") return "unsatisfied";
   return "unknown";
 }
 
-function detailFor(
+/**
+ * Build the condition for a verification check, emitting nothing when that check
+ * never ran. Reporting "not re-examined" as an unresolved condition would
+ * manufacture a gap the record never had: the citation gate runs before a
+ * finding exists, and verification stops early once the trail is unusable.
+ */
+function conditionFromCheck(
   verification: EvidenceVerification,
-  id: "document_present" | "excerpt_present" | "citation_present" | "citation_in_force" | "numeric_support",
-  fallback: string,
-): string {
-  return verification.checks.find((entry) => entry.id === id)?.detail ?? fallback;
+  id: CheckConditionId,
+  checkId: EvidenceCheck["id"],
+  blocking: boolean,
+): UncertaintyCondition[] {
+  const check = verification.checks.find((entry) => entry.id === checkId);
+  if (!check) return [];
+  return [{ id, label: CONDITION_LABELS[id], state: stateFromStatus(check.status), detail: check.detail, blocking }];
 }
 
 /**
@@ -134,57 +144,18 @@ function applicabilityState(
 export function assessDetermination(input: DeterminationInput): DeterminationAssessment {
   const contradictions = input.contradictions ?? [];
   const applicability = applicabilityState(input.applicability);
-  // verifyEvidence short-circuits when a finding cites nothing, so a missing
-  // check means "never examined", not "examined and unknown". Only a check that
-  // actually ran can block on its state; the pipeline's citation gate has
-  // already suppressed findings that lack an approved section.
-  const ran = (id: UncertaintyConditionId): boolean => {
-    const verifyId =
-      id === "citation_approved" ? "citation_present" : id === "citation_in_force" ? "citation_in_force" : null;
-    if (!verifyId) return true;
-    return input.verification.checks.some((entry) => entry.id === verifyId);
-  };
-
   const conditions: UncertaintyCondition[] = [
-    {
-      id: "document_located",
-      label: CONDITION_LABELS.document_located,
-      state: checkState(input.verification, "document_present"),
-      detail: detailFor(input.verification, "document_present", "No document check was recorded."),
-      // An information request or a satisfied record that rests on declared or
-      // system-derived values has no document region by design. Requiring one
-      // would turn every such record into an abstention, which overstates the
-      // gap in the opposite direction.
-      blocking: input.isActionable,
-    },
-    {
-      id: "excerpt_quoted",
-      label: CONDITION_LABELS.excerpt_quoted,
-      state: checkState(input.verification, "excerpt_present"),
-      detail: detailFor(input.verification, "excerpt_present", "No excerpt check was recorded."),
-      blocking: false,
-    },
-    {
-      id: "citation_approved",
-      label: CONDITION_LABELS.citation_approved,
-      state: checkState(input.verification, "citation_present"),
-      detail: detailFor(input.verification, "citation_present", "The citation was not re-examined for this record; the pipeline citation gate already ran."),
-      blocking: ran("citation_approved"),
-    },
-    {
-      id: "citation_in_force",
-      label: CONDITION_LABELS.citation_in_force,
-      state: checkState(input.verification, "citation_in_force"),
-      detail: detailFor(input.verification, "citation_in_force", "The code edition was not re-examined for this record."),
-      blocking: ran("citation_in_force"),
-    },
-    {
-      id: "numbers_supported",
-      label: CONDITION_LABELS.numbers_supported,
-      state: checkState(input.verification, "numeric_support"),
-      detail: detailFor(input.verification, "numeric_support", "Numbers in the finding were not checked."),
-      blocking: false,
-    },
+    // An information request or a satisfied record that rests on declared or
+    // system-derived values has no document region by design. Requiring one
+    // would turn every such record into an abstention, which overstates the gap
+    // in the opposite direction.
+    ...conditionFromCheck(input.verification, "document_located", "document_present", input.isActionable),
+    ...conditionFromCheck(input.verification, "excerpt_quoted", "excerpt_present", false),
+    // The pipeline's citation gate has already passed by the time a finding
+    // exists, so an emitted citation condition is one the record depends on.
+    ...conditionFromCheck(input.verification, "citation_approved", "citation_present", true),
+    ...conditionFromCheck(input.verification, "citation_in_force", "citation_in_force", true),
+    ...conditionFromCheck(input.verification, "numbers_supported", "numeric_support", false),
     {
       id: "facts_complete",
       label: CONDITION_LABELS.facts_complete,
@@ -214,31 +185,15 @@ export function assessDetermination(input: DeterminationInput): DeterminationAss
     },
   ];
 
-  // A condition backed by a verification check only exists when that check ran.
-  // Reporting "not re-examined" as an unresolved condition would manufacture a
-  // gap the record never had: the citation gate runs before a finding exists,
-  // and verification stops early once the trail is unusable.
-  const VERIFY_CHECK: Partial<Record<UncertaintyCondition["id"], string>> = {
-    document_located: "document_present",
-    excerpt_quoted: "excerpt_present",
-    citation_approved: "citation_present",
-    citation_in_force: "citation_in_force",
-    numbers_supported: "numeric_support",
-  };
-  const examined = conditions.filter((entry) => {
-    const checkId = VERIFY_CHECK[entry.id];
-    return !checkId || input.verification.checks.some((check) => check.id === checkId);
-  });
-
-  const blockingUnsatisfied = examined.filter((entry) => entry.blocking && entry.state !== "satisfied");
-  const gaps = examined.filter((entry) => !entry.blocking && entry.state !== "satisfied");
+  const blockingUnsatisfied = conditions.filter((entry) => entry.blocking && entry.state !== "satisfied");
+  const gaps = conditions.filter((entry) => !entry.blocking && entry.state !== "satisfied");
   const unverifiedTrail =
     input.verification.quality === "contradictory" ||
     (input.isActionable &&
       (input.verification.quality === "unverified" || input.verification.quality === "missing"));
 
   const resolvingInformation: string[] = [];
-  for (const condition of examined) {
+  for (const condition of conditions) {
     switch (condition.id) {
       case "document_located":
         if (condition.state !== "satisfied") {
@@ -332,7 +287,7 @@ export function assessDetermination(input: DeterminationInput): DeterminationAss
   return {
     posture,
     label,
-    conditions: examined,
+    conditions,
     abstained: posture === "abstained",
     abstentionReason,
     resolvingInformation: [...new Set(resolvingInformation)],

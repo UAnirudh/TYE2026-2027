@@ -47,7 +47,9 @@ in Phase 5 and is covered by `packages/rules-engine/src/evaluate.test.ts`.
 - **Acceptance:** one Playwright test opens a seeded permit's review page with a `?finding=` deep link,
   asserts the panel heading, the posture text, and the outstanding-condition count, and fails if the
   panel is absent.
-- **Status:** open.
+- **Verification:** `tests/e2e/review-uncertainty.spec.ts` passes against a fresh seed and production
+  build; `playwright test` reports 8 passed.
+- **Status:** done.
 
 ### CL6-003 — Unit-test the review orchestrator
 

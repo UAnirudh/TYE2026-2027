@@ -8,8 +8,9 @@
  * - Money is stored in integer cents.
  * - Audit rows are hash-chained (prev_hash -> hash) so tampering is detectable
  *   without a separate ledger service.
- * - A Postgres translation with pgvector/PostGIS/tsvector lives in
- *   infrastructure/migrations/postgres/0001_init.sql for the production path.
+ * - This is the only schema implementation. There is no Postgres translation,
+ *   pgvector, or PostGIS path in this repository; a production port would have
+ *   to be written and executed, not derived from this file.
  */
 
 export const SCHEMA_VERSION = 4;

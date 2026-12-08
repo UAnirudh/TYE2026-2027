@@ -38,9 +38,9 @@ PostgreSQL-compatible as-is.
 - No PostGIS: property geometry is stored in fixture data, and there is no spatial query.
 - A production port needs PostgreSQL, a migration tool, `jsonb`/`timestamptz`, `tsvector` and/or a search service,
   `vector`, PostGIS, backups, and isolation testing.
-- **Known defect:** the schema header claims a Postgres translation lives in
-  `infrastructure/migrations/postgres/0001_init.sql`. That directory and file **do not exist**. Treat the header as an
-  incorrect comment to be fixed, not as evidence of a port.
+- **Corrected 2026-12-08:** the schema header used to claim a Postgres translation lives in
+  `infrastructure/migrations/postgres/0001_init.sql`. That directory and file never existed; the header now says so.
+  There is no Postgres, pgvector, or PostGIS path in this repository.
 
 **Status.** Accepted for the demo; production path open.
 

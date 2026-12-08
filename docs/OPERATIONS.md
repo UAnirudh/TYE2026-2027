@@ -66,8 +66,8 @@ are **not read** by the current code. Do not assume changing them changes behavi
 | `./node_modules/.bin/tsx scripts/seed.ts` | Force a full reseed of the demo tenant |
 | `./node_modules/.bin/tsx scripts/reset-demo.ts` | Delete the database and local storage, then reseed |
 | `./node_modules/.bin/tsx scripts/worker.ts` | Standalone job loop via `tsx` (Node) |
-| `bun run test` | Vitest: 35 unit tests in 5 files |
-| `bun run build` then `bun run test:e2e` | Playwright: 7 tests against a production build and fresh isolated seed on port 3210 |
+| `bun run test` | Vitest: 140 unit tests in 18 files |
+| `bun run build` then `bun run test:e2e` | Playwright: 8 tests against a production build and fresh isolated seed on port 3210 |
 
 ### Port already in use (Windows)
 

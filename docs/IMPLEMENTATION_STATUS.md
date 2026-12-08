@@ -1,6 +1,6 @@
 # Implementation status
 
-**Snapshot: 2026-12-08, after the Phase 5 build.** This is the short, current tracker. The detailed Phase 2
+**Snapshot: 2026-12-08, after the Phase 7 Milestone 1 audit.** This is the short, current tracker. The detailed Phase 2
 record is in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md); test commands are in
 [`phase2/TEST_RESULTS.md`](phase2/TEST_RESULTS.md). Phase 3 — the public GitHub Pages showcase, its browser-local
 synthetic demonstration, and the deployment/launch planning documents — is recorded in
@@ -12,7 +12,11 @@ or change the hosted infrastructure. Phase 5 (applicability repair, reasoning tr
 not deploy anything, and leaves three of the six differentiators unbuilt. Phase 6 (verification before expansion: the
 production build and blocked end-to-end suite were run, two test-harness defects were fixed, and recorded uncertainty
 is now shown to reviewers) is recorded in [`phase6/IMPLEMENTATION_STATUS.md`](phase6/IMPLEMENTATION_STATUS.md); its
-capability inventory and backlog are the current authoritative list. If this file and the tree disagree, the tree wins.
+capability inventory and backlog are the current authoritative list. Phase 7 Milestone 1 (product verification: a
+46-entry machine-readable capability registry, a restored lint gate, corrected schema and published counts, and a
+same-origin regression test) is recorded in [`phase7/IMPLEMENTATION_STATUS.md`](phase7/IMPLEMENTATION_STATUS.md);
+[`phase7/CAPABILITY_REGISTRY.json`](phase7/CAPABILITY_REGISTRY.json) is the authoritative capability list from this
+point. If this file and the tree disagree, the tree wins.
 
 Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.3:
 
@@ -22,7 +26,7 @@ Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.
 | `vitest run` | 138 tests in 17 files, all passing |
 | `next build` (production) | exit 0, no warnings |
 | `playwright test` | 8 tests passing against a production build and a fresh isolated database |
-| Seed | 2 fictional municipalities, 128 permits, 30 documents / 31 versions, 221 findings, 0 findings without a regulation section |
+| Seed | 2 fictional municipalities, 128 permits, 30 documents / 31 versions, 204 findings, 0 findings without a regulation section |
 
 The Playwright lifecycle begins with an empty draft in the applicant wizard: it uploads a real PDF, runs the pre-check,
 submits, and takes that application through staff intake, acceptance, department review, human approval with a reason,

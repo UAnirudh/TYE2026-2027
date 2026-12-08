@@ -154,8 +154,8 @@ that `APP_ORIGIN` is currently a documented value, not read by the code; origin 
 | `bun run typecheck` | TypeScript project check |
 | `bun run build` | Production build |
 | `bun run start` | Start the production server |
-| `bun run test` | Vitest: **35 unit tests in 5 files** |
-| `bun run test:e2e` | Playwright: **7 tests** against a production build and a fresh isolated database on port 3210 |
+| `bun run test` | Vitest: **138 unit tests in 17 files** |
+| `bun run test:e2e` | Playwright: **8 tests** against a production build and a fresh isolated database on port 3210 |
 
 ### Demo accounts
 
@@ -194,7 +194,7 @@ The reproducible seed (`scripts/seed.ts`, deterministic PRNG) creates:
 - Findings, reviewer dispositions, correction notices/responses, inspections, workflow definitions, and audit events
 - 12 labelled evaluation cases (dev and holdout splits)
 
-The most recent seed reported **2 municipalities, 128 permits, 30 documents / 31 versions, and 221 findings** (every
+The most recent seed reported **2 municipalities, 128 permits, 30 documents / 31 versions, and 204 findings** (every
 finding has a regulation section). Re-run `./node_modules/.bin/tsx scripts/seed.ts` to regenerate; the counts can vary
 slightly if seed logic changes. Brightwater data is explicitly labelled synthetic in its tenant record and seed notice.
 
@@ -260,15 +260,16 @@ navigation design alone.
 
 ## Testing status
 
-The repository has five Vitest suites (lifecycle/role gates, rules evaluation, workflow validation, evidence and upload
-safety, and 311 policy: **35 tests passing**) and seven Playwright tests (cross-tenant isolation in both directions, an
-applicant draft carried through upload, pre-check, submission, intake, approval and issuance, the seeded
-correction-to-issuance lifecycle, and four failure paths: an invalid upload, an unsigned declaration, a role-forbidden
-approval, and approval blocked by pending findings: **7 passing**). The E2E runner reseeds `data/e2e/` and serves a
+The repository has seventeen Vitest files (lifecycle/role gates, rules evaluation and applicability, workflow
+validation, evidence verification, uncertainty, the regulatory compiler, metrics, and portal policy: **138 tests
+passing**) and eight Playwright tests (cross-tenant isolation in both directions, an applicant draft carried through
+upload, pre-check, submission, intake, approval and issuance, the seeded correction-to-issuance lifecycle, four failure
+paths, and the review page's evidence-conditions panel: **8 passing**). The E2E runner reseeds `data/e2e/` and serves a
 production build; it does not touch the normal demo database. See `docs/phase2/TEST_RESULTS.md` for commands and
 outputs.
 
-There is still no CI, accessibility audit, load test, or exhaustive endpoint integration suite. The browser lifecycle
+CI is configured in `.github/workflows/ci.yml` but cannot run while the account's Actions minutes are blocked. There is
+no accessibility audit, load test, or exhaustive endpoint integration suite. The browser lifecycle
 uses separate applications for intake and corrections, and the failure-path suite covers four selected paths rather
 than every failure mode. Test coverage remains a required next step.
 

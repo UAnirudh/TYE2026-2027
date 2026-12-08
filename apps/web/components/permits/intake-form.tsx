@@ -158,7 +158,7 @@ export function IntakeForm({ permitTypes, municipalityState }: { permitTypes: Pe
           </Field>
           {type ? (
             <p className="sm:col-span-2 rounded border border-info/20 bg-info-soft px-2.5 py-2 text-2xs text-info">
-              {type.name}: {formatCurrency(type.feeCents)} fee, {type.slaDays}-business-day review target. Fee collection is not implemented; staff must record payment through the municipality's existing process.
+              {type.name}: {formatCurrency(type.feeCents)} fee, {type.slaDays}-business-day review target. Fee collection is not implemented; staff must record payment through the municipality&apos;s existing process.
             </p>
           ) : null}
         </CardContent>

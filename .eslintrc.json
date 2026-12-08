@@ -1,0 +1,13 @@
+{
+  "root": true,
+  "extends": ["next/core-web-vitals"],
+  "ignorePatterns": ["node_modules/", ".next/", "data/", "site/assets/vendor/"],
+  "rules": { "@next/next/no-html-link-for-pages": "off" },
+  "overrides": [
+    {
+      "files": ["packages/**/*.ts", "scripts/**/*.{ts,mjs}"],
+      "env": { "node": true },
+      "rules": { "react-hooks/rules-of-hooks": "off" }
+    }
+  ]
+}

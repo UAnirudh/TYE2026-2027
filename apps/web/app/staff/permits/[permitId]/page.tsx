@@ -880,7 +880,7 @@ export default async function PermitDetailPage({
                   ))}
                 </ol>
                 <p className="mt-3 text-2xs text-ink-subtle">
-                  Every status change is written to the tenant's tamper-evident audit chain. Verification is available under
+                  Every status change is written to the tenant&apos;s tamper-evident audit chain. Verification is available under
                   Audit log.
                 </p>
               </CardContent>

@@ -172,7 +172,7 @@ export function ReviewWorkbench({
     return () => {
       cancelled = true;
     };
-  }, [activeDocument?.id, effectiveVersionId]);
+  }, [activeDocument?.id, activeDocument?.versionId, effectiveVersionId]);
 
   function selectFinding(finding: Finding) {
     setActiveFindingId(finding.id);

@@ -1,0 +1,444 @@
+{
+  "benchmarkVersion": "2026-12-08.bench-v1",
+  "generatedAt": "2026-12-08T15:18:43.343Z",
+  "runtime": "node v24.22.3",
+  "suites": [
+    {
+      "suite": "compliance",
+      "description": "Deterministic rule-engine scope handling on hand-written fixtures.",
+      "cases": [
+        {
+          "suite": "compliance",
+          "caseId": "below-minimum",
+          "passed": true,
+          "expected": "potential_noncompliance",
+          "observed": "potential_noncompliance",
+          "detail": "applicability=applicable; checked=true; humanReview=false"
+        },
+        {
+          "suite": "compliance",
+          "caseId": "exactly-at-minimum",
+          "passed": true,
+          "expected": "satisfied",
+          "observed": "satisfied",
+          "detail": "applicability=applicable; checked=true; humanReview=false"
+        },
+        {
+          "suite": "compliance",
+          "caseId": "above-minimum",
+          "passed": true,
+          "expected": "satisfied",
+          "observed": "satisfied",
+          "detail": "applicability=applicable; checked=true; humanReview=false"
+        },
+        {
+          "suite": "compliance",
+          "caseId": "out-of-scope-zone",
+          "passed": true,
+          "expected": "not_applicable",
+          "observed": "not_applicable",
+          "detail": "applicability=not_applicable; checked=false; humanReview=false"
+        },
+        {
+          "suite": "compliance",
+          "caseId": "out-of-scope-does-not-request-information",
+          "passed": true,
+          "expected": "false",
+          "observed": "false",
+          "detail": "A project outside the scope must not generate an information request."
+        },
+        {
+          "suite": "compliance",
+          "caseId": "unknown-zone",
+          "passed": true,
+          "expected": "unable_to_determine",
+          "observed": "unable_to_determine",
+          "detail": "applicability=potentially_applicable; checked=false; humanReview=true"
+        },
+        {
+          "suite": "compliance",
+          "caseId": "unknown-zone-is-not-not-applicable",
+          "passed": true,
+          "expected": "unable_to_determine",
+          "observed": "unable_to_determine",
+          "detail": "A missing zoning fact must never be treated as out of scope."
+        },
+        {
+          "suite": "compliance",
+          "caseId": "missing-measurement",
+          "passed": true,
+          "expected": "unable_to_determine",
+          "observed": "unable_to_determine",
+          "detail": "applicability=applicable; checked=false; humanReview=false"
+        },
+        {
+          "suite": "compliance",
+          "caseId": "missing-measurement-is-not-checked",
+          "passed": true,
+          "expected": "false",
+          "observed": "false",
+          "detail": "A check that did not run must never be reported as having run."
+        },
+        {
+          "suite": "compliance",
+          "caseId": "interpretive-scope",
+          "passed": true,
+          "expected": "unable_to_determine",
+          "observed": "unable_to_determine",
+          "detail": "applicability=requires_human_interpretation; checked=false; humanReview=true"
+        },
+        {
+          "suite": "compliance",
+          "caseId": "interpretive-scope-routes-to-human",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": "An interpretive condition must not produce a deterministic conclusion."
+        }
+      ],
+      "passed": 11,
+      "failed": 0,
+      "passRate": 1,
+      "detection": {
+        "truePositive": 1,
+        "falsePositive": 0,
+        "trueNegative": 6,
+        "falseNegative": 0
+      }
+    },
+    {
+      "suite": "regulatory",
+      "description": "Extraction, draft compilation, and generated-test self-consistency on fixed provisions.",
+      "cases": [
+        {
+          "suite": "regulatory",
+          "caseId": "extracts-a-threshold",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": null
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "compiles-a-draft",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": null
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "draft-is-never-approved",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": null
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "draft-status",
+          "passed": true,
+          "expected": "draft",
+          "observed": "draft",
+          "detail": null
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "self-check-passes",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": null
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "generates-boundary-tests",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": "3 tests"
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "generated-tests-reproduce",
+          "passed": true,
+          "expected": "0",
+          "observed": "0",
+          "detail": "Every generated test must be reproduced by the rule engine."
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "generates-a-scope-test",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": null
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "refuses-a-threshold-without-a-unit",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": "missing_unit"
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "unitless-draft-is-not-valid",
+          "passed": true,
+          "expected": "false",
+          "observed": "false",
+          "detail": null
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "refuses-incompatible-units",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": "unit_mismatch"
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "segments-numbered-sections",
+          "passed": true,
+          "expected": "2",
+          "observed": "2",
+          "detail": null
+        },
+        {
+          "suite": "regulatory",
+          "caseId": "flags-discretionary-language",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": null
+        }
+      ],
+      "passed": 13,
+      "failed": 0,
+      "passRate": 1,
+      "detection": null
+    },
+    {
+      "suite": "security",
+      "description": "Guard-language rejection of malformed input and three-valued evaluation.",
+      "cases": [
+        {
+          "suite": "security",
+          "caseId": "rejects-a-quote-break-out",
+          "passed": true,
+          "expected": "rejected",
+          "observed": "rejected",
+          "detail": null
+        },
+        {
+          "suite": "security",
+          "caseId": "rejects-a-statement-terminator",
+          "passed": true,
+          "expected": "rejected",
+          "observed": "rejected",
+          "detail": null
+        },
+        {
+          "suite": "security",
+          "caseId": "rejects-upper-case-namespaces",
+          "passed": true,
+          "expected": "rejected",
+          "observed": "rejected",
+          "detail": null
+        },
+        {
+          "suite": "security",
+          "caseId": "rejects-prototype-names",
+          "passed": true,
+          "expected": "rejected",
+          "observed": "rejected",
+          "detail": null
+        },
+        {
+          "suite": "security",
+          "caseId": "rejects-a-comment",
+          "passed": true,
+          "expected": "rejected",
+          "observed": "rejected",
+          "detail": null
+        },
+        {
+          "suite": "security",
+          "caseId": "rejects-an-oversized-expression",
+          "passed": true,
+          "expected": "rejected",
+          "observed": "rejected",
+          "detail": "Expressions are capped at 4000 characters."
+        },
+        {
+          "suite": "security",
+          "caseId": "rejects-excessive-nesting",
+          "passed": true,
+          "expected": "rejected",
+          "observed": "rejected",
+          "detail": "Nesting is capped at 24 levels."
+        },
+        {
+          "suite": "security",
+          "caseId": "accepts-a-bounded-comparison",
+          "passed": true,
+          "expected": "accepted",
+          "observed": "accepted",
+          "detail": null
+        },
+        {
+          "suite": "security",
+          "caseId": "collects-only-named-facts",
+          "passed": true,
+          "expected": "doc.front_setback_ft,project.zoning",
+          "observed": "doc.front_setback_ft,project.zoning",
+          "detail": null
+        },
+        {
+          "suite": "security",
+          "caseId": "missing-fact-is-unknown",
+          "passed": true,
+          "expected": "unknown",
+          "observed": "unknown",
+          "detail": null
+        },
+        {
+          "suite": "security",
+          "caseId": "unknown-guard-is-not-unmet",
+          "passed": true,
+          "expected": "false",
+          "observed": "false",
+          "detail": "Unknown must never be coerced to a failed condition."
+        },
+        {
+          "suite": "security",
+          "caseId": "unknown-reports-the-missing-fact",
+          "passed": true,
+          "expected": "project.zoning",
+          "observed": "project.zoning",
+          "detail": null
+        },
+        {
+          "suite": "security",
+          "caseId": "accepts-a-met-guard",
+          "passed": true,
+          "expected": "met",
+          "observed": "met",
+          "detail": null
+        },
+        {
+          "suite": "security",
+          "caseId": "fact-values-are-data-not-code",
+          "passed": true,
+          "expected": "unmet",
+          "observed": "unmet",
+          "detail": "A fact containing SQL or expression syntax must compare as plain text, never evaluate as a condition."
+        }
+      ],
+      "passed": 14,
+      "failed": 0,
+      "passRate": 1,
+      "detection": null
+    },
+    {
+      "suite": "workflow",
+      "description": "Workflow graph validation: start, reachability, dead ends, loops, and human approval.",
+      "cases": [
+        {
+          "suite": "workflow",
+          "caseId": "accepts-a-valid-graph",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": ""
+        },
+        {
+          "suite": "workflow",
+          "caseId": "valid-graph-warns-about-nothing-critical",
+          "passed": true,
+          "expected": "0",
+          "observed": "0",
+          "detail": null
+        },
+        {
+          "suite": "workflow",
+          "caseId": "rejects-two-start-nodes",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": "start_count,unreachable"
+        },
+        {
+          "suite": "workflow",
+          "caseId": "rejects-an-end-node-with-outgoing-edges",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": "end_has_outgoing"
+        },
+        {
+          "suite": "workflow",
+          "caseId": "accepts-a-branching-graph-with-an-end",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": ""
+        },
+        {
+          "suite": "workflow",
+          "caseId": "rejects-a-loop-without-a-pause",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": "unbounded_cycle"
+        },
+        {
+          "suite": "workflow",
+          "caseId": "allows-a-loop-through-a-pause",
+          "passed": true,
+          "expected": "false",
+          "observed": "false",
+          "detail": ""
+        },
+        {
+          "suite": "workflow",
+          "caseId": "rejects-an-unreachable-node",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": "unreachable,unreachable"
+        },
+        {
+          "suite": "workflow",
+          "caseId": "warns-when-there-is-no-human-approval",
+          "passed": true,
+          "expected": "true",
+          "observed": "true",
+          "detail": null
+        }
+      ],
+      "passed": 9,
+      "failed": 0,
+      "passRate": 1,
+      "detection": null
+    }
+  ],
+  "totals": {
+    "cases": 47,
+    "passed": 47,
+    "failed": 0
+  },
+  "scope": [
+    "Deterministic rule-engine scope handling, regulatory-extraction and compilation, guard-language parsing, and workflow graph validation.",
+    "Every fixture is hand-written for this repository; no municipal corpus and no customer data is used.",
+    "No model inference, OCR, PDF layout analysis, or extraction from real drawings is measured."
+  ],
+  "limitations": [
+    "Passing this benchmark does not establish accuracy on real applications.",
+    "The fixture set is small and grows when a defect is found, so it is a regression net rather than a coverage measure.",
+    "There is no held-out split: every case is visible during development.",
+    "Detection counts describe these fixtures only and must not be presented as production precision or recall."
+  ]
+}

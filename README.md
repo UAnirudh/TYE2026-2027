@@ -278,10 +278,24 @@ Type checking is configured (`bun run typecheck`). Run it before trusting a chan
 
 ## Project site (GitHub Pages)
 
-`.github/workflows/pages.yml` publishes `site/` to GitHub Pages when `main` is pushed, or by manual dispatch. It serves
-two things: the one-page product showcase, and `demo.html`, a browser-local interactive demonstration of the review
-workflow. The workflow validates the build with `node scripts/check-site.mjs` (required files, JavaScript syntax, local
-references, metadata) before uploading, and needs no dependencies or secrets.
+The live site is **https://uanirudh.github.io/civiclayer/**. It serves two things: the one-page product showcase, and
+`demo.html`, a browser-local interactive demonstration of the review workflow.
+
+Pages builds `site/` from the **`gh-pages` branch** (Settings → Pages → Source: Deploy from a branch). The published
+tree is a subtree of `main`, so it is generated, never edited by hand:
+
+```bash
+node scripts/check-site.mjs                          # validate before publishing
+git subtree push --prefix=site origin gh-pages       # publish site/ to the branch
+```
+
+A branch push does not build automatically; running the command above is what updates the site. `.nojekyll` keeps the
+files byte-identical by disabling Jekyll processing.
+
+`.github/workflows/pages.yml` is retained for a switch back to **GitHub Actions** as the Pages source (validate, upload,
+deploy with least privilege). It is currently inert because the account's Actions minutes are blocked; see
+[`docs/phase3/BLOCKERS.md`](docs/phase3/BLOCKERS.md). Publishing through the workflow also requires changing the Pages
+source back to GitHub Actions.
 
 The demonstration is **synthetic and client-side only**. All state lives in `localStorage`; there is no server, no
 account, no municipal data, and no model inference. It is a project showcase, not CivicLayer's customer-facing service.
@@ -291,9 +305,8 @@ disk, authenticated sessions, route handlers, and background jobs; Pages serves 
 of the working application needs a Node-capable host with persistent storage, which this repository does not configure.
 See [`docs/deployment/RECOMMENDED_ARCHITECTURE.md`](docs/deployment/RECOMMENDED_ARCHITECTURE.md).
 
-Publishing requires Pages to be enabled for the repository with **GitHub Actions** as the source. The site is public
-even though this repository is private, so `site/` is self-contained and never links to repository pages; `demo.html` is
-marked `noindex` and excluded in `robots.txt`.
+The site is public even though this repository is private, so `site/` is self-contained and never links to repository
+pages; `demo.html` is marked `noindex` and excluded in `robots.txt`.
 
 Local preview: `node scripts/serve-site.mjs 4173`, then open `http://127.0.0.1:4173/`.
 

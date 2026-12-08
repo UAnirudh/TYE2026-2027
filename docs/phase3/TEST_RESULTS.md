@@ -73,7 +73,7 @@ These are gaps, not passes:
 | axe or any accessibility audit | Nothing here is an accessibility conformance claim; the mobile menu and focus order were not systematically tested |
 | Keyboard-only traversal | Not performed |
 | Cross-browser testing | Only the bundled Chromium was used; Safari and Firefox are untested |
-| A deployed-site check | The deploy workflow was triggered but never started; the account's Actions spending limit/payment state blocks it. `https://uanirudh.github.io/civiclayer/` returns 404. See [`BLOCKERS.md`](BLOCKERS.md) B1 |
+| A deployed-site check | Run after publishing; see section 6. The Actions path remains unverified because account billing blocks workflow runs |
 | Load or concurrency testing | Out of scope for a static page with synthetic client-side state |
 
 The full-stack application's own coverage (lifecycle, tenant isolation, failure paths) is recorded in
@@ -86,3 +86,20 @@ For a reviewer repeating this:
 1. `node scripts/check-site.mjs` — must print `Site check passed`.
 2. `node scripts/serve-site.mjs 4173`, then open `http://127.0.0.1:4173/` and `http://127.0.0.1:4173/demo.html`.
 3. For the full-stack checks, install with Bun and run the commands in section 1 with Node.
+
+## 6. Hosted verification (2026-12-08)
+
+Pages builds `site/` from the `gh-pages` branch. After the first successful branch build (`status: built`, build
+`1442706739`), the following was observed against `https://uanirudh.github.io/civiclayer/`:
+
+| Check | Result |
+| --- | --- |
+| Status and content types | `/` and `/demo.html` → 200 `text/html`; CSS → `text/css`; JS → `application/javascript`; SVG → `image/svg+xml`; JPEG → `image/jpeg`; `robots.txt` → `text/plain`; `sitemap.xml` → `application/xml` |
+| Unknown path | `/this-page-does-not-exist` → **404** with the custom page |
+| Byte identity | All 14 published files matched the local `site/` tree by SHA-256, including `.nojekyll` |
+| Showcase render | Title, hero, canonical link, 10 sections, no broken images; only the stylesheet and `showcase.js` requested, both 200 |
+| Demonstration render | Role gate renders with its role cards; `#/reviewer/dashboard` renders the workspace with review-queue counts; all four scripts return 200; `meta robots` is `noindex,nofollow` |
+| Console | No errors and no failed requests on any hosted page |
+
+Not covered by this verification: a second browser engine, real mobile hardware, keyboard-only operation, and any
+behaviour after the first load that depends on stored state. The page was not exercised beyond the reviewer dashboard.

@@ -1,3 +1,8 @@
+# Retained for the switch back to GitHub Actions as the Pages source.
+# The live site is currently built from the `gh-pages` branch (Settings -> Pages ->
+# Source: Deploy from a branch) because this account's Actions minutes are blocked;
+# see docs/phase3/BLOCKERS.md. To use this workflow, set the Pages source to
+# GitHub Actions first, then push a change under site/ or run it manually.
 name: Deploy project showcase to GitHub Pages
 
 on:

@@ -28,7 +28,8 @@ shares concepts and visual language with the application, not code that requires
 | Output | Static HTML, CSS, JavaScript, SVG, JPEG |
 | URL | `https://uanirudh.github.io/civiclayer/` |
 | Repository | `https://github.com/UAnirudh/civiclayer` (private) |
-| Deploy trigger | Push to `main` touching `site/**`, the validation script, or the workflow; or manual dispatch |
+| Deploy trigger | `git subtree push --prefix=site origin gh-pages` (current, branch build); the Actions workflow on `site/**` changes once billing is restored |
+| Build source | `gh-pages` branch, built by Pages as a legacy branch site with `.nojekyll` |
 | Build step | `node scripts/check-site.mjs` (no dependency install, no bundler) |
 | State | `localStorage` under `civiclayer.demo.v3`, resettable from the workspace header |
 | Network calls | None. There is no API client and no analytics |
@@ -43,11 +44,13 @@ absolute.
 
 ### Publishing requirements
 
-- Pages must be enabled for the repository with **GitHub Actions** as the source.
-- The `github-pages` environment must permit the `main` branch.
-- For a **private** repository, Pages availability depends on the account plan. If the first workflow run fails with a
-  Pages authorisation error, the remaining action is to make Pages available on the account or publish from a public
-  repository. See [`BLOCKERS.md`](BLOCKERS.md).
+- **Current:** Pages source is **Deploy from a branch** → `gh-pages` / `/`. No Actions minutes are consumed.
+- Publishing is therefore explicit: run `node scripts/check-site.mjs` and then
+  `git subtree push --prefix=site origin gh-pages`. A push to `main` alone does **not** update the live site, because the
+  workflow cannot run.
+- **Target:** switch Pages back to **GitHub Actions** once the account's Actions billing is restored. The workflow
+  validates, uploads, and deploys; the `github-pages` environment must permit `main`.
+- Pages on a private repository is plan-dependent; it is enabled for this repository and serving.
 
 ### What the demonstration is allowed to claim
 
@@ -88,8 +91,8 @@ demonstration.
 
 ## 5. Rollback
 
-- Static site: revert the commit that changed `site/`; the workflow redeploys on the next push. Pages retains the
-  previous deployment until the new one succeeds.
+- Static site: revert the commit that changed `site/`, then re-run `git subtree push --prefix=site origin gh-pages`.
+  The previous branch build stays live until Pages finishes the next one.
 - Application (future): the host keeps the previous release; roll back by promoting it. There is no migration runner
   yet, so a schema rollback is a manual restore from backup.
 

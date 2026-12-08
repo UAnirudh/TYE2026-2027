@@ -7,26 +7,26 @@ future pilot, and exactly what would resolve it.
 
 ## 1. Deployment blockers
 
-### B1. GitHub Actions cannot start — account billing block (confirmed)
+### B1. GitHub Actions cannot start — account billing block (workaround live)
 
-- **Blocks:** publishing the showcase, and the new full-stack CI workflow.
-- **Observed 2026-12-08:** commit `76bf77d` was pushed to `main` and created two runs. Both completed in about two
-  seconds with **zero steps executed and no runner assigned**. The job annotation returned by the API reads:
+- **Status 2026-12-08:** the showcase is **live** at <https://uanirudh.github.io/civiclayer/>. Pages now builds the
+  `gh-pages` branch (`build_type: legacy`, source `gh-pages` / `/`) with `.nojekyll`, so publishing consumes no Actions
+  minutes. The workflow is retained in the repository, inert, for a later switch back.
+- **Still blocks:** automated deployment and the full-stack CI workflow. Every site change must be published explicitly
+  with `git subtree push --prefix=site origin gh-pages`; a push to `main` alone does not update the live site.
+- **Observed before the workaround:** commit `76bf77d` created two runs that completed in about two seconds with **zero
+  steps executed and no runner assigned**. The job annotation returned by the API read:
   *"The job was not started because recent account payments have failed or your spending limit needs to be increased.
-  Please check the 'Billing & plans' section in your settings."*
-  - Pages run `47960825378`: `Validate the static showcase` failed; `Publish to GitHub Pages` was skipped.
-  - CI run `47960825347`: `Typecheck and unit tests` failed the same way.
-- **This is not a workflow defect.** Both YAML files parse locally with the `yaml` package, every job has its steps, and
-  `node scripts/check-site.mjs` passes. Pages is already enabled on the repository (`build_type: workflow`,
-  `public: true`), so no Pages setting needs to change and no repository reconfiguration is required.
-- **Resolution — owner action only:** GitHub → **Settings → Billing and plans** → confirm a valid payment method and
-  either raise the **Actions spending limit** above $0 or confirm included minutes are available. Private-repository
-  workflows draw on the account's Actions minutes, and a $0 spending limit blocks them even when the workflow is
-  correct. Then re-run the failed workflow (Actions → *Deploy project showcase to GitHub Pages* → **Re-run all jobs**)
-  or trigger `workflow_dispatch`.
-- **Alternative, not taken:** a public repository containing only `site/` receives unmetered Actions minutes. Changing
-  repository visibility is outside the scope of this pass and needs the owner's explicit decision.
-- **Not a blocker for:** local verification, which passed; the deployed URL returns 404 until the billing block clears.
+  Please check the 'Billing & plans' section in your settings."* Pages run `47960825378` and CI run `47960825347` both
+  failed this way.
+- **Not a workflow defect.** Both YAML files parse locally, every job has its steps, and `node scripts/check-site.mjs`
+  passes. Actions is enabled for the repository (`enabled: true`, `allowed_actions: all`).
+- **Owner action to restore automation:** GitHub → **Settings → Billing and plans** → confirm a valid payment method and
+  either raise the **Actions spending limit** above $0 or confirm included minutes are available. Then set Pages source
+  back to **GitHub Actions** and push, or run *Deploy project showcase to GitHub Pages* manually.
+- **Residual risk of the workaround:** `main` and `gh-pages` can drift if a site change is committed but not published.
+  The published tree was verified byte-identical to the validated local build at publish time; that check has to be
+  repeated after each publish.
 
 ### B2. No GitHub CLI on the audit machine — resolved for verification
 

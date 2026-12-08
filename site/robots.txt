@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# The demonstration is a browser-local synthetic workspace. It is marked
+# noindex so it is never mistaken for a real municipal service.
+Disallow: /demo.html
+
+Sitemap: https://uanirudh.github.io/civiclayer/sitemap.xml

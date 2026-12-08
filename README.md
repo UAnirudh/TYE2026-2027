@@ -278,13 +278,24 @@ Type checking is configured (`bun run typecheck`). Run it before trusting a chan
 
 ## Project site (GitHub Pages)
 
-`.github/workflows/pages.yml` publishes the static overview in `site/` to GitHub Pages when `main` is pushed, or by
-manual dispatch. It is an informational page only: **the application cannot run on GitHub Pages**, because it needs
-Node.js 24, the `node:sqlite` database on persistent disk, authenticated sessions, route handlers, and background jobs;
-GitHub Pages serves static files only. Publishing the workflow requires Pages to be enabled for the repository with
-**GitHub Actions** as the source, which this repository now has. The Pages site is public even though this repository is
-private, so `site/` is self-contained and does not link to repository pages. A public deployment of the working demo
-needs a Node-capable host with persistent storage, which this repository does not configure.
+`.github/workflows/pages.yml` publishes `site/` to GitHub Pages when `main` is pushed, or by manual dispatch. It serves
+two things: the one-page product showcase, and `demo.html`, a browser-local interactive demonstration of the review
+workflow. The workflow validates the build with `node scripts/check-site.mjs` (required files, JavaScript syntax, local
+references, metadata) before uploading, and needs no dependencies or secrets.
+
+The demonstration is **synthetic and client-side only**. All state lives in `localStorage`; there is no server, no
+account, no municipal data, and no model inference. It is a project showcase, not CivicLayer's customer-facing service.
+
+**The application itself cannot run on GitHub Pages.** It needs Node.js 24, the `node:sqlite` database on persistent
+disk, authenticated sessions, route handlers, and background jobs; Pages serves static files only. A public deployment
+of the working application needs a Node-capable host with persistent storage, which this repository does not configure.
+See [`docs/deployment/RECOMMENDED_ARCHITECTURE.md`](docs/deployment/RECOMMENDED_ARCHITECTURE.md).
+
+Publishing requires Pages to be enabled for the repository with **GitHub Actions** as the source. The site is public
+even though this repository is private, so `site/` is self-contained and never links to repository pages; `demo.html` is
+marked `noindex` and excluded in `robots.txt`.
+
+Local preview: `node scripts/serve-site.mjs 4173`, then open `http://127.0.0.1:4173/`.
 
 ---
 

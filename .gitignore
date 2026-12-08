@@ -28,6 +28,9 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Unpublished scratch fragments used while building the showcase
+site/.parts/
+
 # Playwright
 test-results/
 playwright-report/

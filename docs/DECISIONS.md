@@ -267,3 +267,45 @@ Provide a path to obtain independent assessment rather than self-attestation.
 risk. The documentation is written to support an honest security review.
 
 **Status.** Accepted; hard rule.
+
+---
+
+## ADR-016 — The public showcase is a separate static build, not an export of the app
+
+**Context.** The Phase 3 brief asks for a public product showcase and an interactive demonstration on GitHub Pages. The
+obvious shortcut is `next export` or `output: "export"` on the existing application, which would give a public URL with
+the real UI.
+
+**Decision.** Keep two artifacts. `site/` is a dependency-free static showcase plus a browser-local demonstration that
+simulates the workflow. The Next.js application in `apps/web` is unchanged and remains the only place where review gates,
+tenant scoping, and audit history are actually enforced.
+
+**Consequences.**
+
+- The showcase can be published publicly without exposing authentication, the database, or a synthetic backend.
+- The demonstration cannot prove server-enforced behaviour, and every page says so. It is a walkthrough of the design,
+  not an implementation of the product's security model.
+- A static export was rejected because the product's claim is that human gates and evidence checks are enforced by the
+  server; exporting them to the browser would demonstrate the opposite.
+- Two surfaces must be kept consistent as the product changes. The showcase is versioned with the code, and its claims are
+  limited to what the repository can support.
+
+**Status.** Accepted.
+
+---
+
+## ADR-017 — Validate the Pages build with a dependency-free Node script
+
+**Context.** The Pages workflow must not publish a page with broken asset paths, a missing demo, or a JavaScript syntax
+error. The repository's real checks need a Bun install, TypeScript, and Vitest, which is slow for a change that touches
+only HTML and CSS.
+
+**Decision.** `scripts/check-site.mjs` validates `site/` with the Node standard library alone: required files, parseable
+scripts, resolvable local references, no root-relative URLs (which break on a project subpath), required metadata, a
+working link to `demo.html`, and `noindex` on the demonstration. The workflow runs only that script; full-stack checks
+live in `.github/workflows/ci.yml`, which runs on changes outside `site/`.
+
+**Consequences.** Fast, least-privilege publishing with no third-party action beyond GitHub's own Pages actions. The
+script checks structure, not rendering: layout regressions, contrast, and behaviour still need a human or a browser test.
+
+**Status.** Accepted.

@@ -201,7 +201,9 @@ Do not deploy publicly without authorisation. Before any shared environment:
 The application is intended to bind to loopback. Binding to `0.0.0.0` exposes an unreviewed system and may trigger host
 firewall prompts.
 
-GitHub Pages is used only for the static project overview in `site/`, published by `.github/workflows/pages.yml`. It
-cannot host the application: Pages serves static files and the app needs Node.js 24, a persistent SQLite database,
-authenticated sessions, route handlers, and background jobs. A deployed demo needs a Node-capable host with persistent
-storage, a separate worker, and the constraints above.
+GitHub Pages is used only for `site/`, published by `.github/workflows/pages.yml`: a static product showcase and a
+browser-local demonstration of the review workflow. The demonstration keeps all state in `localStorage` under
+`civiclayer.demo.v3` and contains no real data. Pages cannot host the application: it serves static files, and the app
+needs Node.js 24, a persistent SQLite database, authenticated sessions, route handlers, and background jobs. A deployed
+demo needs a Node-capable host with persistent storage, a separate worker, and the constraints above; see
+[`deployment/RECOMMENDED_ARCHITECTURE.md`](deployment/RECOMMENDED_ARCHITECTURE.md).

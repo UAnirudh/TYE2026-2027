@@ -1,8 +1,12 @@
-name: Deploy project site to GitHub Pages
+name: Deploy project showcase to GitHub Pages
 
 on:
   push:
     branches: [main]
+    paths:
+      - "site/**"
+      - "scripts/check-site.mjs"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -15,14 +19,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
+    name: Validate the static showcase
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Validate pages, assets, and scripts
+        run: node scripts/check-site.mjs
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -34,6 +44,14 @@ jobs:
         with:
           path: site
 
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

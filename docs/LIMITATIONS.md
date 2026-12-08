@@ -153,9 +153,9 @@ prior production build.
 
 | Area | Limitation |
 | --- | --- |
-| Deployment | The application is not deployed. Single Node process on loopback; no public URL. GitHub Pages hosts a static overview from `site/` only, because Pages cannot run Node.js, SQLite, sessions, or jobs. |
+| Deployment | The application is not deployed. Single Node process on loopback; no public URL. GitHub Pages hosts `site/` only: a static showcase plus a browser-local synthetic demonstration, because Pages cannot run Node.js, SQLite, sessions, or jobs. The demonstration stores state in `localStorage` and enforces nothing. |
 | Docker Compose | Not present, despite the brief. |
-| CI/CD | Not present. |
+| CI/CD | `.github/workflows/ci.yml` runs typecheck, unit tests, and the static-site check. Playwright is not wired in; there is no automated deployment of the application. |
 | Worker | Standalone script exists but is not containerised or supervised. |
 | Observability | No metrics, tracing, or OpenTelemetry despite the brief. |
 | Health checks | `dbHealth()` exists but no endpoint. |

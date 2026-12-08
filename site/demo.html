@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="description" content="Interactive, synthetic CivicLayer permitting demonstration. No real government records, accounts, or AI inference.">
+    <meta name="theme-color" content="#0e1b2c">
+    <title>Interactive demonstration · CivicLayer</title>
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./assets/css/site.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to demonstration</a>
+
+    <div class="demo-notice">
+      <div class="wrap">
+        <span class="notice-label"><span class="dot"></span> Demonstration environment — fictional records and simulated AI analysis</span>
+        <a href="./">Project showcase</a>
+      </div>
+    </div>
+
+    <header class="demo-appbar">
+      <div class="wrap">
+        <a class="brand" href="./" aria-label="CivicLayer project showcase">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/><path d="M4 20h16"/></svg>
+          </span>
+          <span>CivicLayer</span>
+        </a>
+        <div class="demo-appbar-right">
+          <button type="button" class="icon-button mobile-sidebar-toggle" id="sidebar-toggle" aria-label="Open workspace navigation" aria-expanded="false" aria-controls="demo-sidebar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <span id="active-role"><span class="pill pill-accent">Public demo</span></span>
+          <a class="button button-sm button-ghost" href="./">Showcase</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="demo-layout" id="demo-layout">
+      <aside class="demo-sidebar" id="demo-sidebar" aria-label="Workspace navigation" hidden></aside>
+      <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
+      <main class="demo-main" id="main-content">
+        <div id="role-gate"></div>
+        <div id="workspace" hidden>
+          <header class="app-header">
+            <div>
+              <div class="crumb" id="app-crumb"></div>
+              <h1 id="app-title"></h1>
+            </div>
+            <div class="app-header-actions" id="app-actions"></div>
+          </header>
+          <div class="app-content" id="app-content"></div>
+        </div>
+      </main>
+    </div>
+
+    <div id="demo-modal" class="modal-backdrop" hidden></div>
+    <div id="demo-toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <noscript>
+      <div style="max-width:720px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif">
+        <h1>The interactive demonstration needs JavaScript</h1>
+        <p>This static demonstration runs entirely in your browser. Enable JavaScript to explore the synthetic municipal workspace, or return to the project showcase.</p>
+        <p><a href="./">Back to the CivicLayer showcase</a></p>
+      </div>
+    </noscript>
+
+    <script src="./assets/js/demo-data.js"></script>
+    <script src="./assets/js/demo-store.js"></script>
+    <script src="./assets/js/ui.js"></script>
+    <script src="./assets/js/demo.js"></script>
+  </body>
+</html>

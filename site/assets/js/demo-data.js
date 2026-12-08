@@ -1,0 +1,570 @@
+/*
+ * CivicLayer public demonstration data.
+ * Every municipality, person, address, drawing, regulation, and finding below
+ * is fictional and synthetic. No real government record is included.
+ */
+(function () {
+  "use strict";
+
+  const SCHEMA_VERSION = 3;
+  const TODAY = "2026-12-07";
+  const MUNICIPALITY = {
+    id: "cedarbrook",
+    name: "Cedarbrook",
+    state: "WA",
+    code: "CDC",
+    tagline: "Synthetic demonstration municipality",
+  };
+  const APPLICANT = {
+    name: "Morgan Ellis",
+    email: "morgan.ellis@example.com",
+    address: "1842 Alder Way",
+  };
+
+  const REGULATIONS = [
+    {
+      code: "CDC 14.20.030",
+      title: "R-1 side setbacks",
+      summary: "The minimum side setback in the R-1 district is ten feet.",
+      quote: "The minimum side setback in the R-1 district is ten feet.",
+      usedBy: ["finding_101_setback"],
+    },
+    {
+      code: "CDC 12.04.110",
+      title: "Residential driveway width",
+      summary: "A residential driveway shall be at least twelve feet wide.",
+      quote: "A residential driveway shall be at least twelve feet wide for its full length within the lot.",
+      usedBy: ["finding_101_driveway"],
+    },
+    {
+      code: "CDC 16.08.040",
+      title: "Grading and drainage notes",
+      summary: "Grading plans must show how stormwater leaves the lot without affecting neighbours.",
+      quote: "A grading plan shall include a drainage note describing the direction of flow and infiltration.",
+      usedBy: ["finding_101_drainage"],
+    },
+    {
+      code: "CDC 15.10.060",
+      title: "Emergency escape openings",
+      summary: "Sleeping rooms require an operable escape opening with clear dimensions labeled.",
+      quote: "Each sleeping room shall have an emergency escape opening with its clear dimensions labeled on the plan.",
+      usedBy: ["finding_101_egress"],
+    },
+    {
+      code: "CDC 15.12.020",
+      title: "Deck guard dimensions",
+      summary: "Guards more than thirty inches above grade require a labeled height and baluster spacing.",
+      quote: "Guards shall be dimensioned on the plan and shall not permit passage of a sphere larger than four inches.",
+      usedBy: ["finding_103_guard"],
+    },
+    {
+      code: "CDC 18.06.030",
+      title: "Mechanical screening",
+      summary: "Roof-mounted mechanical equipment visible from a street must be screened.",
+      quote: "Roof-mounted mechanical equipment visible from a public street shall be screened from view.",
+      usedBy: ["finding_106_screening"],
+    },
+  ];
+
+  const DOCUMENT_PAGES = [
+    { kind: "cover", title: "A0.0 Cover sheet", subtitle: "Synthetic drawing set — not for construction" },
+    { kind: "site", title: "A1.0 Site plan", subtitle: "1842 Alder Way · Cedarbrook, WA" },
+    { kind: "floor", title: "A2.0 Floor plan", subtitle: "Proposed first floor" },
+    { kind: "elevation", title: "A3.0 Elevations", subtitle: "North and west elevations" },
+  ];
+
+  function documentSet(permitId, version, uploadedAt, changed) {
+    const id = permitId === "permit_101" ? `doc_101_v${version}` : `doc_${permitId.slice(-3)}_v${version}`;
+    return {
+      id,
+      permitId,
+      name: permitId === "permit_101" ? "Residential addition plan set" : "Synthetic plan set",
+      version,
+      uploadedAt,
+      changed: changed || [],
+      pages: DOCUMENT_PAGES.map((page) => ({ ...page })),
+    };
+  }
+
+  const FINDINGS = [
+    {
+      id: "finding_101_setback",
+      permitId: "permit_101",
+      title: "North side setback is below the minimum",
+      description:
+        "The proposed addition is dimensioned six feet from the north property line. The synthetic R-1 standard shown in the citation requires ten feet.",
+      category: "Zoning",
+      severity: "high",
+      regulation: "CDC 14.20.030",
+      evidence: { page: 2, x: 250, y: 120, w: 120, h: 64, label: "North side setback dimension" },
+      extracted: "6 ft proposed · 10 ft required",
+      disposition: "pending",
+      note: "",
+      suggestion: "Revise the site plan so the addition is at least ten feet from the north property line, or request a variance.",
+    },
+    {
+      id: "finding_101_driveway",
+      permitId: "permit_101",
+      title: "Driveway width does not meet the access standard",
+      description:
+        "The driveway is drawn at ten feet wide. The synthetic access standard requires twelve feet for its full length within the lot.",
+      category: "Access",
+      severity: "medium",
+      regulation: "CDC 12.04.110",
+      evidence: { page: 2, x: 525, y: 400, w: 95, h: 34, label: "Driveway width dimension" },
+      extracted: "10 ft proposed · 12 ft required",
+      disposition: "pending",
+      note: "",
+      suggestion: "Widen the driveway to twelve feet or show an approved alternative access design.",
+    },
+    {
+      id: "finding_101_drainage",
+      permitId: "permit_101",
+      title: "Drainage note is missing from the grading plan",
+      description:
+        "No drainage direction or infiltration note is present on the grading sheet. The synthetic stormwater standard requires one.",
+      category: "Stormwater",
+      severity: "medium",
+      regulation: "CDC 16.08.040",
+      evidence: { page: 2, x: 100, y: 378, w: 180, h: 58, label: "Grading notes area" },
+      extracted: "No drainage note found",
+      disposition: "pending",
+      note: "",
+      suggestion: "Add a drainage note describing flow direction, infiltration, and protection of neighbouring lots.",
+    },
+    {
+      id: "finding_101_egress",
+      permitId: "permit_101",
+      title: "Bedroom egress dimensions are not labeled",
+      description:
+        "The floor plan shows a bedroom window but not its clear opening dimensions. The synthetic building standard requires the dimensions on the plan.",
+      category: "Building",
+      severity: "low",
+      regulation: "CDC 15.10.060",
+      evidence: { page: 3, x: 440, y: 266, w: 96, h: 34, label: "Bedroom window" },
+      extracted: "Clear opening dimensions absent",
+      disposition: "pending",
+      note: "",
+      suggestion: "Label the clear opening width and height on the floor plan and confirm the sill height.",
+    },
+    {
+      id: "finding_103_guard",
+      permitId: "permit_103",
+      title: "Deck guard height is not dimensioned",
+      description:
+        "The deck is more than thirty inches above grade, but the guard height and baluster spacing are not labeled on the drawing.",
+      category: "Building",
+      severity: "medium",
+      regulation: "CDC 15.12.020",
+      evidence: { page: 3, x: 608, y: 192, w: 128, h: 44, label: "Deck guard" },
+      extracted: "Guard height not dimensioned",
+      disposition: "confirmed",
+      note: "Confirmed during simulated review.",
+      suggestion: "Dimension the guard at thirty-six inches and note the four-inch sphere limitation.",
+    },
+    {
+      id: "finding_106_screening",
+      permitId: "permit_106",
+      title: "Mechanical screening is not shown",
+      description:
+        "The roof plan shows a heat-pump unit facing the street but no screening. The synthetic planning standard requires screening from public view.",
+      category: "Planning",
+      severity: "medium",
+      regulation: "CDC 18.06.030",
+      evidence: { page: 4, x: 280, y: 140, w: 122, h: 48, label: "Street-visible roof equipment" },
+      extracted: "Equipment visible from street · no screen shown",
+      disposition: "confirmed",
+      note: "Confirmed during simulated review.",
+      suggestion: "Add a screening detail or relocate the unit away from the street-facing roof.",
+    },
+  ];
+
+  const PERMITS = [
+    {
+      id: "permit_101",
+      number: "BLD-2026-0101",
+      type: "Residential addition",
+      department: "Building",
+      address: "1842 Alder Way",
+      applicant: "Morgan Ellis",
+      applicantEmail: "morgan.ellis@example.com",
+      description: "Two-storey rear addition with a new kitchen, bedroom, and attached deck.",
+      status: "DEPARTMENT_REVIEW",
+      submittedAt: "2026-11-18",
+      targetAt: "2026-12-16",
+      updatedAt: "2026-12-04",
+      valuation: 148000,
+      reviewer: "Dana Whitfield",
+      reviewRun: false,
+      decisionReason: "",
+    },
+    {
+      id: "permit_102",
+      number: "BLD-2026-0102",
+      type: "Detached garage",
+      department: "Building",
+      address: "77 Juniper Court",
+      applicant: "Priya Shah",
+      applicantEmail: "priya.shah@example.com",
+      description: "Detached two-car garage with a home office above.",
+      status: "SUBMITTED",
+      submittedAt: "2026-12-02",
+      targetAt: "2026-12-30",
+      updatedAt: "2026-12-02",
+      valuation: 62000,
+      reviewer: "Unassigned",
+      reviewRun: false,
+      decisionReason: "",
+    },
+    {
+      id: "permit_103",
+      number: "BLD-2026-0103",
+      type: "Deck remodel",
+      department: "Building",
+      address: "512 Birch Lane",
+      applicant: "Owen Brooks",
+      applicantEmail: "owen.brooks@example.com",
+      description: "Replacement of an existing rear deck with a larger platform and stairs.",
+      status: "FINAL_REVIEW",
+      submittedAt: "2026-11-10",
+      targetAt: "2026-12-08",
+      updatedAt: "2026-12-05",
+      valuation: 28000,
+      reviewer: "Dana Whitfield",
+      reviewRun: true,
+      decisionReason: "",
+    },
+    {
+      id: "permit_104",
+      number: "COM-2026-0104",
+      type: "Café tenant improvement",
+      department: "Planning",
+      address: "90 Main Street",
+      applicant: "Lena Ortiz",
+      applicantEmail: "lena.ortiz@example.com",
+      description: "Interior tenant improvement for a 42-seat café with a new service counter.",
+      status: "APPROVED",
+      submittedAt: "2026-10-28",
+      targetAt: "2026-11-25",
+      updatedAt: "2026-11-22",
+      valuation: 210000,
+      reviewer: "Marcus Lee",
+      reviewRun: true,
+      decisionReason: "Life-safety review complete; synthetic standards satisfied.",
+      decidedAt: "2026-11-22",
+    },
+    {
+      id: "permit_105",
+      number: "BLD-2026-0105",
+      type: "Fence replacement",
+      department: "Building",
+      address: "33 Cedar Row",
+      applicant: "Sam Rivera",
+      applicantEmail: "sam.rivera@example.com",
+      description: "Replacement of a six-foot privacy fence along two property lines.",
+      status: "ISSUED",
+      submittedAt: "2026-10-15",
+      targetAt: "2026-11-12",
+      updatedAt: "2026-11-08",
+      valuation: 9000,
+      reviewer: "Dana Whitfield",
+      reviewRun: true,
+      decisionReason: "Survey and height standard verified.",
+      decidedAt: "2026-11-06",
+      issuedAt: "2026-11-08",
+    },
+    {
+      id: "permit_106",
+      number: "BLD-2026-0106",
+      type: "Accessory dwelling unit",
+      department: "Planning",
+      address: "8 Willow Bend",
+      applicant: "Alex Chen",
+      applicantEmail: "alex.chen@example.com",
+      description: "Detached 640-square-foot accessory dwelling unit above a new garage.",
+      status: "CORRECTIONS_REQUIRED",
+      submittedAt: "2026-11-21",
+      targetAt: "2026-12-19",
+      updatedAt: "2026-12-03",
+      valuation: 165000,
+      reviewer: "Dana Whitfield",
+      reviewRun: true,
+      decisionReason: "",
+    },
+    {
+      id: "permit_107",
+      number: "BLD-2026-0107",
+      type: "Rooftop solar",
+      department: "Building",
+      address: "410 Spruce Avenue",
+      applicant: "Jamie Lee",
+      applicantEmail: "jamie.lee@example.com",
+      description: "Rooftop photovoltaic array with a 7.2 kW inverter and rapid shutdown.",
+      status: "COMPLETED",
+      submittedAt: "2026-09-30",
+      targetAt: "2026-10-28",
+      updatedAt: "2026-11-04",
+      valuation: 32000,
+      reviewer: "Dana Whitfield",
+      reviewRun: true,
+      decisionReason: "Structural and electrical review complete.",
+      decidedAt: "2026-10-21",
+      issuedAt: "2026-10-23",
+      completedAt: "2026-11-04",
+    },
+    {
+      id: "permit_108",
+      number: "BLD-2026-0108",
+      type: "Retaining wall",
+      department: "Building",
+      address: "12 Fir Street",
+      applicant: "Taylor Morgan",
+      applicantEmail: "taylor.morgan@example.com",
+      description: "Four-foot retaining wall with a new drainage swale and guardrail.",
+      status: "INTAKE_REVIEW",
+      submittedAt: "2026-12-04",
+      targetAt: "2027-01-01",
+      updatedAt: "2026-12-04",
+      valuation: 41000,
+      reviewer: "Unassigned",
+      reviewRun: false,
+      decisionReason: "",
+    },
+    {
+      id: "permit_109",
+      number: "COM-2026-0109",
+      type: "Sign permit",
+      department: "Planning",
+      address: "220 Market Street",
+      applicant: "Harbor Books LLC",
+      applicantEmail: "hello@harborbooks.example",
+      description: "Wall-mounted business sign with external illumination.",
+      status: "DENIED",
+      submittedAt: "2026-10-02",
+      targetAt: "2026-10-30",
+      updatedAt: "2026-10-24",
+      valuation: 4500,
+      reviewer: "Marcus Lee",
+      reviewRun: true,
+      decisionReason: "Proposed sign exceeds the synthetic sign-area limit for the district.",
+      decidedAt: "2026-10-24",
+    },
+  ];
+
+  const DOCUMENTS = [
+    documentSet("permit_101", 1, "2026-11-18", []),
+    documentSet("permit_101", 2, "2026-12-04", [
+      "North side setback dimension changed from 6'-0\" to 10'-0\".",
+      "Driveway width changed from 10'-0\" to 12'-0\".",
+      "Drainage note added to the grading sheet.",
+    ]),
+    documentSet("permit_103", 1, "2026-11-10", []),
+    documentSet("permit_106", 1, "2026-11-21", []),
+    documentSet("permit_106", 2, "2026-12-03", ["Roof screen added around the heat-pump unit."]),
+  ];
+
+  const CORRECTIONS = [
+    {
+      id: "corr_103",
+      permitId: "permit_103",
+      number: "COR-2026-011",
+      status: "resolved",
+      createdAt: "2026-11-20",
+      summary: "Deck guard height and baluster spacing were not dimensioned.",
+      items: [
+        {
+          id: "ci_103_guard",
+          findingId: "finding_103_guard",
+          status: "resolved",
+          responseNote: "Applicant labeled the guard at 36 inches and noted four-inch baluster spacing.",
+          documentId: "doc_103_v1",
+          resolvedNote: "Verified on the revised synthetic sheet.",
+        },
+      ],
+    },
+    {
+      id: "corr_106",
+      permitId: "permit_106",
+      number: "COR-2026-014",
+      status: "sent",
+      createdAt: "2026-12-03",
+      summary: "Screening for street-visible mechanical equipment is required.",
+      items: [
+        {
+          id: "ci_106_screening",
+          findingId: "finding_106_screening",
+          status: "open",
+          responseNote: "",
+          documentId: "",
+          resolvedNote: "",
+        },
+      ],
+    },
+  ];
+
+  const INSPECTIONS = [
+    {
+      id: "insp_201",
+      permitId: "permit_105",
+      type: "Fence footing",
+      scheduledFor: "2026-12-10",
+      inspector: "Elena Ortiz",
+      status: "scheduled",
+      notes: "",
+      checklist: [
+        { label: "Verify property-line location against the synthetic survey", done: true },
+        { label: "Confirm post spacing and footing depth", done: false },
+        { label: "Photograph completed footing before backfill", done: false },
+      ],
+    },
+    {
+      id: "insp_202",
+      permitId: "permit_107",
+      type: "Final electrical", 
+      scheduledFor: "2026-10-30",
+      inspector: "Elena Ortiz",
+      status: "passed",
+      notes: "Rapid shutdown and labeling verified.",
+      checklist: [
+        { label: "Verify disconnect location and labeling", done: true },
+        { label: "Confirm rapid-shutdown function", done: true },
+        { label: "Check roof clearances", done: true },
+      ],
+    },
+  ];
+
+  const REQUESTS = [
+    {
+      id: "sr_301",
+      ref: "311-2026-0042",
+      category: "Streetlight",
+      address: "Corner of Alder Way and 4th Street",
+      description: "Streetlight is out on the north side of the intersection.",
+      status: "In progress",
+      createdAt: "2026-12-02",
+    },
+    {
+      id: "sr_302",
+      ref: "311-2026-0038",
+      category: "Sidewalk",
+      address: "700 block of Main Street",
+      description: "Raised sidewalk panel near the café entrance.",
+      status: "Assigned",
+      createdAt: "2026-11-27",
+    },
+    {
+      id: "sr_303",
+      ref: "311-2026-0031",
+      category: "Noise",
+      address: "Near Juniper Court",
+      description: "Repeated late-night construction noise.",
+      status: "Resolved",
+      createdAt: "2026-11-20",
+    },
+  ];
+
+  const ACTIVITY = [
+    { id: "act_1", permitId: "permit_101", at: "2026-11-18", text: "Application submitted with a synthetic plan set." },
+    { id: "act_2", permitId: "permit_101", at: "2026-11-20", text: "Intake accepted; routed to Building review." },
+    { id: "act_3", permitId: "permit_101", at: "2026-11-24", text: "Dana Whitfield opened the review workbench." },
+    { id: "act_4", permitId: "permit_103", at: "2026-12-05", text: "Department review complete; advanced to final review." },
+    { id: "act_5", permitId: "permit_106", at: "2026-12-03", text: "Correction notice COR-2026-014 sent to the applicant." },
+  ];
+
+  const WORKFLOW_TEMPLATES = [
+    {
+      id: "wf_residential",
+      name: "Residential addition review",
+      description: "Intake, simulated AI review, human disposition, applicant correction, and issuance.",
+      nodes: [
+        { id: "n_start", type: "start", label: "Application submitted", x: 40, y: 150, config: {} },
+        { id: "n_intake", type: "task", label: "Intake completeness check", x: 230, y: 150, config: {} },
+        { id: "n_ai", type: "task", label: "Simulated AI review", x: 420, y: 70, config: {} },
+        { id: "n_review", type: "human_approval", label: "Reviewer dispositions findings", x: 420, y: 230, config: { role: "Plan reviewer" } },
+        { id: "n_correction", type: "wait_for_applicant", label: "Wait for applicant response", x: 620, y: 230, config: {} },
+        { id: "n_final", type: "human_approval", label: "Final approval", x: 810, y: 150, config: { role: "Municipal administrator" } },
+        { id: "n_issue", type: "notification", label: "Issue permit", x: 990, y: 150, config: {} },
+        { id: "n_end", type: "end", label: "Complete", x: 1160, y: 150, config: {} },
+      ],
+      edges: [
+        ["n_start", "n_intake"],
+        ["n_intake", "n_ai"],
+        ["n_ai", "n_review"],
+        ["n_review", "n_correction"],
+        ["n_correction", "n_review"],
+        ["n_review", "n_final"],
+        ["n_final", "n_issue"],
+        ["n_issue", "n_end"],
+      ],
+    },
+    {
+      id: "wf_business",
+      name: "Business license application",
+      description: "Eligibility check, document review, human decision, and notification.",
+      nodes: [
+        { id: "b_start", type: "start", label: "License application", x: 40, y: 150, config: {} },
+        { id: "b_check", type: "task", label: "Eligibility and zoning check", x: 230, y: 150, config: {} },
+        { id: "b_review", type: "human_approval", label: "License reviewer", x: 430, y: 150, config: { role: "License reviewer" } },
+        { id: "b_notify", type: "notification", label: "Send decision", x: 630, y: 150, config: {} },
+        { id: "b_end", type: "end", label: "Complete", x: 820, y: 150, config: {} },
+      ],
+      edges: [
+        ["b_start", "b_check"],
+        ["b_check", "b_review"],
+        ["b_review", "b_notify"],
+        ["b_notify", "b_end"],
+      ],
+    },
+    {
+      id: "wf_311",
+      name: "311 service request",
+      description: "Intake, routing, field work, and resolution.",
+      nodes: [
+        { id: "s_start", type: "start", label: "Request received", x: 40, y: 150, config: {} },
+        { id: "s_route", type: "task", label: "Route to department", x: 230, y: 150, config: {} },
+        { id: "s_field", type: "task", label: "Field work", x: 430, y: 150, config: {} },
+        { id: "s_close", type: "notification", label: "Notify resident", x: 630, y: 150, config: {} },
+        { id: "s_end", type: "end", label: "Resolved", x: 820, y: 150, config: {} },
+      ],
+      edges: [
+        ["s_start", "s_route"],
+        ["s_route", "s_field"],
+        ["s_field", "s_close"],
+        ["s_close", "s_end"],
+      ],
+    },
+  ];
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function buildSeed() {
+    return {
+      version: SCHEMA_VERSION,
+      municipality: clone(MUNICIPALITY),
+      applicant: clone(APPLICANT),
+      permits: clone(PERMITS),
+      findings: clone(FINDINGS),
+      documents: clone(DOCUMENTS),
+      corrections: clone(CORRECTIONS),
+      inspections: clone(INSPECTIONS),
+      requests: clone(REQUESTS),
+      activity: clone(ACTIVITY),
+      workflows: clone(WORKFLOW_TEMPLATES),
+      activeWorkflowId: "wf_residential",
+    };
+  }
+
+  window.CivicDemoData = {
+    SCHEMA_VERSION,
+    TODAY,
+    MUNICIPALITY,
+    APPLICANT,
+    REGULATIONS,
+    DOCUMENT_PAGES,
+    WORKFLOW_TEMPLATES,
+    buildSeed,
+    clone,
+  };
+})();

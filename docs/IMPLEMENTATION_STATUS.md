@@ -2,7 +2,10 @@
 
 **Snapshot: 2026-12-07, after the pilot-readiness pass.** This is the short, current tracker. The detailed Phase 2
 record is in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md); test commands are in
-[`phase2/TEST_RESULTS.md`](phase2/TEST_RESULTS.md). If this file and the tree disagree, the tree wins.
+[`phase2/TEST_RESULTS.md`](phase2/TEST_RESULTS.md). Phase 3 — the public GitHub Pages showcase, its browser-local
+synthetic demonstration, and the deployment/launch planning documents — is recorded in
+[`phase3/IMPLEMENTATION_STATUS.md`](phase3/IMPLEMENTATION_STATUS.md); it adds no server capability and changes nothing
+below. If this file and the tree disagree, the tree wins.
 
 Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.3:
 
@@ -38,7 +41,7 @@ not an exhaustive audit of every endpoint.
 | **5. Review cycle** | Browser-verified for draft-to-issuance, correction-to-issuance, and four failure paths | Applicant wizard, upload, pre-check and submission; staff intake through approval and issuance; correction notices/items/responses; applicant resubmission; re-review; applicant inspection request; invalid upload, unsigned declaration, forbidden approval, and pending-findings block in the browser | Broader failure-path coverage; carrying one record from draft through correction; mobile/AT review |
 | **6. Operations** | Partial | Dashboard KPIs/charts/queues/activity/CSV; notifications; inspections; admin settings/audit | Forecasting, simulation, support grants, production monitoring |
 | **7. Advanced** | Partial | Workflow engine, builder, templates; agent/evaluation screens; adapter interfaces | Live integrations, webhooks, developer API, platform billing |
-| **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 35 unit tests; 7 Playwright tests; production build | CI, independent accessibility and security assessment, load test, public deployment of the application (Pages hosts a static overview only) |
+| **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 35 unit tests; 7 Playwright tests; production build | Independent accessibility and security assessment, load test, public deployment of the application (Pages hosts the static showcase and the browser-local demonstration only) |
 
 ---
 
@@ -77,8 +80,9 @@ The E2E runner (`scripts/e2e-server.mjs`) deletes `data/e2e/`, reseeds a fresh S
 production `next start` build on loopback port 3210. Tests do not touch the normal demo database.
 
 Not covered: every API endpoint, other upload failures (size limits, unsupported extensions), expired sessions, job
-retries, audit-chain verification, accessibility, performance, and load. There is no CI workflow, so these checks are reproducible locally but not
-enforced on every change.
+retries, audit-chain verification, accessibility, performance, and load. `.github/workflows/ci.yml` now runs typecheck,
+unit tests, and the static-site check on every change; Playwright is not wired into it, so the browser suites remain
+reproducible locally but are not enforced.
 
 ---
 
@@ -98,7 +102,8 @@ accessibility/security certification remain absent or unverified.
 
 1. No authorised municipal data or measured accuracy; all documents and regulations are synthetic.
 2. No independent penetration test, accessibility audit, or certification.
-3. No CI, migration tool, backup/restore drill, load test, MFA, CSP/HSTS, malware scan, or retention enforcement.
+3. No migration tool, backup/restore drill, load test, MFA, CSP/HSTS, malware scan, or retention enforcement. CI covers
+   typecheck, unit tests, and the static site, not Playwright.
 4. SQLite and the in-process job runner are single-node choices; concurrency and large-document behaviour are unmeasured.
 5. The browser lifecycle is split across two applications: a new draft is taken through intake to issuance, while
    correction handling uses a seeded candidate. Failure paths are not part of the browser flow.

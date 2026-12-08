@@ -1,8 +1,8 @@
 {
   "registry_version": "1.0",
   "generated_at": "2026-12-08",
-  "baseline_commit": "1890369",
-  "phase": "Phase 7 Milestone 1 — product verification",
+  "baseline_commit": "3aed88d",
+  "phase": "Phase 7 Milestone 1 — product verification, extended by Phase 8 Milestones 1–2",
   "scope": "Capabilities present in this repository at the baseline commit, classified from source inspection and the checks run on 2026-12-08. No capability is staging-verified or production-validated: there is no hosted deployment, no authorised municipal data, and no external model provider.",
   "status_legend": {
     "verified": "Exercised by an automated test or scripted check that ran against this working tree, with the command recorded.",
@@ -20,7 +20,9 @@
     { "command": "bun run build", "date": "2026-12-08", "result": "exit 0", "exit_code": 0 },
     { "command": "playwright test", "date": "2026-12-08", "result": "8 passed in 27.3s against a fresh seed and production build", "exit_code": 0 },
     { "command": "tsx scripts/seed.ts (isolated DATABASE_PATH)", "date": "2026-12-08", "result": "2 municipalities, 128 permits, 30 documents / 31 versions, 204 findings, 0 without a regulation section", "exit_code": 0 },
-    { "command": "node scripts/check-site.mjs", "date": "2026-12-08", "result": "Site check passed: 3 pages, 5 scripts, all local references resolve", "exit_code": 0 }
+    { "command": "node scripts/check-site.mjs", "date": "2026-12-08", "result": "Site check passed: 3 pages, 5 scripts, all local references resolve", "exit_code": 0 },
+    { "command": "vitest run", "date": "2026-12-08", "result": "167 passed in 20 files after adding the review-orchestrator and regulatory-inheritance suites", "exit_code": 0 },
+    { "command": "bun run build", "date": "2026-12-08", "result": "exit 0; /staff/jurisdictions present as a dynamic route", "exit_code": 0 }
   ],
   "capabilities": [
     {
@@ -249,13 +251,13 @@
       "name": "Review pipeline orchestration, citation gate, and idempotent cache",
       "implementation_status": "partially_verified",
       "source_files": ["packages/document-intelligence/src/review.ts", "apps/web/app/api/v1/permits/[id]/review-runs/route.ts", "apps/web/app/api/v1/permits/[id]/precheck/route.ts"],
-      "test_coverage": { "automated": ["Exercised by the seed and the review-panel e2e test"], "gaps": "review.ts has no unit test of its own (CL6-003); cache idempotency and supersession are untested." },
+      "test_coverage": { "automated": ["packages/document-intelligence/src/review.test.ts — 9 orchestrator tests on an in-memory database (cache idempotency, supersession, confirmed survival, citation gate, malformed rule JSON)", "Exercised by the seed and the review-panel e2e test"], "gaps": "The HTTP route around runPermitReview is covered only by the browser suite, not by a request-level test." },
       "last_successful_verification": { "date": "2026-12-08", "method": "Seed runs the pipeline for 128 permits; browser opens a stored assessment", "command": "tsx scripts/seed.ts && playwright test" },
       "external_dependencies": ["Local deterministic AI provider"],
-      "known_defects": ["Cache key depends on a manually bumped REVIEW_PIPELINE_VERSION", "No test proves a confirmed finding survives a re-run"],
+      "known_defects": ["Cache key depends on a manually bumped REVIEW_PIPELINE_VERSION"],
       "security_implications": "Findings are recommendations; the pipeline cannot change a permit status.",
       "customer_value": "Turns documents into an inspectable review queue.",
-      "remaining_work": ["CL6-003 orchestrator tests", "Cache-key regression test"]
+      "remaining_work": ["Cache-key regression test"]
     },
     {
       "id": "CAP-AI-04",
@@ -620,6 +622,32 @@
       "security_implications": "Backups contain tenant documents and password hashes; handling is undocumented in practice.",
       "customer_value": "Required before a pilot stores anything it cannot lose.",
       "remaining_work": ["Execute and record a restore drill (Phase 7 §40)"]
+    },
+    {
+      "id": "CAP-REG-01",
+      "name": "Regulatory inheritance resolver",
+      "implementation_status": "partially_verified",
+      "source_files": ["packages/rules-engine/src/inheritance.ts", "packages/rules-engine/src/inheritance-fixtures.ts", "apps/web/app/staff/jurisdictions/page.tsx"],
+      "test_coverage": { "automated": ["packages/rules-engine/src/inheritance.test.ts — 18 tests covering precedence policy, approval gating, effective dates, version pins, cycles, overrides, equal-rank conflicts, applicability, provenance, and the evaluation bridge"], "gaps": "No package derived from a real code; the resolver is not wired into the review pipeline, so it changes no finding." },
+      "last_successful_verification": { "date": "2026-12-08", "method": "Unit suite plus a production build containing the jurisdictions screen", "command": "vitest run && bun run build" },
+      "external_dependencies": ["An authorised municipal code configuration approved by the jurisdiction"],
+      "known_defects": ["The only package is fictional fixture data labelled illustrative", "Requirement values cannot yet be persisted or edited by an administrator"],
+      "security_implications": "Pure and synchronous; no model call, no database write, no arbitrary evaluation. It refuses to resolve without an approved precedence policy.",
+      "customer_value": "The difference between supporting one city by hardcoding and supporting many by configuration.",
+      "remaining_work": ["Persist and edit jurisdiction packages", "Wire evaluateResolvedRequirement behind a per-tenant switch with a full-versus-resolved equivalence test"]
+    },
+    {
+      "id": "CAP-REG-02",
+      "name": "Jurisdiction registry and configuration-stage disclosure",
+      "implementation_status": "partially_verified",
+      "source_files": ["packages/rules-engine/src/jurisdiction-registry.ts", "apps/web/app/staff/jurisdictions/page.tsx"],
+      "test_coverage": { "automated": ["packages/rules-engine/src/inheritance.test.ts — 3 registry tests: no operational claim, retrieval dates only where a source was opened, filters"], "gaps": "The screen was compiled but not opened in a browser this milestone." },
+      "last_successful_verification": { "date": "2026-12-08", "method": "Unit suite plus build route table", "command": "vitest run && bun run build" },
+      "external_dependencies": [],
+      "known_defects": ["Nine entries, none with an approved configuration; five have no reviewed source", "No adopted code edition is recorded for any jurisdiction"],
+      "security_implications": "Contains only public URLs and observations; no credentials and no municipal data.",
+      "customer_value": "Makes the distance between research and operational support visible instead of implied.",
+      "remaining_work": ["Complete the five unreviewed profiles from public sources", "Record code editions and amendments where the municipality permits it"]
     }
   ]
 }

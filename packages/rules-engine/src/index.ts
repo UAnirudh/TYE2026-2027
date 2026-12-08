@@ -4,3 +4,6 @@ export * from "./applicability";
 export * from "./trace";
 export * from "./units";
 export * from "./library";
+export * from "./inheritance";
+export * from "./jurisdiction-registry";
+export * from "./inheritance-fixtures";

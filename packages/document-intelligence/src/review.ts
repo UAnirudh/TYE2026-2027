@@ -189,6 +189,24 @@ function parseDate(value: string | null | undefined): Date | null {
   return Number.isNaN(iso.getTime()) ? null : iso;
 }
 
+/**
+ * Parse a stored rule definition without inventing a default.
+ *
+ * `parseJson` returns a fallback for invalid JSON, which would turn a broken
+ * configuration into a rule that is silently skipped for the wrong reason. An
+ * administrator debugging their own rule needs to be told the JSON is invalid.
+ */
+function parseRuleLogic(raw: string): ComplianceRule["logic"] | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  return parsed as ComplianceRule["logic"];
+}
+
 function severityFromRule(value: string): Severity {
   return (["critical", "high", "medium", "low", "info"] as const).includes(value as Severity)
     ? (value as Severity)
@@ -513,16 +531,9 @@ export async function runPermitReview(
     const evaluations: { rule: RuleRow; evaluation: RuleEvaluation }[] = [];
 
     for (const rule of rules) {
-      let logic: ComplianceRule["logic"];
-      try {
-        logic = parseJson<ComplianceRule["logic"]>(rule.logic_json, {
-          outcomeWhenPass: "satisfied",
-          outcomeWhenFail: "unable_to_determine",
-          passMessage: "",
-          failMessage: "",
-        });
-      } catch {
-        checksSkipped.push({ ruleKey: rule.key, reason: "Rule configuration could not be parsed." });
+      const logic = parseRuleLogic(rule.logic_json);
+      if (!logic) {
+        checksSkipped.push({ ruleKey: rule.key, reason: "Rule configuration is not valid JSON." });
         continue;
       }
       if (!logic.passMessage || !logic.failMessage) {

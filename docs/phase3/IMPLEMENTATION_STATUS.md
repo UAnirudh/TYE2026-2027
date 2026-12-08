@@ -38,6 +38,8 @@ If this file and the tree disagree, the tree wins. The authoritative application
 | Check | Command | Result |
 | --- | --- | --- |
 | Static site validation | `node scripts/check-site.mjs` | Passed: 3 pages, 5 scripts, all local references resolve |
+| Workflow YAML | `yaml` package parse | Both workflows parse; jobs and steps present |
+| Remote workflow run | GitHub REST API, run `47960825378` | Failed before any step ran: account billing block, not a workflow error |
 | Site served locally | `node scripts/serve-site.mjs 4173` | Homepage, demonstration, and assets returned 200; no console errors |
 | Demonstration role gate | Browser | Four role cards and the guided-walkthrough entry rendered |
 | Reviewer workspace | Browser at `#/reviewer/dashboard` | Rendered with stored metrics, queue, guided card, and activity |
@@ -56,7 +58,7 @@ post-deployment verification of the hosted site. These are recorded as outstandi
 | 2. Static deployment architecture | Complete | The showcase is a separate, dependency-free static build; the full-stack app is untouched |
 | 3. Public product showcase | Complete | One-page showcase with the requested sections and navigation |
 | 4. Interactive demonstration | Complete for the demo build | Role selection, synthetic lifecycle, document viewer with evidence, corrections, workflow builder, analytics, guided walkthrough all exist in the browser demo |
-| 5. GitHub Pages deployment | Configured, unverified | Workflow and validation exist; the first hosted run and its verification are outstanding |
+| 5. GitHub Pages deployment | Blocked by account billing | Workflow pushed and triggered; the job never started because the GitHub account's Actions spending limit/payment state blocks workflow runs. Pages itself is enabled (`build_type: workflow`). See [`BLOCKERS.md`](BLOCKERS.md) B1 |
 | 6. Product quality | Partial | Responsive rules exist and were spot-checked at 390px and desktop width; no formal accessibility, performance, or cross-browser pass |
 | 7. Full-stack improvements | Not started in this pass | Listed as Phase 4 work |
 | 8. Future commercial infrastructure | Complete as planning | Hosting comparison, recommended architecture, cost estimate, staging checklist, customer discovery materials |

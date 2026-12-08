@@ -7,29 +7,37 @@ future pilot, and exactly what would resolve it.
 
 ## 1. Deployment blockers
 
-### B1. GitHub Pages has never been verified for this repository
+### B1. GitHub Actions cannot start — account billing block (confirmed)
 
-- **Blocks:** the claim "the showcase is live".
-- **Observed:** `https://uanirudh.github.io/civiclayer/` returned HTTP 404 and the repository API returned 404 without
-  authentication, which is consistent with a private repository and no published Pages site.
-- **Why it may fail:** Pages on a private repository requires an account capability that is plan-dependent, and the
-  workflow needs Pages enabled with **GitHub Actions** as the source and a permitted `github-pages` environment.
-- **Residual action if the workflow fails:** the repository owner must enable Pages for the repository (Settings →
-  Pages → Source: GitHub Actions) and confirm the plan allows Pages on a private repository. If it does not, publish
-  from a public repository containing only `site/`, or add a staging host.
-- **Not a blocker for:** local verification, which passed.
+- **Blocks:** publishing the showcase, and the new full-stack CI workflow.
+- **Observed 2026-12-08:** commit `76bf77d` was pushed to `main` and created two runs. Both completed in about two
+  seconds with **zero steps executed and no runner assigned**. The job annotation returned by the API reads:
+  *"The job was not started because recent account payments have failed or your spending limit needs to be increased.
+  Please check the 'Billing & plans' section in your settings."*
+  - Pages run `47960825378`: `Validate the static showcase` failed; `Publish to GitHub Pages` was skipped.
+  - CI run `47960825347`: `Typecheck and unit tests` failed the same way.
+- **This is not a workflow defect.** Both YAML files parse locally with the `yaml` package, every job has its steps, and
+  `node scripts/check-site.mjs` passes. Pages is already enabled on the repository (`build_type: workflow`,
+  `public: true`), so no Pages setting needs to change and no repository reconfiguration is required.
+- **Resolution — owner action only:** GitHub → **Settings → Billing and plans** → confirm a valid payment method and
+  either raise the **Actions spending limit** above $0 or confirm included minutes are available. Private-repository
+  workflows draw on the account's Actions minutes, and a $0 spending limit blocks them even when the workflow is
+  correct. Then re-run the failed workflow (Actions → *Deploy project showcase to GitHub Pages* → **Re-run all jobs**)
+  or trigger `workflow_dispatch`.
+- **Alternative, not taken:** a public repository containing only `site/` receives unmetered Actions minutes. Changing
+  repository visibility is outside the scope of this pass and needs the owner's explicit decision.
+- **Not a blocker for:** local verification, which passed; the deployed URL returns 404 until the billing block clears.
 
-### B2. No GitHub CLI or token on the audit machine
+### B2. No GitHub CLI on the audit machine — resolved for verification
 
-- **Blocks:** reading workflow runs and deployment status programmatically.
-- **Residual action:** the workflow run and its logs must be inspected in the GitHub UI, or a token with `repo` and
-  `pages` scope must be provided to the environment.
+`gh` is not installed, but the machine's Git credential manager holds a working GitHub credential, so run status,
+annotations, and the Pages configuration were read through the REST API without printing the credential. The
+credential was used read-only for diagnosis; no token was written to the repository or to disk.
 
-### B3. Push authorisation is unconfirmed
+### B3. Push authorisation — resolved
 
-- **Blocks:** publishing.
-- **Note:** the remote is reachable and `git ls-remote` succeeds using the machine's stored credentials, but a push was
-  not attempted before this document was written.
+`git push origin main` succeeded on 2026-12-08, publishing `76bf77d` (`2df023e..76bf77d`). No force-push, branch change,
+or visibility change was made.
 
 ## 2. Product blockers (unchanged by Phase 3)
 

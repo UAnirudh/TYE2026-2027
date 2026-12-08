@@ -73,7 +73,7 @@ These are gaps, not passes:
 | axe or any accessibility audit | Nothing here is an accessibility conformance claim; the mobile menu and focus order were not systematically tested |
 | Keyboard-only traversal | Not performed |
 | Cross-browser testing | Only the bundled Chromium was used; Safari and Firefox are untested |
-| A deployed-site check | Nothing has been published yet at the time of writing; see [`BLOCKERS.md`](BLOCKERS.md) |
+| A deployed-site check | The deploy workflow was triggered but never started; the account's Actions spending limit/payment state blocks it. `https://uanirudh.github.io/civiclayer/` returns 404. See [`BLOCKERS.md`](BLOCKERS.md) B1 |
 | Load or concurrency testing | Out of scope for a static page with synthetic client-side state |
 
 The full-stack application's own coverage (lifecycle, tenant isolation, failure paths) is recorded in

@@ -24,7 +24,7 @@ function readBaseline(file: string): BenchmarkResult {
 
 function main(): void {
   const result = runBenchmark();
-  const directory = path.resolve(process.cwd(), "research", "results");
+  const directory = path.resolve(process.cwd(), argValue("--out-dir") ?? "research/results");
   fs.mkdirSync(directory, { recursive: true });
 
   const stamp = result.generatedAt.replace(/[:.]/g, "-");

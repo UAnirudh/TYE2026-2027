@@ -20,7 +20,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "tsx scripts/reset-demo.ts",
     "worker": "tsx scripts/worker.ts",
-    "verify": "bun run lint && bun run typecheck && bun run test"
+    "verify": "bun run lint && bun run typecheck && bun run test",
+    "verify:release": "node scripts/verify-release.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.50.0",

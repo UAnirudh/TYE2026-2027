@@ -97,7 +97,7 @@ export default async function PortalDocumentsPage({ params }: { params: Promise<
         )}
         <div className="rounded-card border border-line bg-surface-2/50 p-3 text-2xs leading-relaxed text-ink-muted">
           <p className="font-semibold text-ink">File requirements</p>
-          <p className="mt-1">PDF, PNG, or JPEG up to 25 MB. Upload the full plan set; multi-page PDFs are preferred.</p>
+          <p className="mt-1">PDF, PNG, or JPEG up to 20 MB. Upload the full plan set; multi-page PDFs are preferred.</p>
           <p className="mt-1">Scanned pages must be legible. Text extraction runs locally; unreadable pages are flagged for staff review rather than guessed.</p>
         </div>
       </div>

@@ -380,3 +380,43 @@ labels and is not evidence of real-world drawing accuracy. OCR, vector extractio
 remain future work.
 
 **Status.** Accepted; implemented for text layers.
+
+---
+
+## ADR-021 — Sweep the product in a browser, and report unavailable release checks as not verified
+
+**Context.** Phase 14 asks for an autonomous browser quality assurance system and one release verification command. The
+repository has Playwright, a fresh isolated seed, and a production build, but most routes were only HTTP-checked. A
+missing applicant help page and a staff-dashboard overflow reached the tree without a test noticing them.
+
+**Decision.** Add a read-only Playwright sweep of the staff, applicant, and public routes. It records console errors,
+uncaught exceptions, failed same-origin requests and 4xx/5xx responses, unexpected redirects, and horizontal overflow
+at desktop and phone widths. It does not click mutating controls. Add `scripts/verify-release.mjs`, which runs the
+executable gates in dependency order and prints the checks that cannot be performed in this repository as BLOCKED or
+SKIPPED. A skipped or blocked check is never counted as a pass, and the command exits non-zero only when an executed
+gate fails.
+
+**Consequences.** Broken links, missing assets, and overflow defects become reproducible. The sweep is not an
+accessibility audit, a visual regression suite, a cross-browser test, or a security review, and the release command does
+not verify a hosted deployment. Playwright remains outside CI while the account's Actions minutes are blocked. The
+sweep reports what it observed on synthetic data; it does not prove the absence of defects.
+
+**Status.** Accepted; implemented.
+
+---
+
+## ADR-022 — Rotate evidence boxes with the page instead of moving the stored coordinates
+
+**Context.** The PDF viewer can rotate a page. Evidence boxes are stored in unrotated page coordinates. Before this
+change the highlight stayed at its unrotated screen position, so after a quarter turn it covered the wrong part of the
+page.
+
+**Decision.** Add a pure coordinate transform for 0/90/180/270 degrees and apply it only when the viewer renders the
+highlight. The stored box is unchanged, no coordinate is inferred, and the canvas remains the positioning reference.
+The transform is unit-tested and the browser test checks the highlight stays inside the rotated canvas.
+
+**Consequences.** A highlight follows its text after rotation. The transform assumes the extraction boxes describe the
+unrotated page, which is the documented contract. It is not image registration and does not correct a mis-extracted
+box. Zoom and fit-width continue to place the highlight by fraction of the rendered canvas.
+
+**Status.** Accepted; implemented.

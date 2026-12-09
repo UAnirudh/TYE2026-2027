@@ -122,9 +122,10 @@ New unit coverage:
 
 New browser and API coverage: `tests/e2e/drawing-intelligence.spec.ts` — 2 tests. The first opens the review workbench
 for seeded permit `BLD-2026-0011`, selects the Drawing tab, sees the sheet identity and an explicit dimension, selects
-the dimension, and confirms the panel announces its page and label. The seeded plan is one page, so a page change and
-reference navigation are not exercised. The second requests the drawing model as Cedarbrook staff and confirms a
-Brightwater document returns 404.
+the dimension, and confirms the panel announces its page and label. At the time of this run the seeded plan was one page,
+so a page change and reference navigation were not exercised; Phase 14 later added a two-page fixture (see the
+continuation below). The second requests the drawing model as Cedarbrook staff and confirms a Brightwater document
+returns 404.
 
 **Limitation:** all benchmark pages are synthetic. No real drawing set, OCR path, vector geometry, scale calibration,
 keyboard/screen-reader pass, or visual review of the highlight overlay was tested. The benchmark's 21 length dimensions
@@ -136,3 +137,29 @@ figures are not real-world accuracy.
 - Full load, concurrency, accessibility, security, restore, or hosted deployment checks.
 - Any external model provider or OCR service.
 - A real municipal drawing set or an authorised pilot evaluation.
+
+## Phase 14 continuation — 2026-12-09
+
+Commands actually run, on Windows 11 ARM64 with Node 24.22.3:
+
+| Command | Result |
+| --- | --- |
+| `node ./node_modules/typescript/bin/tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
+| `node ./node_modules/vitest/vitest.mjs run` | 265 passed in 29 files; 6 new evidence-box tests |
+| `bun run build` | exit 0; `/portal/help` 1.87 kB / 153 kB |
+| `playwright test` | 20 passed in 1.2 min against a fresh isolated seed and production build |
+| `node scripts/drawing-benchmark.ts` | 21/21 dimensions, 6/6 references, 8/8 sheet labels (7 identified), 9/9 ratio/slope lines ignored |
+| `node --import tsx scripts/evaluate.ts --out-dir <temp>` | 47/47 deterministic cases passed: compliance 11, regulatory 13, security 14, workflow 9 |
+| `node scripts/verify-release.mjs` | exit 0; 9 gates passed, 0 failed, 7 blocked or unavailable |
+| `node scripts/check-site.mjs` | 3 pages, 5 scripts, all local references resolve |
+
+New coverage: a two-page drawing fixture with resolved references in both directions; forward and back page
+transition; the stored highlight box checked against the rendered canvas; the same highlight after a quarter turn; a
+read-only sweep of staff, applicant, and public routes for console errors, exceptions, failed same-origin requests,
+unexpected redirects, and overflow; and a 390×844 pass for applicant pages and key staff pages.
+
+Defects found and fixed: every portal page linked to a missing `/portal/help` page; the staff dashboard overflowed a
+390px viewport by 125px because a grid card could not shrink below its table's minimum width.
+
+Not run: Firefox, WebKit, screen readers, visual diffing, a hosted deployment, external evaluation, load testing, or a
+real plan set. The 20 browser tests are not wired into CI while Actions minutes are blocked.

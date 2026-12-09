@@ -653,7 +653,7 @@ export function ApplyWizard({ municipalityName, municipalityState, permitTypes, 
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 className="text-base font-semibold">Upload your documents</h2>
-                  <p className="text-xs text-ink-muted">PDF, PNG, or JPEG. Up to 25 MB each. Files are processed locally in this environment.</p>
+                  <p className="text-xs text-ink-muted">PDF, PNG, or JPEG. Up to 20 MB each. Files are processed locally in this environment.</p>
                 </div>
                 {permit ? <Badge tone="neutral">{permit.permitNumber}</Badge> : null}
               </div>

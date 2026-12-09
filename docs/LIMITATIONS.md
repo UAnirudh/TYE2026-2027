@@ -38,14 +38,14 @@ municipal buyer — mistakes the demonstration for a production permitting syste
 | PDF coverage | Custom extractor supports text-based PDFs with standard text operators and FlateDecode. No form XObjects, Type3 fonts, encryption, or robust repair. Complex sheets may extract partially. |
 | Computer vision | No image understanding, no sheet/region classification from pixels, no CAD/BIM parsing. |
 | Measurements | Values are read only from explicit text/dimension strings or application fields, never from drawing geometry or image scale. Dual-unit annotations preserve both values and flag disagreement. Bare numbers, ratios, bearings, and areas are rejected. |
-| Drawing model | A read-only text-layer model identifies sheets, drawing-index entries, explicit dimensions (normalised to millimetres), and stated cross-sheet references, with page boxes and rejection counts, and shows them in the review workbench. It also counts scale, slope, pitch, grade, ratio, and per-foot lines as ignored non-length annotations. No OCR, vector geometry, vision, symbol/room recognition, scale calibration, or revision-aware drawing comparison. It does not decide compliance. One 8-page synthetic benchmark and three generated-PDF tests; no real municipal plan set. |
+| Drawing model | A read-only text-layer model identifies sheets, drawing-index entries, explicit dimensions (normalised to millimetres), and stated cross-sheet references, with page boxes and rejection counts, and shows them in the review workbench. The seeded correction fixture is a two-page revision with a resolved reference in both directions; the panel's page transition, reference navigation, stored highlight position, and highlight after rotation are browser-tested. It also counts scale, slope, pitch, grade, ratio, and per-foot lines as ignored non-length annotations. No OCR, vector geometry, vision, symbol/room recognition, scale calibration, or revision-aware drawing comparison. It does not decide compliance. One 8-page synthetic benchmark and three generated-PDF tests; no real municipal plan set. |
 | Structural/fire engineering | Not performed and must not be implied. Findings are administrative/zoning/document checks from configured rules. |
 | Embeddings | Hashed lexical vectors (`civiclayer-hash-384-v1`), not a neural model. Semantic recall is limited; no pgvector. |
 | Local AI | Extractive only; cannot generate legal reasoning. It can quote context and abstain. |
 | External AI | Adapter exists but was not tested against a live provider. Vision/tools/JSON support is probed, not guaranteed. No cost enforcement beyond a configuration constant. |
 | Classification | Heuristic/document-text based; may misclassify ambiguous drawings. Reviewers must confirm. |
 | Field extraction | Conservative; emits only values with evidence. Coverage varies by drawing format. |
-| Evaluation | Synthetic labelled cases for the deterministic rule engine and an 8-page synthetic drawing benchmark (22 dimensions, 6 references). No production dataset, no reviewer-agreement study, no real-world drawing accuracy claim. |
+| Evaluation | Synthetic labelled cases for the deterministic rule engine and an 8-page synthetic drawing benchmark (21 dimensions, 6 references). No production dataset, no reviewer-agreement study, no real-world drawing accuracy claim. |
 | Assistant | Answers only from retrieved approved text; may abstain often in local mode. Prompt-injection detection is heuristic. No action execution. |
 | Document upload | Authenticated upload, download, and page routes exist. Uploads rely on signature checks and private storage; there is no malware scan, OCR, or archive inspection. |
 
@@ -134,7 +134,7 @@ No integration may be described as live, certified, or tested.
 
 | Area | Limitation |
 | --- | --- |
-| Unit tests | 259 Vitest tests in 28 files. No exhaustive integration, accessibility, or load tests. |
+| Unit tests | 265 Vitest tests in 29 files. No exhaustive integration, accessibility, or load tests. |
 | Integration tests | Partial: HTTP probes recorded in `docs/phase2/TEST_RESULTS.md`; not a committed integration suite. |
 | Authorization tests | Playwright covers cross-tenant staff and applicant API/page access in both directions. |
 | Cross-tenant tests | Two Playwright tests against a second fictional tenant. Coverage is targeted, not every endpoint. |
@@ -143,10 +143,10 @@ No integration may be described as live, certified, or tested.
 | AI output validation tests | Unit tests cover citation/evidence gates and normalized boxes. No measured accuracy on authorised documents. |
 | Completeness accuracy | A 20-case synthetic labelled benchmark reports 1.00 precision and recall on 16 labelled gaps. The cases and labels are hand-written, so this is not municipal accuracy and must not be presented as such. |
 | Drawing accuracy | An 8-page synthetic benchmark reports 21/21 length dimensions, 6/6 references, 8/8 sheet-identity labels (7 sheets identified), 9/9 ratio/slope lines ignored, and 1 inferred title. The pages and labels are written by the repository authors, so this is parser regression coverage, not real-world drawing accuracy. |
-| Accessibility tests | None. |
-| End-to-end tests | Fifteen Playwright tests against a production build and fresh seed: cross-tenant isolation, a draft → upload → pre-check → submission → intake → approval → issuance application, correction → response → approval → issuance → inspection request on a seeded candidate, four failure paths (invalid upload, unsigned declaration, role-forbidden approval, approval blocked by pending findings), the completeness panel, the standalone evaluator, an applicant readiness API call, the readiness panel inside the wizard, the Documents-step panel that names four missing documents before the required-document gate, and a drawing panel that shows a sheet identity and an explicit dimension, selects it, and returns 404 across a tenant boundary. The drawing fixture is one page, so a page change and reference navigation are not covered. One record is not carried from draft through correction, and other failure modes are not covered. |
+| Accessibility tests | No automated accessibility audit. The browser sweep checks overflow and console errors at two viewport widths only; keyboard operation and screen-reader output were not reviewed. |
+| End-to-end tests | Twenty Playwright tests against a production build and fresh seed: cross-tenant isolation, a draft → upload → pre-check → submission → intake → approval → issuance application, correction → response → approval → issuance → inspection request on a seeded candidate, four failure paths (invalid upload, unsigned declaration, role-forbidden approval, approval blocked by pending findings), the completeness panel, the standalone evaluator, an applicant readiness API call, the readiness panel inside the wizard, the Documents-step panel that names four missing documents before the required-document gate, a drawing panel that shows a sheet identity and an explicit dimension, follows a stated reference across two pages, checks the stored highlight box before and after rotation, and returns 404 across a tenant boundary, and a read-only quality sweep of the staff, applicant, and public routes with a phone-width overflow pass. One record is not carried from draft through correction, other failure modes are not covered, the sweep is Chromium-only, and it does not click mutating controls. |
 | Performance | No measurements. PDF parsing is synchronous and CPU-bound; the job loop is sequential. |
-| Browser/device review | Not performed in this documentation pass. |
+| Browser/device review | Automated Chromium sweeps at 1280px and 390px check console errors, failed requests, and horizontal overflow. No manual visual review, other browsers, or assistive-technology review. |
 
 Do not report a test as passed unless you ran it and saw it pass. The E2E suite is not wired into CI and requires a
 prior production build.
@@ -159,7 +159,7 @@ prior production build.
 | --- | --- |
 | Deployment | The application is not deployed. Single Node process on loopback; no public URL. GitHub Pages hosts `site/` only: a static showcase plus a browser-local synthetic demonstration, because Pages cannot run Node.js, SQLite, sessions, or jobs. The demonstration stores state in `localStorage` and enforces nothing. |
 | Docker Compose | Not present, despite the brief. |
-| CI/CD | `.github/workflows/ci.yml` runs typecheck, unit tests, and the static-site check. Playwright is not wired in; there is no automated deployment of the application. |
+| CI/CD | `.github/workflows/ci.yml` runs typecheck, unit tests, and the static-site check. Playwright is not wired in; there is no automated deployment of the application. `bun run verify:release` runs environment, lint, typecheck, unit, build, browser, drawing-benchmark, local deterministic evaluation (47 cases), and static-site gates locally, and prints hosted deployment, external AI evaluation, independent accessibility and security review, load testing, migrations, and real drawing accuracy as not verified. |
 | Worker | Standalone script exists but is not containerised or supervised. |
 | Observability | No metrics, tracing, or OpenTelemetry despite the brief. |
 | Health checks | `dbHealth()` exists but no endpoint. |

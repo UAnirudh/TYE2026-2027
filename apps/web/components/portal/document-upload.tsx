@@ -75,7 +75,7 @@ export function DocumentUpload({ permitId, compact = false }: { permitId: string
       <label className="flex cursor-pointer items-center justify-between gap-2 rounded border border-dashed border-line-strong px-3 py-2 text-xs text-ink-muted hover:border-brand/50 hover:bg-brand-soft/30">
         <span className="flex min-w-0 items-center gap-2">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <UploadCloud className="h-4 w-4" aria-hidden />}
-          <span className="truncate">{file ? file.name : "Choose a PDF, PNG, or JPEG (max 25 MB)"}</span>
+          <span className="truncate">{file ? file.name : "Choose a PDF, PNG, or JPEG (max 20 MB)"}</span>
         </span>
         <Badge tone="neutral" size="sm">Browse</Badge>
         <input

@@ -13,6 +13,7 @@ import {
   Search,
 } from "lucide-react";
 import { cn } from "@civiclayer/ui";
+import { rotateEvidenceBox } from "@/lib/evidence-box";
 
 export interface EvidenceBox {
   x: number;
@@ -71,6 +72,7 @@ export function PdfViewer({
   const [search, setSearch] = React.useState("");
   const [matches, setMatches] = React.useState<{ page: number; snippet: string }[]>([]);
   const renderTaskRef = React.useRef<{ cancel: () => void } | null>(null);
+  const orientedHighlight = highlight ? rotateEvidenceBox(highlight, rotation) : null;
 
   React.useEffect(() => {
     let cancelled = false;
@@ -247,14 +249,16 @@ export function PdfViewer({
         ) : null}
         <div className={cn("relative self-start", loading || error ? "hidden" : "block")}>
           <canvas ref={canvasRef} className="rounded-sm bg-white shadow-raised" aria-label={`${documentName} version ${versionNo}, page ${pageNumber}`} role="img" />
-          {highlight ? (
+          {orientedHighlight ? (
             <div
+              data-evidence-highlight="true"
+              data-page-rotation={rotation}
               className="pointer-events-none absolute border-2 border-warning bg-warning/20 shadow-[0_0_0_9999px_rgba(15,23,42,0.06)]"
               style={{
-                left: `${highlight.x * 100}%`,
-                top: `${highlight.y * 100}%`,
-                width: `${highlight.width * 100}%`,
-                height: `${highlight.height * 100}%`,
+                left: `${orientedHighlight.x * 100}%`,
+                top: `${orientedHighlight.y * 100}%`,
+                width: `${orientedHighlight.width * 100}%`,
+                height: `${orientedHighlight.height * 100}%`,
               }}
               aria-hidden
             />

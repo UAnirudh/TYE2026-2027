@@ -245,8 +245,8 @@ Added on 2026-12-09. This section records only the delta. It is a text-layer mod
 - `apps/web/components/review/drawing-intelligence-panel.tsx` adds a Drawing tab to the review workbench. It shows sheet
   identity, statistics, measurements, references, index entries, rejected values, and warnings. Selecting a measurement
   asks the viewer to open its source page and highlight its stored box; selecting a resolved reference asks the viewer
-  to open the target sheet. The browser fixture is one page with no references, so the page change and reference
-  navigation are not proven there.
+  to open the target sheet. At the time of this slice the browser fixture was one page with no references; Phase 14
+  replaced it with a two-page revision and proved the page change and reference navigation (section 8).
 - Automated coverage: 19 dimension-parser tests, 8 drawing-model tests including the benchmark, 3 generated-PDF tests
   through the real extractor, and 2 Playwright tests for the panel and a cross-tenant 404.
 
@@ -270,13 +270,42 @@ the panel's sheet/dimension rendering and selection announcement in Chromium.
 
 Not verified: no authorised or real drawing set was parsed. Scanned sheets are not read. No vector geometry, symbol or
 room recognition, scale calibration, or revision-aware drawing comparison exists. Keyboard and screen-reader behaviour
-of the panel was not tested, and the highlight overlay was not visually reviewed. The browser fixture is one page with
-no references, so a page change and reference navigation are unproven. The benchmark is eight synthetic pages. No
-professional engineering or code-compliance conclusion is made or implied.
+of the panel was not tested, and the highlight overlay was not visually reviewed. At the time of this slice the browser
+fixture was one page with no references; Phase 14 added the two-page transition and rotation coverage in section 8. The
+benchmark is eight synthetic pages. No professional engineering or code-compliance conclusion is made or implied.
 
 ### 7.4 Next work
 
 - Measure the parser on an authorised plan set and record precision and recall per drawing type.
 - Add OCR and vector extraction with per-object provenance, keeping native text as the preferred source.
+
+## 8. Phase 14 continuation — browser quality and drawing navigation
+
+The Phase 13 slice left the drawing panel's page transition and reference navigation unproven, and most routes had no
+browser test. This continuation adds:
+
+- A two-page seeded site-plan revision for `permit_011`: page 1 is the revised plan (A1.0) and page 2 is the revision
+  log (A1.1). Each page states an explicit `SEE SHEET` reference to the other, so the model resolves both directions.
+- `apps/web/lib/evidence-box.ts` rotates an evidence box for 0/90/180/270 degrees. The PDF viewer applies it only at
+  render time, so the stored box is unchanged. Six unit tests cover the transform and a browser test checks the layout.
+- Three drawing browser tests now cover: the panel and dimension announcement; the forward and back reference
+  transition with the stored highlight box checked against the canvas before and after a quarter turn; and a
+  cross-tenant 404.
+- `tests/e2e/product-quality.spec.ts` sweeps the staff workspace (including one workflow, inspection, and service-request
+  detail), the applicant portal (including every application sub-page), and the public pages. It records console errors,
+  uncaught exceptions, same-origin 4xx/5xx responses, unexpected redirects, and horizontal overflow. A second pass checks
+  applicant pages and key staff pages at 390×844.
+- The sweep found a sidebar link to a missing `/portal/help` page on every portal route, and a staff-dashboard card that
+  made the document 125px wider than a 390px viewport. The help page now exists and `Card` sets `min-w-0`.
+- `scripts/verify-release.mjs` and `bun run verify:release` run the environment check, lint, typecheck, unit tests,
+  production build, browser tests, drawing benchmark, the local deterministic evaluation (47 cases), and the static
+  showcase. Checks that cannot run are printed as BLOCKED or SKIPPED and never counted as passes.
+
+Updated counts: 265 unit tests in 29 files; 20 Playwright tests. The release command exited 0 with 9 gates passed,
+0 failed, and 7 checks reported as unavailable.
+
+Still not verified: an authorised plan set, OCR or vector extraction, keyboard and screen-reader operation, an
+independent visual or accessibility audit, other browsers, a hosted deployment, external model evaluation, load testing,
+and CI enforcement of the browser suite. The sweep observes the synthetic demo; it does not prove the absence of defects.
 - Use the drawing model in revision comparison and fact reconciliation before extending its scope.
 - Complete the regulatory applicability and exception work that Phase 13's Milestone 3 still requires.

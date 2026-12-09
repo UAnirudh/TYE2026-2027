@@ -270,7 +270,20 @@ export function buildRevisedSitePlan(spec: DrawingSpec): GeneratedDocument {
   pdf.text("REVISION 2 — SIDE SETBACK REVISED TO MEET CODE; SEE RESPONSE LETTER", 40, 628, { size: 8, bold: true, color: BRAND });
   pdf.text(`NORTH SIDE SETBACK: ${spec.northSetbackFt}'-0"`, 40, 646, { size: 8 });
   pdf.text("ALL OTHER CONDITIONS UNCHANGED FROM REVISION 1", 40, 660, { size: 7.5 });
+  pdf.text("SEE SHEET A1.1 FOR THE REVISION LOG", 40, 674, { size: 7.5 });
   titleBlock(pdf, spec, "A1.0", "SITE PLAN");
+
+  pdf.newPage();
+  header(pdf, spec, "SITE PLAN — REVISION LOG");
+  pdf.text("REVISION LOG", 40, 116, { size: 9, bold: true });
+  pdf.text("REV 01 — INITIAL SUBMISSION", 40, 136, { size: 8 });
+  pdf.text("REV 02 — NORTH SIDE SETBACK REVISED; SITE PLAN UPDATED", 40, 150, { size: 8 });
+  pdf.text(`REVISED NORTH SIDE SETBACK: ${spec.northSetbackFt}'-0"`, 40, 170, { size: 8 });
+  pdf.text(`LOT AREA: ${spec.lotAreaSqft.toLocaleString("en-US")} SQ FT`, 40, 184, { size: 8 });
+  pdf.text("SEE SHEET A1.0 FOR THE REVISED SITE PLAN GEOMETRY.", 40, 208, { size: 7.5 });
+  pdf.text("FICTIONAL DEMONSTRATION DRAWING — NOT FOR CONSTRUCTION", 40, 700, { size: 7.5, color: MUTED });
+  titleBlock(pdf, spec, "A1.1", "REVISION LOG");
+
   return {
     category: "site_plan",
     name: "Site plan",

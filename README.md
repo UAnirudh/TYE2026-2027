@@ -154,9 +154,10 @@ that `APP_ORIGIN` is currently a documented value, not read by the code; origin 
 | `bun run typecheck` | TypeScript project check |
 | `bun run build` | Production build |
 | `bun run start` | Start the production server |
-| `bun run test` | Vitest: **259 unit tests in 28 files** |
-| `bun run test:e2e` | Playwright: **15 tests** against a production build and a fresh isolated database on port 3210 |
+| `bun run test` | Vitest: **265 unit tests in 29 files** |
+| `bun run test:e2e` | Playwright: **20 tests** against a production build and a fresh isolated database on port 3210 |
 | `bun run benchmark:drawing` | Synthetic drawing benchmark: dimensions, references, and sheet identity |
+| `bun run verify:release` | Release gates in one command: environment, lint, typecheck, unit tests, production build, browser tests, drawing benchmark, the local deterministic 47-case evaluation, and the static showcase. Missing external checks are listed as not verified, never as passed. |
 
 ### Demo accounts
 
@@ -267,14 +268,19 @@ navigation design alone.
 
 ## Testing status
 
-The repository has 28 Vitest files (lifecycle/role gates, rules evaluation and applicability, workflow validation,
+The repository has 29 Vitest files (lifecycle/role gates, rules evaluation and applicability, workflow validation,
 evidence verification, uncertainty, the regulatory compiler, application completeness, applicant readiness, the
-architectural drawing model, metrics, and portal policy: **259 tests passing**) and 15 Playwright tests (cross-tenant
-isolation in both directions, an applicant draft carried through upload, pre-check, submission, intake, approval and
-issuance, the seeded correction-to-issuance lifecycle, four failure paths, the review page's evidence-conditions panel,
-the completeness panel and API, and the drawing panel and cross-tenant route: **15 passing**). The E2E
-runner reseeds `data/e2e/` and serves a production build; it does not touch the normal demo database. See
-`docs/phase9/TEST_RESULTS.md` for the latest commands and outputs.
+architectural drawing model, evidence-box rotation, metrics, and portal policy: **265 tests passing**) and 20 Playwright
+tests (cross-tenant isolation in both directions, an applicant draft carried through upload, pre-check, submission,
+intake, approval and issuance, the seeded correction-to-issuance lifecycle, four failure paths, the review page's
+evidence-conditions panel, the completeness panel and API, the drawing panel with a two-page reference transition and a
+rotated evidence highlight, and a read-only sweep of the staff, applicant, and public routes plus a phone-width check:
+**20 passing**). The E2E runner reseeds `data/e2e/` and serves a production build; it does not touch the normal demo
+database. See `docs/phase9/TEST_RESULTS.md` for the latest commands and outputs.
+
+`bun run verify:release` runs the local release gates and prints a table. It reports hosted deployment, external model
+evaluation, independent accessibility and security assessment, load testing, schema migration, and real drawing accuracy
+as not verified. It never counts an unavailable check as a pass.
 
 CI is configured in `.github/workflows/ci.yml` but cannot run while the account's Actions minutes are blocked. There is
 no accessibility audit, load test, or exhaustive endpoint integration suite. The browser lifecycle

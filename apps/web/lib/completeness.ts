@@ -9,6 +9,7 @@ import {
   type ApplicationFieldRequirement,
   type ApplicationSnapshot,
   type CompletenessConfiguration,
+  type CompletenessOutcome,
   type CompletenessReport,
   type ExtractedFactSnapshot,
   type RequirementSource,
@@ -398,6 +399,51 @@ export function readLatestCompletenessCheck(permit: PermitAccess): LatestComplet
   }
 }
 
+export interface CompletenessCheckSummary {
+  id: string;
+  outcome: CompletenessOutcome;
+  checkedAt: string;
+  requirementsEvaluated: number;
+  missingFields: number;
+  missingDocuments: number;
+  inconsistencies: number;
+}
+
+/** Recent stored checks for one permit, newest first. Read-only. */
+export function listCompletenessChecks(
+  permitId: string,
+  municipalityId: string,
+  limit = 5,
+): CompletenessCheckSummary[] {
+  const bounded = Math.min(20, Math.max(1, Math.trunc(limit)));
+  const rows = all<{
+    id: string;
+    outcome: string;
+    checked_at: string;
+    requirements_evaluated: number;
+    missing_fields: number;
+    missing_documents: number;
+    inconsistencies: number;
+  }>(
+    `SELECT id, outcome, created_at AS checked_at, requirements_evaluated, missing_fields, missing_documents, inconsistencies
+     FROM completeness_checks WHERE permit_id = ? AND municipality_id = ?
+     ORDER BY created_at DESC, rowid DESC LIMIT ?`,
+    [permitId, municipalityId, bounded],
+  );
+  const outcomes: CompletenessOutcome[] = ["complete", "incomplete", "needs_human_review", "configuration_invalid"];
+  return rows.map((row) => ({
+    id: row.id,
+    outcome: outcomes.includes(row.outcome as CompletenessOutcome)
+      ? (row.outcome as CompletenessOutcome)
+      : "configuration_invalid",
+    checkedAt: row.checked_at,
+    requirementsEvaluated: row.requirements_evaluated,
+    missingFields: row.missing_fields,
+    missingDocuments: row.missing_documents,
+    inconsistencies: row.inconsistencies,
+  }));
+}
+
 export interface StandaloneEvaluationInput {
   municipalityId: string;
   permitTypeCode: string;
@@ -409,9 +455,10 @@ export interface StandaloneEvaluationInput {
 
 /**
  * Evaluate a supplied snapshot against the tenant's own permit-type
- * configuration. Nothing is persisted: the caller receives a report and a
- * deterministic fingerprint. Repeating identical input returns the same
- * report and fingerprint by construction.
+ * configuration. No report or permit is stored: the caller receives a report
+ * and a deterministic fingerprint, and the route records one audit event with
+ * counts only. Repeating identical input returns the same report and
+ * fingerprint by construction.
  */
 export function evaluateCompletenessSnapshot(input: StandaloneEvaluationInput): {
   report: CompletenessReport;

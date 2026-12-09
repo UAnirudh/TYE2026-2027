@@ -22,7 +22,7 @@
 
 ## 3. Features repaired
 
-- Fixed the README's stale test counts (138/17 → the measured 211/22).
+- Fixed the README's stale test counts (138/17 → the measured 213/22).
 - The engine tests exposed a real design defect during development: a conditional requirement with `required: false`
   was treated as satisfied when its condition became true. The engine now treats a true condition as making the field
   required, and a test covers it.
@@ -35,6 +35,11 @@
 - The permit overview checklist treated a queued document as present while the completeness engine did not. It now
   requires a current, processed version and labels processing and failure states.
 - Citation URLs are rendered only when they are `http:` or `https:`, ahead of citations becoming configurable.
+- A second audit found that the input fingerprint depended on database row order for facts and documents. Both are now
+  sorted canonically before hashing, so a reordered read does not mark a stored report stale. A failed document now shows
+  a danger state instead of "Processing", and the standalone endpoint's note now names the audit event instead of saying
+  that nothing was stored.
+- The stored summary columns are now read by a small recent-check history on the panel, rather than written and ignored.
 
 ## 4. New functionality
 
@@ -85,8 +90,8 @@ versioning, and no measured onboarding effort.
 
 ## 11. Performance measurements
 
-- Unit suite: 211 tests in 2.5 s.
-- Browser suite: 11 tests in 26.4 s against a fresh seed and production build.
+- Unit suite: 213 tests.
+- Browser suite: 11 tests in 25.1 s against a fresh seed and production build.
 - Completeness evaluation is synchronous and in-memory; no separate latency benchmark was run.
 - No load, concurrency, large-document, or database-scale measurement was made.
 

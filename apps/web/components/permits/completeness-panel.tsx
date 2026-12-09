@@ -2,7 +2,7 @@ import { AlertTriangle, CheckCircle2, ClipboardCheck, FileWarning, Info, ShieldQ
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@civiclayer/ui";
 import { formatDateTime } from "@civiclayer/contracts";
 import type { CompletenessItem, CompletenessOutcome, CompletenessReport } from "@civiclayer/rules-engine";
-import type { LatestCompletenessCheck } from "@/lib/completeness";
+import type { CompletenessCheckSummary, LatestCompletenessCheck } from "@/lib/completeness";
 import { CompletenessRunner } from "./completeness-runner";
 
 const OUTCOME_LABELS: Record<CompletenessOutcome, string> = {
@@ -100,11 +100,13 @@ function Metric({ label, value, attention }: { label: string; value: string | nu
 export function CompletenessPanel({
   permitId,
   latest,
+  history,
   canRun,
   disabledReason,
 }: {
   permitId: string;
   latest: LatestCompletenessCheck | null;
+  history: CompletenessCheckSummary[];
   canRun: boolean;
   disabledReason?: string;
 }) {
@@ -151,6 +153,29 @@ export function CompletenessPanel({
                 configuration {report.configurationVersion.slice(0, 26)}…
               </code>
             </div>
+
+            {history.length > 0 ? (
+              <section aria-labelledby="completeness-history">
+                <h3 id="completeness-history" className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-subtle">
+                  Check history
+                </h3>
+                <ul className="divide-y divide-line rounded-md border border-line">
+                  {history.map((entry) => (
+                    <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
+                      <span className="text-ink-muted">{formatDateTime(entry.checkedAt)}</span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <Badge tone={OUTCOME_TONES[entry.outcome]} size="sm">
+                          {OUTCOME_LABELS[entry.outcome]}
+                        </Badge>
+                        <span className="text-ink-subtle tabular-nums">
+                          {entry.missingFields} fields · {entry.missingDocuments} documents · {entry.inconsistencies} differences
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
 
             {stale ? (
               <p role="status" className="rounded-md border border-warning/30 bg-warning-soft/40 px-3 py-2 text-xs text-ink">
@@ -250,28 +275,31 @@ export function CompletenessPanel({
                 Source references
               </h3>
               <ul className="space-y-1.5 text-xs">
-                {report.sourceReferences.map((source) => (
-                  <li key={`${source.kind}-${source.label}-${source.version}`} className="rounded-md border border-line px-3 py-2">
-                    <p className="font-medium text-ink">{source.label}</p>
-                    <p className="text-2xs text-ink-subtle">
-                      {source.kind === "regulatory_requirement" ? "Approved regulation" : "Permit-type configuration"} · version{" "}
-                      {source.version}
-                    </p>
-                    {source.citation ? (
-                      <p className="mt-1 text-2xs text-ink-muted">
-                        § {source.citation.sectionNo} — “{source.citation.text}”
-                        {safeHttpUrl(source.citation.sourceUrl) ? (
-                          <>
-                            {" "}
-                            <a className="text-brand hover:underline" href={safeHttpUrl(source.citation.sourceUrl) ?? "#"} target="_blank" rel="noreferrer noopener">
-                              Open source
-                            </a>
-                          </>
-                        ) : null}
+                {report.sourceReferences.map((source) => {
+                  const href = source.citation ? safeHttpUrl(source.citation.sourceUrl) : null;
+                  return (
+                    <li key={`${source.kind}-${source.label}-${source.version}`} className="rounded-md border border-line px-3 py-2">
+                      <p className="font-medium text-ink">{source.label}</p>
+                      <p className="text-2xs text-ink-subtle">
+                        {source.kind === "regulatory_requirement" ? "Approved regulation" : "Permit-type configuration"} · version{" "}
+                        {source.version}
                       </p>
-                    ) : null}
-                  </li>
-                ))}
+                      {source.citation ? (
+                        <p className="mt-1 text-2xs text-ink-muted">
+                          § {source.citation.sectionNo} — “{source.citation.text}”
+                          {href ? (
+                            <>
+                              {" "}
+                              <a className="text-brand hover:underline" href={href} target="_blank" rel="noreferrer noopener">
+                                Open source
+                              </a>
+                            </>
+                          ) : null}
+                        </p>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
 

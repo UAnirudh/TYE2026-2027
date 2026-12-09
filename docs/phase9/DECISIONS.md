@@ -66,12 +66,12 @@ not presented as one. A tampered database row would not be detected by this valu
 can also pass another municipality's requirements, or change the standard silently.
 
 **Decision.** Accept only the permit type code, as-of date, answers, document inventory, and optional extracted facts.
-Resolve the tenant from the session and the requirements from that tenant's records. Persist nothing. Return a
-fingerprint and an explicit `persisted: false`.
+Resolve the tenant from the session and the requirements from that tenant's records. Store no report and create no
+permit. Record one audit event with counts only. Return a fingerprint, `persisted: false`, and `usageRecorded: true`.
 
 **Consequences.** The endpoint can be called during intake or by an integration without creating a permit. It cannot be
-used to evaluate against an arbitrary rule set. Machine authentication remains a documented gap: the endpoint uses a
-session cookie, not an API key.
+used to evaluate against an arbitrary rule set. The audit event is basic usage evidence, not a billing meter. Machine
+authentication remains a documented gap: the endpoint uses a session cookie, not an API key.
 
 ---
 

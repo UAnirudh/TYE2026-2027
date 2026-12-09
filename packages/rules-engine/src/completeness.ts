@@ -250,6 +250,10 @@ export function canonicalJson(value: unknown): string {
   return JSON.stringify(canonicalValue(value));
 }
 
+function compareCanonical(left: unknown, right: unknown): number {
+  return canonicalJson(left).localeCompare(canonicalJson(right));
+}
+
 /** FNV-1a 64-bit, written as 16 hex characters. Not a security hash. */
 export function fingerprint(value: unknown): string {
   const text = canonicalJson(value);
@@ -810,22 +814,31 @@ export function evaluateCompleteness(input: EvaluateCompletenessInput): Complete
     ),
   };
 
+  // Document and fact order is not semantic either. Sorting before hashing
+  // keeps a stored report current when only the database row order changes.
+  const normalizedDocuments = snapshot.documents
+    .map((document) => ({
+      category: document.category,
+      processingStatus: document.processingStatus,
+      version: document.version,
+      superseded: document.superseded,
+    }))
+    .sort(compareCanonical);
+  const normalizedFacts = (snapshot.facts ?? [])
+    .map((fact) => ({
+      key: fact.key,
+      value: fact.value,
+      unit: fact.unit ?? null,
+    }))
+    .sort(compareCanonical);
+
   const inputsFingerprint = fingerprint({
     configuration: normalizedConfiguration,
     permitTypeCode: snapshot.permitTypeCode,
     asOf: day(snapshot.asOf),
     answers: snapshot.answers,
-    documents: snapshot.documents.map((document) => ({
-      category: document.category,
-      processingStatus: document.processingStatus,
-      version: document.version,
-      superseded: document.superseded,
-    })),
-    facts: (snapshot.facts ?? []).map((fact) => ({
-      key: fact.key,
-      value: fact.value,
-      unit: fact.unit ?? null,
-    })),
+    documents: normalizedDocuments,
+    facts: normalizedFacts,
   });
 
   return {

@@ -586,6 +586,46 @@ describe("evaluateCompleteness", () => {
     expect(left.inputsFingerprint).toMatch(/^fnv1a64:[0-9a-f]{16}$/);
   });
 
+  it("fingerprints reordered documents and facts identically", () => {
+    const config = configuration({
+      documents: [{ key: "site_plan", label: "Site plan", categories: ["site_plan"], source: SOURCE }],
+      consistencyChecks: [
+        {
+          key: "area_matches",
+          label: "Building area",
+          answerField: "proposed_building_area_sqft",
+          documentFactKey: "proposed_building_area_sqft",
+          unit: "sqft",
+          source: SOURCE,
+        },
+      ],
+    });
+    const documents = [
+      { id: "doc_a", category: "site_plan", processingStatus: "ready" as const, version: 1, superseded: false },
+      { id: "doc_b", category: "floor_plan", processingStatus: "ready" as const, version: 1, superseded: false },
+    ];
+    const facts = [
+      { key: "proposed_building_area_sqft", value: 2000, unit: "sqft", documentId: "doc_a" },
+      { key: "proposed_building_area_sqft", value: 2200, unit: "sqft", documentId: "doc_b" },
+    ];
+    const left = evaluateCompleteness({
+      configuration: config,
+      snapshot: snapshot({ answers: { proposed_building_area_sqft: 2000 }, documents, facts }),
+    });
+    const right = evaluateCompleteness({
+      configuration: config,
+      snapshot: snapshot({
+        answers: { proposed_building_area_sqft: 2000 },
+        documents: [...documents].reverse(),
+        facts: [...facts].reverse(),
+      }),
+    });
+
+    expect(left.inputsFingerprint).toBe(right.inputsFingerprint);
+    expect(left.outcome).toBe("needs_human_review");
+    expect(right.outcome).toBe("needs_human_review");
+  });
+
   it("lists every distinct source used by the report", () => {
     const regulatory: RequirementSource = {
       kind: "regulatory_requirement",

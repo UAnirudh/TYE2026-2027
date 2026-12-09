@@ -48,7 +48,7 @@ import { CorrectionComposer } from "@/components/permits/correction-composer";
 import { CorrectionResolve } from "@/components/permits/correction-resolve";
 import { MessageComposer } from "@/components/permits/message-composer";
 import { CompletenessPanel, completenessOutcomeLabel } from "@/components/permits/completeness-panel";
-import { readLatestCompletenessCheck } from "@/lib/completeness";
+import { listCompletenessChecks, readLatestCompletenessCheck } from "@/lib/completeness";
 
 export const metadata: Metadata = { title: "Application" };
 export const dynamic = "force-dynamic";
@@ -267,6 +267,7 @@ export default async function PermitDetailPage({
   );
   const missingDocuments = requiredDocuments.filter((category) => !presentCategories.has(category));
   const latestCompleteness = readLatestCompletenessCheck(permit);
+  const completenessHistory = listCompletenessChecks(permit.id, permit.municipality_id);
   const age = permit.submitted_at ? Math.max(0, daysBetween(permit.submitted_at)) : 0;
   const overdue = permit.target_review_at ? new Date(permit.target_review_at) < new Date() : false;
   const unreadMessages = messages.length;
@@ -430,12 +431,15 @@ export default async function PermitDetailPage({
                       requiredDocuments.map((category) => {
                         const onFile = documents.find((document) => document.category === category);
                         const ready = onFile?.processing_status === "ready" ? onFile : null;
-                        const processing = Boolean(onFile) && !ready;
+                        const failed = onFile?.processing_status === "failed";
+                        const processing = Boolean(onFile) && !ready && !failed;
                         return (
                           <div key={category} className="flex items-center justify-between gap-3 rounded-md border border-line px-2.5 py-2 text-xs">
                             <span className="flex items-center gap-2">
                               {ready ? (
                                 <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden />
+                              ) : failed ? (
+                                <AlertTriangle className="h-3.5 w-3.5 text-danger" aria-hidden />
                               ) : processing ? (
                                 <Clock className="h-3.5 w-3.5 text-info" aria-hidden />
                               ) : (
@@ -445,10 +449,10 @@ export default async function PermitDetailPage({
                                 {DOCUMENT_CATEGORY_LABELS[category as DocumentCategory] ?? category.replace(/_/g, " ")}
                               </span>
                             </span>
-                            <span className={ready ? "text-ink-subtle" : processing ? "text-info" : "text-warning"}>
+                            <span className={ready ? "text-ink-subtle" : failed ? "text-danger" : processing ? "text-info" : "text-warning"}>
                               {ready
                                 ? `${ready.version_count} version${ready.version_count === 1 ? "" : "s"}`
-                                : onFile?.processing_status === "failed"
+                                : failed
                                   ? "Processing failed"
                                   : processing
                                     ? "Processing"
@@ -616,6 +620,7 @@ export default async function PermitDetailPage({
             <CompletenessPanel
               permitId={permit.id}
               latest={latestCompleteness}
+              history={completenessHistory}
               canRun={session.role !== "auditor"}
               disabledReason="Auditors can read a stored check but cannot run a new one."
             />

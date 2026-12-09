@@ -25,9 +25,9 @@
     { "command": "bun run build", "date": "2026-12-08", "result": "exit 0; /staff/jurisdictions present as a dynamic route", "exit_code": 0 },
     { "command": "bun run lint", "date": "2026-12-09", "result": "exit 0, no warnings, after the completeness test helper was moved out of a hook-named function", "exit_code": 0 },
     { "command": "tsc -p apps/web/tsconfig.json --noEmit", "date": "2026-12-09", "result": "exit 0", "exit_code": 0 },
-    { "command": "vitest run", "date": "2026-12-09", "result": "211 passed in 22 files, including 35 completeness-engine tests and 9 stored-report tests", "exit_code": 0 },
+    { "command": "vitest run", "date": "2026-12-09", "result": "213 passed in 22 files, including 36 completeness-engine tests and 10 stored-report tests", "exit_code": 0 },
     { "command": "bun run build", "date": "2026-12-09", "result": "exit 0; /staff/permits/[permitId] dynamic at 4.82 kB / 178 kB first load", "exit_code": 0 },
-    { "command": "playwright test", "date": "2026-12-09", "result": "11 passed in 26.4s against a fresh isolated seed and production build, including 3 completeness tests", "exit_code": 0 }
+    { "command": "playwright test", "date": "2026-12-09", "result": "11 passed in 25.1s against a fresh isolated seed and production build, including 3 completeness tests", "exit_code": 0 }
   ],
   "capabilities": [
     {
@@ -659,7 +659,7 @@
       "name": "Deterministic application-completeness evaluation",
       "implementation_status": "verified",
       "source_files": ["packages/rules-engine/src/completeness.ts", "packages/rules-engine/src/completeness.test.ts"],
-      "test_coverage": { "automated": ["packages/rules-engine/src/completeness.test.ts — 35 tests covering fields, documents, alternatives, processing and failed state, superseded versions, conditional logic including numeric conditions stored as text, accepted values, effective windows, numeric tolerance, unit normalisation, disagreement preservation, duplicate facts, empty configuration, other configuration defects, and fingerprint stability"], "gaps": "Only synthetic permit-type configuration; no municipality has supplied a checklist, and no accuracy against a real checklist has been measured." },
+      "test_coverage": { "automated": ["packages/rules-engine/src/completeness.test.ts — 36 tests covering fields, documents, alternatives, processing and failed state, superseded versions, conditional logic including numeric conditions stored as text, accepted values, effective windows, numeric tolerance, unit normalisation, disagreement preservation, duplicate facts, empty configuration, other configuration defects, and fingerprint stability"], "gaps": "Only synthetic permit-type configuration; no municipality has supplied a checklist, and no accuracy against a real checklist has been measured." },
       "last_successful_verification": { "date": "2026-12-09", "method": "Unit suite", "command": "vitest run" },
       "external_dependencies": ["An approved permit-type configuration for the jurisdiction"],
       "known_defects": ["No configuration version history, diff, approval, or rollback", "The applicant wizard does not use the report yet", "A document's presence is not proof of its validity or relevance"],
@@ -672,7 +672,7 @@
       "name": "Stored completeness report, permit panel, and session-scoped API",
       "implementation_status": "partially_verified",
       "source_files": ["apps/web/lib/completeness.ts", "apps/web/app/api/v1/permits/[id]/completeness/route.ts", "apps/web/app/api/v1/completeness/evaluate/route.ts", "apps/web/components/permits/completeness-panel.tsx", "apps/web/components/permits/completeness-runner.tsx", "apps/web/app/staff/permits/[permitId]/page.tsx"],
-      "test_coverage": { "automated": ["apps/web/lib/completeness.test.ts — 9 tests on an in-memory database for storage, caching, supersession of the report, conditional requirements, latest selection, stale detection, tenant isolation, and no status change", "tests/e2e/application-completeness.spec.ts — 3 tests for the panel, specific non-clean outcome, GET parity, cached repeat, standalone evaluation, tenant scoping, and applicant denial"], "gaps": "There is no API-key path, load test, or concurrency test. The GET route is covered by one browser-suite assertion, not a dedicated request-level suite." },
+      "test_coverage": { "automated": ["apps/web/lib/completeness.test.ts — 10 tests on an in-memory database for storage, caching, supersession of the report, conditional requirements, latest selection, stale detection, tenant isolation, and no status change", "tests/e2e/application-completeness.spec.ts — 3 tests for the panel, specific non-clean outcome, GET parity, cached repeat, standalone evaluation, tenant scoping, and applicant denial"], "gaps": "There is no API-key path, load test, or concurrency test. The GET route is covered by one browser-suite assertion, not a dedicated request-level suite." },
       "last_successful_verification": { "date": "2026-12-09", "method": "Chromium panel run plus authenticated API calls against a fresh isolated seed", "command": "playwright test" },
       "external_dependencies": ["A browser session; no machine credential exists"],
       "known_defects": ["Session-cookie authentication only: no API key, OAuth client, developer sandbox, or usage meter", "No configuration version history", "A stored report can become stale; it is labelled, but the interface does not refresh it automatically"],

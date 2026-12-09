@@ -36,7 +36,7 @@ It reports:
 The result carries a deterministic `fnv1a64` fingerprint over the configuration and snapshot. It is explicitly **not** a
 security hash and **not** a compliance result. The report always states that a person must confirm document content.
 
-Tests: `packages/rules-engine/src/completeness.test.ts`, 35 tests. They cover complete and incomplete submissions,
+Tests: `packages/rules-engine/src/completeness.test.ts`, 36 tests. They cover complete and incomplete submissions,
 optional fields, alternatives, unprocessed, failed, and superseded documents, explicit-false versus unknown
 conditions, numeric conditions stored as text, compound conditions, accepted values, effective windows (including the
 start date), numeric tolerance, unit normalisation, disagreement, duplicate document facts, non-comparison, empty and
@@ -52,6 +52,11 @@ covered by tests:
 3. A stored report remained green after an answer or document changed. The stored fingerprint is now compared with a
    fresh evaluation on render; a mismatch marks the report out of date and suppresses the clean badge.
 
+A second audit found three more defects, also fixed and tested: the fingerprint depended on fact and document row order
+(now sorted canonically), a failed document appeared as "Processing" in the overview checklist (now a danger state), and
+the standalone endpoint's note said nothing was stored although it writes an audit event (now stated precisely). The
+panel also shows a recent-check history from the stored summary columns.
+
 ### 1.2 Stored checks with idempotency
 
 `packages/database/src/schema.ts` adds `completeness_checks` (schema version 5) with a unique `(permit_id, fingerprint)`
@@ -66,10 +71,10 @@ audit event, `completeness.checked`, with counts only — never document content
 - units normalised so `sq ft`, `sqft`, and `SF` compare, while `ft` and `m` never do;
 - a configuration fingerprint used as the version, because the current schema has no administrator version history.
 
-Tests: `apps/web/lib/completeness.test.ts`, 9 tests on a real in-memory SQLite schema. They cover a complete report,
+Tests: `apps/web/lib/completeness.test.ts`, 10 tests on a real in-memory SQLite schema. They cover a complete report,
 audit recording, cached repeat, a changed answer producing a second report while preserving the first, unprocessed
-documents, conditional requirements, latest-report selection, tenant isolation, stale-report detection, and the
-invariant that the permit status and findings are unchanged.
+documents, conditional requirements, latest-report selection, tenant isolation, stale-report detection, the recent
+check summary, and the invariant that the permit status and findings are unchanged.
 
 ### 1.3 Two HTTP surfaces
 
@@ -77,7 +82,7 @@ invariant that the permit status and findings are unchanged.
 | --- | --- | --- |
 | GET | `/api/v1/permits/:id/completeness` | Session-scoped latest stored report for one permit |
 | POST | `/api/v1/permits/:id/completeness` | Evaluates the stored permit, persists idempotently, returns the report |
-| POST | `/api/v1/completeness/evaluate` | Standalone synthetic evaluation; nothing is persisted |
+| POST | `/api/v1/completeness/evaluate` | Standalone synthetic evaluation; no report or permit is stored, one audit event records counts |
 
 Both POST handlers call `assertSameOrigin`, apply a rate limit, and resolve the tenant from the session only. The
 standalone endpoint requires `permit.read.all`, accepts no tenant identifier and no requirement set, and returns a
@@ -141,7 +146,7 @@ completeness badge when the outcome is not clean. Auditors can read a stored res
 | --- | --- | --- |
 | Lint | `bun run lint` | exit 0, no warnings |
 | Typecheck | `node ./node_modules/typescript/bin/tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| Unit and component | `node ./node_modules/vitest/vitest.mjs run` | **211 passed in 22 files** |
+| Unit and component | `node ./node_modules/vitest/vitest.mjs run` | **213 passed in 22 files** |
 | Production build | `bun run build` | exit 0; `/staff/permits/[permitId]` 4.82 kB, 178 kB first load |
 | Browser and API | `./node_modules/.bin/playwright test` | **11 passed in 26.4 s** against a fresh isolated seed and a production build |
 

@@ -341,15 +341,16 @@ still queued, the handler drains up to two jobs first. The result is stored unde
 ```
 
 Outcomes are `complete`, `incomplete`, `needs_human_review`, and `configuration_invalid`. `complete` means the configured
-fields and documents are present and no configured comparison disagreed. It is not a compliance finding. A stored
-report is returned with `stale` and `staleReason`; it is marked stale when the current answers, documents, or
-configuration no longer match its fingerprint, and a clean report is never shown as current after that.
+fields and documents are present and no configured comparison disagreed. It is not a compliance finding. The GET route
+wraps the stored report with `stale` and `staleReason`; it is marked stale when the current answers, documents, or
+configuration no longer match its fingerprint, and a clean report is never shown as current after that. The POST route
+returns the report itself, and the panel applies the same stale check on render.
 
 ### `POST /completeness/evaluate`
 
 Standalone evaluation for a synthetic or external submission. Requires `permit.read.all`. The tenant comes from the
-session; the permit type and its requirements come from that tenant's records. Nothing is persisted and no permit is
-created or changed.
+session; the permit type and its requirements come from that tenant's records. No report is stored and no permit is
+created or changed; one audit event records the evaluation with counts only.
 
 ```json
 {
@@ -361,8 +362,9 @@ created or changed.
 }
 ```
 
-Returns `{ permitType, report, persisted: false, note }`. Repeating identical input returns the same report and
-fingerprint. Errors: `401` without a session, `403` without `permit.read.all` or without a municipality, `404` for a
+Returns `{ permitType, report, persisted: false, usageRecorded: true, note }`. Repeating identical input returns the same
+report and fingerprint. `persisted: false` means no report or permit row was written; the audit event is the only stored
+record of the call. Errors: `401` without a session, `403` without `permit.read.all` or without a municipality, `404` for a
 permit type not configured in the caller's tenant, `422` for schema validation or invalid stored configuration, `429`
 above the rate limit.
 

@@ -154,7 +154,7 @@ that `APP_ORIGIN` is currently a documented value, not read by the code; origin 
 | `bun run typecheck` | TypeScript project check |
 | `bun run build` | Production build |
 | `bun run start` | Start the production server |
-| `bun run test` | Vitest: **211 unit tests in 22 files** |
+| `bun run test` | Vitest: **213 unit tests in 22 files** |
 | `bun run test:e2e` | Playwright: **8 tests** against a production build and a fresh isolated database on port 3210 |
 
 ### Demo accounts
@@ -265,7 +265,7 @@ navigation design alone.
 
 The repository has 22 Vitest files (lifecycle/role gates, rules evaluation and applicability, workflow validation,
 evidence verification, uncertainty, the regulatory compiler, application completeness, metrics, and portal policy:
-**211 tests passing**) and 11 Playwright tests (cross-tenant isolation in both directions, an applicant draft carried
+**213 tests passing**) and 11 Playwright tests (cross-tenant isolation in both directions, an applicant draft carried
 through upload, pre-check, submission, intake, approval and issuance, the seeded correction-to-issuance lifecycle, four
 failure paths, the review page's evidence-conditions panel, and the completeness panel and API: **11 passing**). The E2E
 runner reseeds `data/e2e/` and serves a production build; it does not touch the normal demo database. See

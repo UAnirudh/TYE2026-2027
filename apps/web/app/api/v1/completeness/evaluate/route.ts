@@ -12,8 +12,9 @@ export const maxDuration = 30;
  * The caller supplies application metadata, a document inventory, and optional
  * extracted facts. Requirements come only from the session tenant's permit-type
  * configuration; there is no way to pass a requirement set or another tenant's
- * identifier. Nothing is persisted, so this endpoint can be used by an
- * integration before a permit exists in CivicLayer.
+ * identifier. No report or permit is stored, so this endpoint can be used by an
+ * integration before a permit exists in CivicLayer. One audit event records the
+ * evaluation with counts only.
  *
  * The output is advisory. It never approves, denies, or submits an application.
  */
@@ -69,7 +70,8 @@ export const POST = apiHandler(async (request) => {
     permitType,
     report,
     persisted: false,
+    usageRecorded: true,
     note:
-      "Repeating identical input returns the same report and fingerprint. Nothing was stored and no permit record was changed.",
+      "No report or permit was stored. One audit event records the evaluation with counts only. Repeating identical input returns the same report and fingerprint.",
   });
 });

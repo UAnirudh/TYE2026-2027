@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { all, count, run, useInMemoryDb } from "@civiclayer/database";
-import { readLatestCompletenessCheck, runCompletenessCheck } from "./completeness";
+import { listCompletenessChecks, readLatestCompletenessCheck, runCompletenessCheck } from "./completeness";
 import type { PermitAccess } from "./permits";
 
 const MUNI = "mun_cmp";
@@ -207,6 +207,22 @@ describe("runCompletenessCheck", () => {
     expect(latest?.stale).toBe(false);
     expect(latest?.checkId).not.toBe(first.checkId);
     expect(latest?.report.inputsFingerprint).toBe(second.report.inputsFingerprint);
+  });
+
+  it("lists recent stored checks newest first from the summary columns", () => {
+    const first = runCompletenessCheck({ permit: permit(), actorId: "user_cmp" });
+    run("UPDATE application_answers SET value = '2200' WHERE permit_id = ? AND field_key = 'proposed_building_area_sqft'", [
+      PERMIT,
+    ]);
+    const second = runCompletenessCheck({ permit: permit(), actorId: "user_cmp" });
+    const history = listCompletenessChecks(PERMIT, MUNI);
+
+    expect(history).toHaveLength(2);
+    expect(history[0]?.id).toBe(second.checkId);
+    expect(history[1]?.id).toBe(first.checkId);
+    expect(history[0]?.outcome).toBe("needs_human_review");
+    expect(history[0]?.inconsistencies).toBe(1);
+    expect(history[0]?.missingDocuments).toBe(0);
   });
 
   it("does not return another municipality's report", () => {

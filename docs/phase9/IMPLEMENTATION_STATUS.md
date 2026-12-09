@@ -6,7 +6,7 @@ was measured. The authoritative capability list remains
 [`phase7/CAPABILITY_REGISTRY.json`](../phase7/CAPABILITY_REGISTRY.json).
 
 Starting state: repository at commit `ffb33ce`, clean tree, Phase 8 Milestones 1–2 recorded, no hosted deployment, no
-authorised municipal data, `AI_PROVIDER=local`.
+authorised municipal data, `AI_PROVIDER=local`. The changes in this document are committed as `5bc9450` (25 files).
 
 Everything below ran on Windows 11 ARM64 with Node 24.22.3 against this working tree.
 

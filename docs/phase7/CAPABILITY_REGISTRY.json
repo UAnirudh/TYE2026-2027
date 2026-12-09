@@ -1,9 +1,9 @@
 {
   "registry_version": "1.0",
-  "generated_at": "2026-12-08",
-  "baseline_commit": "3aed88d",
-  "phase": "Phase 7 Milestone 1 — product verification, extended by Phase 8 Milestones 1–2",
-  "scope": "Capabilities present in this repository at the baseline commit, classified from source inspection and the checks run on 2026-12-08. No capability is staging-verified or production-validated: there is no hosted deployment, no authorised municipal data, and no external model provider.",
+  "generated_at": "2026-12-09",
+  "baseline_commit": "5bc9450",
+  "phase": "Phase 7 Milestone 1 — product verification, extended by Phase 8 and the Phase 9 completeness slice",
+  "scope": "Capabilities present in this repository at the baseline commit, classified from source inspection and the checks run on 2026-12-09. No capability is staging-verified or production-validated: there is no hosted deployment, no authorised municipal data, and no external model provider.",
   "status_legend": {
     "verified": "Exercised by an automated test or scripted check that ran against this working tree, with the command recorded.",
     "partially_verified": "Some paths are covered by an automated check; other paths in the same capability are not.",
@@ -22,7 +22,12 @@
     { "command": "tsx scripts/seed.ts (isolated DATABASE_PATH)", "date": "2026-12-08", "result": "2 municipalities, 128 permits, 30 documents / 31 versions, 204 findings, 0 without a regulation section", "exit_code": 0 },
     { "command": "node scripts/check-site.mjs", "date": "2026-12-08", "result": "Site check passed: 3 pages, 5 scripts, all local references resolve", "exit_code": 0 },
     { "command": "vitest run", "date": "2026-12-08", "result": "167 passed in 20 files after adding the review-orchestrator and regulatory-inheritance suites", "exit_code": 0 },
-    { "command": "bun run build", "date": "2026-12-08", "result": "exit 0; /staff/jurisdictions present as a dynamic route", "exit_code": 0 }
+    { "command": "bun run build", "date": "2026-12-08", "result": "exit 0; /staff/jurisdictions present as a dynamic route", "exit_code": 0 },
+    { "command": "bun run lint", "date": "2026-12-09", "result": "exit 0, no warnings, after the completeness test helper was moved out of a hook-named function", "exit_code": 0 },
+    { "command": "tsc -p apps/web/tsconfig.json --noEmit", "date": "2026-12-09", "result": "exit 0", "exit_code": 0 },
+    { "command": "vitest run", "date": "2026-12-09", "result": "205 passed in 22 files, including 30 completeness-engine tests and 8 stored-report tests", "exit_code": 0 },
+    { "command": "bun run build", "date": "2026-12-09", "result": "exit 0; /staff/permits/[permitId] dynamic at 4.82 kB / 178 kB first load", "exit_code": 0 },
+    { "command": "playwright test", "date": "2026-12-09", "result": "11 passed in 33.0s against a fresh isolated seed and production build, including 3 completeness tests", "exit_code": 0 }
   ],
   "capabilities": [
     {
@@ -648,6 +653,32 @@
       "security_implications": "Contains only public URLs and observations; no credentials and no municipal data.",
       "customer_value": "Makes the distance between research and operational support visible instead of implied.",
       "remaining_work": ["Complete the five unreviewed profiles from public sources", "Record code editions and amendments where the municipality permits it"]
+    },
+    {
+      "id": "CAP-INT-01",
+      "name": "Deterministic application-completeness evaluation",
+      "implementation_status": "verified",
+      "source_files": ["packages/rules-engine/src/completeness.ts", "packages/rules-engine/src/completeness.test.ts"],
+      "test_coverage": { "automated": ["packages/rules-engine/src/completeness.test.ts — 30 tests covering fields, documents, alternatives, processing state, superseded versions, conditional logic, accepted values, effective windows, numeric tolerance, unit normalisation, disagreement preservation, configuration defects, and fingerprint stability"], "gaps": "Only synthetic permit-type configuration; no municipality has supplied a checklist, and no accuracy against a real checklist has been measured." },
+      "last_successful_verification": { "date": "2026-12-09", "method": "Unit suite", "command": "vitest run" },
+      "external_dependencies": ["An approved permit-type configuration for the jurisdiction"],
+      "known_defects": ["No configuration version history, diff, approval, or rollback", "The applicant wizard does not use the report yet", "A document's presence is not proof of its validity or relevance"],
+      "security_implications": "Pure and synchronous: no model call, no I/O, no clock, and no code evaluation. A missing controlling answer is undetermined, never a pass. A document that is unprocessed or superseded is never counted as available.",
+      "customer_value": "A reproducible pre-review completeness answer that a municipality can measure without a model dependency.",
+      "remaining_work": ["Versioned configuration and diff", "Applicant-facing pre-submission use", "Measure against an authorised municipal checklist"]
+    },
+    {
+      "id": "CAP-INT-02",
+      "name": "Stored completeness report, permit panel, and session-scoped API",
+      "implementation_status": "partially_verified",
+      "source_files": ["apps/web/lib/completeness.ts", "apps/web/app/api/v1/permits/[id]/completeness/route.ts", "apps/web/app/api/v1/completeness/evaluate/route.ts", "apps/web/components/permits/completeness-panel.tsx", "apps/web/components/permits/completeness-runner.tsx", "apps/web/app/staff/permits/[permitId]/page.tsx"],
+      "test_coverage": { "automated": ["apps/web/lib/completeness.test.ts — 8 tests on an in-memory database for storage, caching, supersession of the report, conditional requirements, latest selection, tenant isolation, and no status change", "tests/e2e/application-completeness.spec.ts — 3 tests for the panel, cached repeat, standalone evaluation, tenant scoping, and applicant denial"], "gaps": "The GET route has no request-level test; there is no API-key path, load test, or concurrency test." },
+      "last_successful_verification": { "date": "2026-12-09", "method": "Chromium panel run plus authenticated API calls against a fresh isolated seed", "command": "playwright test" },
+      "external_dependencies": ["A browser session; no machine credential exists"],
+      "known_defects": ["Session-cookie authentication only: no API key, OAuth client, developer sandbox, or usage meter", "No configuration version history", "No GET request-level test"],
+      "security_implications": "Both endpoints resolve the tenant from the session, call ensurePermitAccess, assert same origin on POST, and apply rate limits. Auditors are read-only on the permit endpoint, and an applicant is denied the standalone endpoint. A test proves another municipality's permit type returns 404. No independent penetration test exists.",
+      "customer_value": "Lets staff see an inspectable completeness report in the permit workspace and lets an integration evaluate a synthetic submission before creating a permit.",
+      "remaining_work": ["Issue a scoped machine identity for integrations", "Add a developer sandbox and usage records", "Test the GET route at the request level"]
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Phase 9 — release report
 
-**Date: 2026-12-09. Scope: one verified vertical slice, not a commercial launch.**
+**Date: 2026-12-09. Commit `5bc9450`. Scope: one verified vertical slice, not a commercial launch.**
 
 ## 1. Starting repository state
 

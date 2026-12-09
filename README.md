@@ -154,7 +154,7 @@ that `APP_ORIGIN` is currently a documented value, not read by the code; origin 
 | `bun run typecheck` | TypeScript project check |
 | `bun run build` | Production build |
 | `bun run start` | Start the production server |
-| `bun run test` | Vitest: **138 unit tests in 17 files** |
+| `bun run test` | Vitest: **205 unit tests in 22 files** |
 | `bun run test:e2e` | Playwright: **8 tests** against a production build and a fresh isolated database on port 3210 |
 
 ### Demo accounts
@@ -248,7 +248,10 @@ Copy `.env.example` and adjust. The defaults run the full demo offline.
 - Fictional Cedarbrook and Brightwater seeds, with reproducible reset
 
 The applicant portal, permit table/detail, review workbench, revision comparison, inspection screens, staff intake,
-auth pages, platform console, and 311 workspace are now present. The workbench, revision overlay, auth, permit, portal,
+auth pages, platform console, and 311 workspace are now present. A deterministic application-completeness check
+(missing configured fields and documents, unprocessed and superseded documents, conditional requirements, and
+application-versus-document disagreements) runs from the permit screen and from a standalone session-authenticated
+endpoint; it does not decide compliance, approve, or submit anything. The workbench, revision overlay, auth, permit, portal,
 and 311 routes were HTTP-checked, and the workbench/overlay were rendered in a browser; draft-to-issuance and
 correction-to-issuance are driven in a browser on separate applications. Business licensing, public records,
 forecasting/simulation/ROI, the developer API, and the
@@ -260,13 +263,13 @@ navigation design alone.
 
 ## Testing status
 
-The repository has seventeen Vitest files (lifecycle/role gates, rules evaluation and applicability, workflow
-validation, evidence verification, uncertainty, the regulatory compiler, metrics, and portal policy: **138 tests
-passing**) and eight Playwright tests (cross-tenant isolation in both directions, an applicant draft carried through
-upload, pre-check, submission, intake, approval and issuance, the seeded correction-to-issuance lifecycle, four failure
-paths, and the review page's evidence-conditions panel: **8 passing**). The E2E runner reseeds `data/e2e/` and serves a
-production build; it does not touch the normal demo database. See `docs/phase2/TEST_RESULTS.md` for commands and
-outputs.
+The repository has 22 Vitest files (lifecycle/role gates, rules evaluation and applicability, workflow validation,
+evidence verification, uncertainty, the regulatory compiler, application completeness, metrics, and portal policy:
+**205 tests passing**) and 11 Playwright tests (cross-tenant isolation in both directions, an applicant draft carried
+through upload, pre-check, submission, intake, approval and issuance, the seeded correction-to-issuance lifecycle, four
+failure paths, the review page's evidence-conditions panel, and the completeness panel and API: **11 passing**). The E2E
+runner reseeds `data/e2e/` and serves a production build; it does not touch the normal demo database. See
+`docs/phase9/TEST_RESULTS.md` for the latest commands and outputs.
 
 CI is configured in `.github/workflows/ci.yml` but cannot run while the account's Actions minutes are blocked. There is
 no accessibility audit, load test, or exhaustive endpoint integration suite. The browser lifecycle
@@ -347,6 +350,7 @@ certification. See [`docs/SECURITY.md`](docs/SECURITY.md) and [`docs/LIMITATIONS
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Local operation, backup, troubleshooting |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture decision records |
 | [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md) | Milestone-by-milestone truth |
+| [`docs/phase9/IMPLEMENTATION_STATUS.md`](docs/phase9/IMPLEMENTATION_STATUS.md) | Phase 9 completeness slice and remaining scope |
 | [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) | Everything this build does not do |
 
 No open-source licence is included in this repository. Do not redistribute without permission.

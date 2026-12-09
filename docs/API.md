@@ -1,7 +1,8 @@
 # API
 
-**Snapshot: 2026-12-07.** This document lists the route handlers present in `apps/web/app/api/v1` at that time. The
-application is under active construction; the file tree is authoritative if this list drifts. There is **no generated
+**Snapshot: 2026-12-09.** This document lists the route handlers present in `apps/web/app/api/v1` at that time. The
+application is under active construction; the file tree is authoritative if this list drifts. The completeness section
+was added and exercised by tests on 2026-12-09; earlier sections were not re-audited in that pass. There is **no generated
 OpenAPI specification** in this repository.
 
 Base path: `/api/v1`. All responses are JSON unless noted, with `cache-control: no-store` and an `x-request-id` header.
@@ -61,6 +62,8 @@ Application-level limits are keyed by scope and client IP, stored in `rate_limit
 | `assistant` | 30/min |
 | `evaluation:run` | 6/min |
 | `analytics:export` | 20/min |
+| `completeness` | 12/min |
+| `completeness:evaluate` | 20/min |
 
 `x-forwarded-for` is trusted for the client IP. A production deployment must ensure a trusted proxy sets it.
 
@@ -287,7 +290,86 @@ not model accuracy.
 
 ---
 
-## 6. Not implemented (roadmap, not current API)
+## 6. Application completeness
+
+Deterministic completeness evaluation against the signed-in tenant's permit-type configuration. It never approves,
+denies, submits, or changes a permit. See
+[`phase9/IMPLEMENTATION_STATUS.md`](phase9/IMPLEMENTATION_STATUS.md) for the engine's constraints.
+
+### `GET /permits/:id/completeness`
+
+Returns the most recent stored report for a permit the caller may read, or `latest: null`. Auditors may read it.
+
+```json
+{ "permitId": "permit_…", "latest": null }
+```
+
+### `POST /permits/:id/completeness`
+
+Same-origin checked, rate limited, and record-authorisation checked. Auditors receive `403 read_only`. If a document is
+still queued, the handler drains up to two jobs first. The result is stored under a unique
+`(permit_id, fingerprint)`, so an unchanged repeat returns the original row.
+
+```json
+{
+  "permitId": "permit_…",
+  "checkId": "cmp_…",
+  "checkedAt": "2026-12-09T…",
+  "cached": false,
+  "report": {
+    "schemaVersion": "1.0",
+    "outcome": "incomplete",
+    "requirementsTotal": 9,
+    "requirementsApplicable": 9,
+    "requirementsSatisfied": 7,
+    "missingFields": [{ "requirementKey": "stories", "status": "missing" }],
+    "missingDocuments": [{ "requirementKey": "document:site_plan", "status": "missing" }],
+    "invalidValues": [],
+    "undeterminedRequirements": [],
+    "potentialInconsistencies": [],
+    "consistencyNotEvaluated": [],
+    "notInForce": [],
+    "unsupportedChecks": [],
+    "requiredHumanVerification": ["…"],
+    "sourceReferences": [{ "kind": "permit_type_configuration", "label": "SFR required fields and documents", "version": "fnv1a64:…" }],
+    "configurationIssues": [],
+    "inputsFingerprint": "fnv1a64:…",
+    "deterministic": true,
+    "disclaimer": "Completeness is not compliance and not a permit decision. …"
+  }
+}
+```
+
+Outcomes are `complete`, `incomplete`, `needs_human_review`, and `configuration_invalid`. `complete` means the configured
+fields and documents are present and no configured comparison disagreed. It is not a compliance finding.
+
+### `POST /completeness/evaluate`
+
+Standalone evaluation for a synthetic or external submission. Requires `permit.read.all`. The tenant comes from the
+session; the permit type and its requirements come from that tenant's records. Nothing is persisted and no permit is
+created or changed.
+
+```json
+{
+  "permitTypeCode": "SFR",
+  "asOf": "2026-12-09",
+  "answers": { "relationship": "owner", "stories": 2, "proposed_building_area_sqft": 2000 },
+  "documents": [{ "category": "site_plan", "processingStatus": "ready", "version": 1 }],
+  "facts": [{ "key": "proposed_building_area_sqft", "value": 2000, "unit": "sqft", "documentId": "external-1", "page": 2 }]
+}
+```
+
+Returns `{ permitType, report, persisted: false, note }`. Repeating identical input returns the same report and
+fingerprint. Errors: `401` without a session, `403` without `permit.read.all` or without a municipality, `404` for a
+permit type not configured in the caller's tenant, `422` for schema validation or invalid stored configuration, `429`
+above the rate limit.
+
+**Limitation:** both endpoints authenticate with the browser session cookie. There is no API key, OAuth client, service
+account, developer sandbox, or usage meter. A machine integration cannot be issued a credential yet.
+
+---
+
+## 7. Not implemented (roadmap, not current API)
 
 Do not assume these exist because the product brief lists them:
 
@@ -319,7 +401,7 @@ screens that would use them are also incomplete.
 
 ---
 
-## 7. Versioning and compatibility
+## 8. Versioning and compatibility
 
 - The path is versioned (`/api/v1`). There is no deprecation policy yet.
 - JSON field names are camelCase at the API boundary and snake_case in the database; route handlers map explicitly.
@@ -330,7 +412,7 @@ screens that would use them are also incomplete.
 
 ---
 
-## 8. Testing the API locally
+## 9. Testing the API locally
 
 Use a cookie jar so the session persists:
 

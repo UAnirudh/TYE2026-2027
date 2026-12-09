@@ -1,0 +1,149 @@
+# Phase 9 — implementation status
+
+**Snapshot: 2026-12-09. Milestone 1 (consolidation) plus the first vertical slice of Milestone 2 (independent product
+offerings).** Phase 9 is **not complete**. This document records only what changed after the Phase 8 baseline and what
+was measured. The authoritative capability list remains
+[`phase7/CAPABILITY_REGISTRY.json`](../phase7/CAPABILITY_REGISTRY.json).
+
+Starting state: repository at commit `ffb33ce`, clean tree, Phase 8 Milestones 1–2 recorded, no hosted deployment, no
+authorised municipal data, `AI_PROVIDER=local`.
+
+Everything below ran on Windows 11 ARM64 with Node 24.22.3 against this working tree.
+
+---
+
+## 1. What was built
+
+### 1.1 A deterministic application-completeness engine
+
+`packages/rules-engine/src/completeness.ts` (new) evaluates one submission against one administrator-controlled
+configuration. It is pure, synchronous, and has no model call, clock, I/O, or code evaluation.
+
+It reports:
+
+- missing required fields;
+- missing required documents, with alternatives (`site_plan` or `floor_plan`);
+- documents that exist but have not finished processing;
+- documents for which only a superseded version is on file;
+- answers outside a configured set of accepted values;
+- conditional requirements whose controlling answer is absent (undetermined, not silently dropped);
+- application-versus-document disagreements, with both values preserved and no automatic winner;
+- comparisons that could not run because one side, or a compatible unit, was absent;
+- requirements outside their effective window;
+- configuration defects (duplicate keys, empty conditions, document requirements with no category);
+- every requirement's source and version, plus explicit unsupported checks.
+
+The result carries a deterministic `fnv1a64` fingerprint over the configuration and snapshot. It is explicitly **not** a
+security hash and **not** a compliance result. The report always states that a person must confirm document content.
+
+Tests: `packages/rules-engine/src/completeness.test.ts`, 30 tests. They cover complete and incomplete submissions,
+optional fields, alternatives, unprocessed and superseded documents, explicit-false versus unknown conditions,
+compound conditions, accepted values, effective windows (including the start date), numeric tolerance, unit
+normalisation, disagreement, non-comparison, configuration defects, unsupported checks, source listing, and
+fingerprint stability.
+
+### 1.2 Stored checks with idempotency
+
+`packages/database/src/schema.ts` adds `completeness_checks` (schema version 5) with a unique `(permit_id, fingerprint)`
+constraint. A repeat of unchanged input returns the stored row and does not write a second one. Every new row writes one
+audit event, `completeness.checked`, with counts only — never document content.
+
+`apps/web/lib/completeness.ts` assembles the configuration from the tenant's own permit type:
+
+- required fields from `form_schema_json`, including an administrator-authored `requiredWhen` condition;
+- required documents from `required_documents_json`;
+- consistency checks only for numeric fields the PDF extractor can produce;
+- units normalised so `sq ft`, `sqft`, and `SF` compare, while `ft` and `m` never do;
+- a configuration fingerprint used as the version, because the current schema has no administrator version history.
+
+Tests: `apps/web/lib/completeness.test.ts`, 8 tests on a real in-memory SQLite schema. They cover a complete report,
+audit recording, cached repeat, a changed answer producing a second report while preserving the first, unprocessed
+documents, conditional requirements, latest-report selection, tenant isolation, and the invariant that the permit
+status and findings are unchanged.
+
+### 1.3 Two HTTP surfaces
+
+| Method | Path | Behaviour |
+| --- | --- | --- |
+| GET | `/api/v1/permits/:id/completeness` | Session-scoped latest stored report for one permit |
+| POST | `/api/v1/permits/:id/completeness` | Evaluates the stored permit, persists idempotently, returns the report |
+| POST | `/api/v1/completeness/evaluate` | Standalone synthetic evaluation; nothing is persisted |
+
+Both POST handlers call `assertSameOrigin`, apply a rate limit, and resolve the tenant from the session only. The
+standalone endpoint requires `permit.read.all`, accepts no tenant identifier and no requirement set, and returns a
+404 for a permit type that is not configured in the caller's municipality. It is the reusable completeness capability
+for an integration, without requiring a permit to exist in CivicLayer first.
+
+### 1.4 A working staff surface
+
+`/staff/permits/:id?tab=completeness` renders the latest report: outcome, requirements met, missing fields and documents,
+invalid values, undetermined requirements, inconsistencies, unperformed comparisons, requirements not in force,
+configuration defects, source references, unsupported checks, the human-verification list, and the disclaimer. A
+"Run completeness check" client action posts to the route and refreshes the server data. The permit header shows a
+completeness badge when the outcome is not clean. Auditors can read a stored result but cannot run a new one.
+
+---
+
+## 2. The ten highest-value improvements identified
+
+| # | Improvement | State after this session | Why it is ranked here |
+| --- | --- | --- | --- |
+| 1 | Deterministic completeness engine, API, persistence, and staff panel | **Done** | Smallest independently measurable municipal capability; no model dependency |
+| 2 | Applicant pre-submission use of the completeness report in the apply wizard | **Partial** — engine and API exist; the wizard still uses the older submission checklist | Intake value reaches residents only when the wizard uses it |
+| 3 | Persist jurisdiction regulatory packages and make them administrator-editable | Not started | Prerequisite for real regulatory coverage and configuration compilation |
+| 4 | Wire `evaluateResolvedRequirement` into the review pipeline behind a per-tenant switch, with a full-versus-resolved equivalence test | Not started | Required before inherited requirements can affect any finding |
+| 5 | Jurisdiction configuration compiler with cross-reference validation | Not started | Reduces per-customer engineering and prevents invalid activation |
+| 6 | Review reproducibility package (document versions, configuration, rule/model versions, dispositions) | Not started | Needed for audit and independent evaluation |
+| 7 | Intelligence-overlay import/export with an explicit system of record | Not started | Lets a municipality use CivicLayer without replacing its current system |
+| 8 | Role-specific navigation and default views | Not started | Every role currently sees the full administrative surface |
+| 9 | Commercial capability registry and website generated from verified capabilities | Not started | Prevents marketing claims that the tree cannot support |
+| 10 | Authorisation sweep and permanent regression tests for every mutating endpoint | **Partial** — the new endpoints are session-scoped, tenant-checked, and covered by three browser/API tests; no full sweep exists | Security outranks new capability |
+
+---
+
+## 3. What this does not establish
+
+- No municipality, dataset, customer, partner, or pilot exists. Every permit and regulation remains synthetic.
+- No deployment occurred. The two API routes and the panel are verified only on loopback against an isolated seeded
+  database.
+- No OCR, CAD/IFC, vision model, or hosted model was added. Completeness is a presence and consistency check; it does
+  not read drawing geometry.
+- The completeness report cannot distinguish a correct document from an irrelevant one, and it says so.
+- The configuration has no administrative version history. The fingerprint identifies the exact fields and documents
+  used, but a person cannot yet diff two published configurations.
+- The standalone endpoint is session-cookie authenticated. There is still no API key, OAuth client, developer sandbox
+  account, or usage meter.
+- No commercial website, pilot proposal generator, product tour, visual regression test, accessibility audit, load
+  test, security assessment, or competitive research was completed.
+- Phase 9 Milestones 2–8 remain largely unstarted: Review product onboarding, overlay, configuration compiler and
+  laboratory, regulatory impact analysis, evidence ledger, reproducibility, processing strategy selection, selective
+  reasoning, fact verification service, requirement-to-evidence matching, clarification workflows, cross-document
+  checks, incremental review, model routing and experimentation, regression corpus, feedback learning, unified tasks,
+  workflow simulator, process optimisation, service levels, management assistant, forecasting, integration studio and
+  SDK, repeatable onboarding, role experiences, reviewer/applicant polish, product tour, demonstrations, commercial
+  site, pilot materials, readiness checks, security and data-lifecycle work, deployment reliability, cost model, scale
+  testing, and the innovation programme.
+
+## 4. Exact verification
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Lint | `bun run lint` | exit 0, no warnings |
+| Typecheck | `node ./node_modules/typescript/bin/tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
+| Unit and component | `node ./node_modules/vitest/vitest.mjs run` | **205 passed in 22 files** |
+| Production build | `bun run build` | exit 0; `/staff/permits/[permitId]` 4.82 kB, 178 kB first load |
+| Browser and API | `./node_modules/.bin/playwright test` | **11 passed in 33.0 s** against a fresh isolated seed and a production build |
+
+The browser suite includes three new checks: the panel runs and a repeat is cached; the standalone endpoint accepts a
+synthetic snapshot and persists nothing; and the endpoint returns 404 for another tenant's permit type and 403 for an
+applicant.
+
+## 5. Highest-priority next work
+
+1. Use the completeness report in the applicant wizard before submission, with a plain-language explanation and a
+   manual path that is never blocked by uncertain output.
+2. Persist jurisdiction packages and expose an administrator editor, preserving the illustrative label.
+3. Wire inherited requirements into the review pipeline behind a per-tenant switch, using the full-versus-resolved
+   equivalence test as the gate.
+4. Add configuration version history and a diff so a published change can be reviewed before activation.
+5. Add a developer sandbox identity and a documented, rate-limited API-key path for the standalone capability.

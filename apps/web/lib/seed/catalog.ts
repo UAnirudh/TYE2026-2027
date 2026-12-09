@@ -190,6 +190,8 @@ export interface SeedFormField {
   options?: string[];
   help?: string;
   unit?: string;
+  /** Optional administrator-authored condition: this field is required when another answer equals a value. */
+  requiredWhen?: { field: string; equals: string };
 }
 
 export interface SeedPermitType {
@@ -220,6 +222,7 @@ const COMMON_FORM: SeedFormField[] = [
     type: "text",
     required: false,
     help: "Required when a contractor applies on behalf of the owner.",
+    requiredWhen: { field: "relationship", equals: "contractor" },
   },
   {
     key: "proposed_use",

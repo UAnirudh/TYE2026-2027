@@ -47,6 +47,8 @@ import { PermitActions } from "@/components/permits/permit-actions";
 import { CorrectionComposer } from "@/components/permits/correction-composer";
 import { CorrectionResolve } from "@/components/permits/correction-resolve";
 import { MessageComposer } from "@/components/permits/message-composer";
+import { CompletenessPanel, completenessOutcomeLabel } from "@/components/permits/completeness-panel";
+import { readLatestCompletenessCheck } from "@/lib/completeness";
 
 export const metadata: Metadata = { title: "Application" };
 export const dynamic = "force-dynamic";
@@ -55,6 +57,7 @@ const TABS = [
   ["overview", "Overview"],
   ["application", "Application"],
   ["documents", "Documents"],
+  ["completeness", "Completeness"],
   ["findings", "AI findings"],
   ["reviews", "Reviews"],
   ["corrections", "Corrections"],
@@ -258,6 +261,7 @@ export default async function PermitDetailPage({
   })();
   const presentCategories = new Set(documents.map((document) => document.category));
   const missingDocuments = requiredDocuments.filter((category) => !presentCategories.has(category));
+  const latestCompleteness = readLatestCompletenessCheck(permit.id, permit.municipality_id);
   const age = permit.submitted_at ? Math.max(0, daysBetween(permit.submitted_at)) : 0;
   const overdue = permit.target_review_at ? new Date(permit.target_review_at) < new Date() : false;
   const unreadMessages = messages.length;
@@ -273,6 +277,11 @@ export default async function PermitDetailPage({
             <StatusBadge status={permit.status} />
             {overdue ? <Badge tone="danger">Overdue</Badge> : null}
             {pendingFindings > 0 ? <Badge tone="warning">{pendingFindings} pending findings</Badge> : null}
+            {latestCompleteness && latestCompleteness.report.outcome !== "complete" ? (
+              <Badge tone={latestCompleteness.report.outcome === "configuration_invalid" ? "danger" : "warning"}>
+                Completeness: {completenessOutcomeLabel(latestCompleteness.report.outcome)}
+              </Badge>
+            ) : null}
           </span>
         }
         description={
@@ -314,8 +323,19 @@ export default async function PermitDetailPage({
           <div className="scrollbar-thin overflow-x-auto border-b border-line">
             <nav aria-label="Application sections" className="flex min-w-max gap-0.5">
               {TABS.map(([key, label]) => {
+                const completenessAttention = latestCompleteness
+                  ? latestCompleteness.report.missingFields.length + latestCompleteness.report.missingDocuments.length
+                  : 0;
                 const badge =
-                  key === "findings" ? pendingFindings : key === "corrections" ? corrections.filter((item) => item.status !== "resolved").length : key === "messages" ? unreadMessages : 0;
+                  key === "findings"
+                    ? pendingFindings
+                    : key === "corrections"
+                      ? corrections.filter((item) => item.status !== "resolved").length
+                      : key === "messages"
+                        ? unreadMessages
+                        : key === "completeness"
+                          ? completenessAttention
+                          : 0;
                 return (
                   <Link
                     key={key}
@@ -571,6 +591,15 @@ export default async function PermitDetailPage({
                 </div>
               </CardContent>
             </Card>
+          ) : null}
+
+          {tab === "completeness" ? (
+            <CompletenessPanel
+              permitId={permit.id}
+              latest={latestCompleteness}
+              canRun={session.role !== "auditor"}
+              disabledReason="Auditors can read a stored check but cannot run a new one."
+            />
           ) : null}
 
           {tab === "documents" ? (

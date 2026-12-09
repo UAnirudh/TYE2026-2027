@@ -4,7 +4,7 @@ This is the honest inventory of what CivicLayer does **not** do. It exists so th
 municipal buyer — mistakes the demonstration for a production permitting system. See
 [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) for what is present.
 
-**Snapshot: 2026-12-07.** The tree is changing; re-check before relying on a limitation being resolved.
+**Snapshot: 2026-12-09.** The tree is changing; re-check before relying on a limitation being resolved.
 
 ---
 
@@ -14,6 +14,7 @@ municipal buyer — mistakes the demonstration for a production permitting syste
 | --- | --- |
 | Applicant portal | Portal routes and wizard exist. The draft-to-issuance path (wizard, upload, pre-check, submission, staff intake, approval, issuance) and the correction-to-issuance path including the applicant's own inspection request are browser-tested, but on separate applications; failure paths are not. Signup is Cedarbrook-only. |
 | Permit management | Permit list, detail, intake, review workbench, comparison, transitions, and applicant portal are present. No bulk actions, saved-view sharing, or external system sync. |
+| Application completeness | Deterministic engine, stored report, staff panel, and standalone endpoint exist and are tested. It checks configured field and document presence and explicit value consistency only. It cannot validate document content, infer unstated facts, or decide compliance. The applicant wizard does not use it yet, and there is no configuration version history or machine identity. |
 | Review workbench | PDF viewer, evidence highlighting, finding disposition, and revision comparison are present. No annotations, CAD/vector comparison, or measured geometry. |
 | Review queue | `/staff/review`, `/staff/my-work`, `/staff/applicants`, and `/staff/inbox` exist. Reviewer filters and bulk work are limited. |
 | Inspections | Inspection queue, detail, scheduling, and result UI exist. No calendar integration, offline/mobile field mode, photo upload, or voice notes. |

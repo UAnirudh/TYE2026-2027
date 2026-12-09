@@ -189,6 +189,44 @@ export const evaluateSchema = z.object({
   agentKey: z.string().max(60).default("compliance_review"),
 });
 
+/**
+ * Standalone application-completeness input.
+ *
+ * The caller supplies application metadata and a document inventory; approved
+ * requirements come from the tenant's own permit-type configuration. The
+ * endpoint does not accept a tenant identifier or a requirement set, so a
+ * caller cannot import requirements from another municipality.
+ */
+export const completenessDocumentSchema = z.object({
+  category: z.string().trim().min(1).max(60),
+  processingStatus: z.enum(["queued", "processing", "ready", "failed"]),
+  version: z.number().int().min(1).max(10_000),
+  superseded: z.boolean().default(false),
+});
+
+export const completenessFactSchema = z.object({
+  key: z.string().trim().min(1).max(120),
+  value: z.union([z.string().max(2000), z.number()]),
+  unit: z.string().trim().max(20).optional().nullable(),
+  documentId: z.string().min(1).max(120),
+  page: z.number().int().min(1).max(10_000).optional().nullable(),
+});
+
+export const completenessEvaluationSchema = z.object({
+  permitTypeCode: z.string().trim().min(1).max(40),
+  /** ISO date or timestamp. Defaults to the server clock when omitted. */
+  asOf: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}(T[0-9:.]+Z?)?$/, "Use an ISO date (YYYY-MM-DD) or timestamp")
+    .optional(),
+  answers: z
+    .record(z.union([z.string().max(5000), z.number(), z.boolean(), z.null()]))
+    .default({})
+    .refine((value) => Object.keys(value).length <= 200, "Too many answer fields"),
+  documents: z.array(completenessDocumentSchema).max(200).default([]),
+  facts: z.array(completenessFactSchema).max(500).default([]),
+});
+
 export const permitFilterSchema = z.object({
   q: z.string().max(200).optional(),
   status: z.string().max(400).optional(),
@@ -206,6 +244,7 @@ export const permitFilterSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreatePermitInput = z.infer<typeof createPermitSchema>;
 export type PermitFilterInput = z.infer<typeof permitFilterSchema>;
+export type CompletenessEvaluationInput = z.infer<typeof completenessEvaluationSchema>;
 export type WorkflowGraphInput = z.infer<typeof workflowGraphSchema>;
 
 /** Guard for statuses coming from query strings. */

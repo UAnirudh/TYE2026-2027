@@ -13,7 +13,7 @@
  *   to be written and executed, not derived from this file.
  */
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const SCHEMA_SQL = /* sql */ `
 PRAGMA foreign_keys = ON;
@@ -491,6 +491,30 @@ CREATE TABLE IF NOT EXISTS review_runs (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_runs_permit ON review_runs(permit_id, created_at);
+
+-- Stored application-completeness evaluations. A row is keyed by the permit and
+-- the deterministic fingerprint of the configuration plus submission snapshot,
+-- so repeating an unchanged check returns the original result instead of
+-- writing a duplicate. The report is a recommendation for a person, never a
+-- permit decision.
+CREATE TABLE IF NOT EXISTS completeness_checks (
+  id TEXT PRIMARY KEY,
+  municipality_id TEXT NOT NULL,
+  permit_id TEXT NOT NULL REFERENCES permits(id) ON DELETE CASCADE,
+  permit_type_id TEXT NOT NULL,
+  outcome TEXT NOT NULL,
+  requirements_evaluated INTEGER NOT NULL DEFAULT 0,
+  missing_fields INTEGER NOT NULL DEFAULT 0,
+  missing_documents INTEGER NOT NULL DEFAULT 0,
+  inconsistencies INTEGER NOT NULL DEFAULT 0,
+  fingerprint TEXT NOT NULL,
+  result_json TEXT NOT NULL,
+  created_by TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(permit_id, fingerprint)
+);
+CREATE INDEX IF NOT EXISTS idx_completeness_permit ON completeness_checks(permit_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_completeness_muni ON completeness_checks(municipality_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS findings (
   id TEXT PRIMARY KEY,

@@ -309,3 +309,22 @@ live in `.github/workflows/ci.yml`, which runs on changes outside `site/`.
 script checks structure, not rendering: layout regressions, contrast, and behaviour still need a human or a browser test.
 
 **Status.** Accepted.
+
+---
+
+## ADR-018 — Application completeness is configuration-driven, deterministic, and non-AI
+
+**Context.** Phase 9 asks for a reusable application-completeness capability. The product already has a submission
+checklist and an AI pre-check, but neither produces a stored, reproducible answer about configured fields and documents.
+
+**Decision.** Add a pure completeness evaluator in `@civiclayer/rules-engine`, driven only by the tenant's permit-type
+configuration. Use three-valued conditional logic, treat unprocessed and superseded documents as unavailable, report
+disagreements without choosing a value, and persist results under a deterministic fingerprint. Never call a model and
+never change a permit status. The full rationale and Phase 9 decisions (D9-01…D9-06) are in
+[`phase9/DECISIONS.md`](phase9/DECISIONS.md).
+
+**Consequences.** A complete report is a presence-and-consistency statement, not compliance. A municipality without a
+complete configuration gets an honest but limited report. Configuration version history and a machine identity are
+still missing.
+
+**Status.** Accepted.

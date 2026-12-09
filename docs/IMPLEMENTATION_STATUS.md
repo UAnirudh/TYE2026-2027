@@ -1,6 +1,7 @@
 # Implementation status
 
-**Snapshot: 2026-12-08, after Phase 8 Milestones 1–2 (partial).** This is the short, current tracker. The detailed Phase 2
+**Snapshot: 2026-12-09, after the Phase 9 application-completeness slice.** Phase 9 is not complete; its record is
+[`phase9/IMPLEMENTATION_STATUS.md`](phase9/IMPLEMENTATION_STATUS.md). This is the short, current tracker. The detailed Phase 2
 record is in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md); test commands are in
 [`phase2/TEST_RESULTS.md`](phase2/TEST_RESULTS.md). Phase 3 — the public GitHub Pages showcase, its browser-local
 synthetic demonstration, and the deployment/launch planning documents — is recorded in
@@ -18,7 +19,8 @@ same-origin regression test) is recorded in [`phase7/IMPLEMENTATION_STATUS.md`](
 [`phase7/CAPABILITY_REGISTRY.json`](phase7/CAPABILITY_REGISTRY.json) is the authoritative capability list from this
 point. Phase 8 (nine Washington jurisdiction profiles, a tested regulatory inheritance resolver, orchestrator tests for
 the review pipeline, and the `/staff/jurisdictions` screen) is recorded in
-[`phase8/IMPLEMENTATION_STATUS.md`](phase8/IMPLEMENTATION_STATUS.md); the registry now holds 48 entries.
+[`phase8/IMPLEMENTATION_STATUS.md`](phase8/IMPLEMENTATION_STATUS.md). Phase 9 adds a deterministic application-completeness
+engine, a stored-report API, a standalone evaluation API, and a permit-screen panel; the registry now holds 50 entries.
 If this file and the tree disagree, the tree wins.
 
 Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.3:
@@ -26,7 +28,8 @@ Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.
 | Check | Result |
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| `vitest run` | 167 tests in 20 files, all passing (140 before Phase 8, plus 27 new) |
+| `vitest run` | 205 tests in 22 files, all passing (167 before Phase 9, plus 38 new) |
+| `playwright test` | 11 tests passing against a fresh isolated seed and a production build (33.0 s) |
 | `next build` (production) | exit 0, no warnings |
 | `playwright test` | 8 tests passing against a production build and a fresh isolated database |
 | Seed | 2 fictional municipalities, 128 permits, 30 documents / 31 versions, 204 findings, 0 findings without a regulation section |

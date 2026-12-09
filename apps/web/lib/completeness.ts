@@ -457,7 +457,7 @@ export interface StandaloneEvaluationInput {
  * Evaluate a supplied snapshot against the tenant's own permit-type
  * configuration. No report or permit is stored: the caller receives a report
  * and a deterministic fingerprint, and the route records one audit event with
- * counts only. Repeating identical input returns the same report and
+ * counts only. The same payload and `asOf` return the same report and
  * fingerprint by construction.
  */
 export function evaluateCompletenessSnapshot(input: StandaloneEvaluationInput): {

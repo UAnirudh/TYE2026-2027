@@ -49,6 +49,7 @@ import { CorrectionResolve } from "@/components/permits/correction-resolve";
 import { MessageComposer } from "@/components/permits/message-composer";
 import { CompletenessPanel, completenessOutcomeLabel } from "@/components/permits/completeness-panel";
 import { listCompletenessChecks, readLatestCompletenessCheck } from "@/lib/completeness";
+import { documentCategoryProgress } from "@/lib/document-progress";
 
 export const metadata: Metadata = { title: "Application" };
 export const dynamic = "force-dynamic";
@@ -259,11 +260,12 @@ export default async function PermitDetailPage({
       return [];
     }
   })();
-  // "Present" for the checklist means the current version has finished
-  // processing, matching the completeness engine. A queued upload is not yet a
-  // usable document.
+  // Reduce each category the same way the completeness engine does: any
+  // current ready version is usable, even when a second document in that
+  // category is still queued or failed. A queued upload alone is not usable.
+  const documentProgress = documentCategoryProgress(documents);
   const presentCategories = new Set(
-    documents.filter((document) => document.processing_status === "ready").map((document) => document.category),
+    [...documentProgress].filter(([, progress]) => progress.status === "ready").map(([category]) => category),
   );
   const missingDocuments = requiredDocuments.filter((category) => !presentCategories.has(category));
   const latestCompleteness = readLatestCompletenessCheck(permit);
@@ -429,10 +431,10 @@ export default async function PermitDetailPage({
                       <p className="text-xs text-ink-subtle">No documents are required for this permit type.</p>
                     ) : (
                       requiredDocuments.map((category) => {
-                        const onFile = documents.find((document) => document.category === category);
-                        const ready = onFile?.processing_status === "ready" ? onFile : null;
-                        const failed = onFile?.processing_status === "failed";
-                        const processing = Boolean(onFile) && !ready && !failed;
+                        const progress = documentProgress.get(category);
+                        const ready = progress?.status === "ready";
+                        const failed = progress?.status === "failed";
+                        const processing = progress?.status === "processing";
                         return (
                           <div key={category} className="flex items-center justify-between gap-3 rounded-md border border-line px-2.5 py-2 text-xs">
                             <span className="flex items-center gap-2">
@@ -451,7 +453,7 @@ export default async function PermitDetailPage({
                             </span>
                             <span className={ready ? "text-ink-subtle" : failed ? "text-danger" : processing ? "text-info" : "text-warning"}>
                               {ready
-                                ? `${ready.version_count} version${ready.version_count === 1 ? "" : "s"}`
+                                ? `${progress?.versionCount ?? 0} version${(progress?.versionCount ?? 0) === 1 ? "" : "s"}`
                                 : failed
                                   ? "Processing failed"
                                   : processing

@@ -28,8 +28,8 @@ Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.
 | Check | Result |
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| `vitest run` | 213 tests in 22 files, all passing (167 before Phase 9, plus 46 new) |
-| `playwright test` | 11 tests passing against a fresh isolated seed and a production build (25.1 s) |
+| `vitest run` | 218 tests in 23 files, all passing (167 before Phase 9, plus 51 new) |
+| `playwright test` | 11 tests passing against a fresh isolated seed and a production build (26.5 s) |
 | `next build` (production) | exit 0, no warnings |
 | `playwright test` | 8 tests passing against a production build and a fresh isolated database |
 | Seed | 2 fictional municipalities, 128 permits, 30 documents / 31 versions, 204 findings, 0 findings without a regulation section |

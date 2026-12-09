@@ -73,7 +73,7 @@ test("the completeness panel runs and caches against a seeded permit", async ({ 
   expect(secondBody.cached).toBe(true);
 });
 
-test("the standalone evaluator accepts a synthetic snapshot and stores nothing", async () => {
+test("the standalone evaluator accepts a synthetic snapshot without storing a report or permit", async () => {
   const api = await apiLogin(CEDARBROOK_STAFF);
   try {
     const response = await api.post("/api/v1/completeness/evaluate", {

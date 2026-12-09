@@ -7,9 +7,9 @@ All commands ran on 2026-12-09 on Windows 11 ARM64 with Node 24.22.3, in this wo
 | --- | --- | --- | --- |
 | Lint | `bun run lint` | No errors, no warnings (`--max-warnings=0`) | 0 |
 | Typecheck | `node ./node_modules/typescript/bin/tsc -p apps/web/tsconfig.json --noEmit` | No diagnostics | 0 |
-| Unit and component | `node ./node_modules/vitest/vitest.mjs run` | **213 passed in 22 files** | 0 |
+| Unit and component | `node ./node_modules/vitest/vitest.mjs run` | **218 passed in 23 files** | 0 |
 | Production build | `bun run build` | Compiled; `/staff/permits/[permitId]` is dynamic at 4.82 kB / 178 kB first load | 0 |
-| Browser and API | `./node_modules/.bin/playwright test` | **11 passed in 25.1 s** | 0 |
+| Browser and API | `./node_modules/.bin/playwright test` | **11 passed in 26.5 s** | 0 |
 
 ## New unit coverage
 
@@ -39,6 +39,10 @@ All commands ran on 2026-12-09 on Windows 11 ARM64 with Node 24.22.3, in this wo
 - a changed answer marks the stored report stale until a re-run;
 - recent checks are listed newest first from the summary columns;
 - permit status and findings are unchanged.
+
+`apps/web/lib/document-progress.test.ts` — **5 tests**: a ready sibling wins over a failed or queued document; failed
+without a ready version; processing; no current version is missing, not processing; categories stay separate and
+versions are summed.
 
 ## New browser and API coverage
 

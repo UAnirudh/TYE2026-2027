@@ -55,7 +55,11 @@ covered by tests:
 A second audit found three more defects, also fixed and tested: the fingerprint depended on fact and document row order
 (now sorted canonically), a failed document appeared as "Processing" in the overview checklist (now a danger state), and
 the standalone endpoint's note said nothing was stored although it writes an audit event (now stated precisely). The
-panel also shows a recent-check history from the stored summary columns.
+panel also shows a recent-check history from the stored summary columns. A third review found that the overview checklist
+chose one document per category while the engine accepts any current ready version, and that the fingerprint sort used
+host-locale comparison. The checklist now reduces every document in a category with a tested helper, failed documents
+show a danger state, and all fingerprint sorting uses code-unit order. The standalone note also now says that identical
+results require the same payload and `asOf`.
 
 ### 1.2 Stored checks with idempotency
 
@@ -146,9 +150,9 @@ completeness badge when the outcome is not clean. Auditors can read a stored res
 | --- | --- | --- |
 | Lint | `bun run lint` | exit 0, no warnings |
 | Typecheck | `node ./node_modules/typescript/bin/tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| Unit and component | `node ./node_modules/vitest/vitest.mjs run` | **213 passed in 22 files** |
+| Unit and component | `node ./node_modules/vitest/vitest.mjs run` | **218 passed in 23 files** |
 | Production build | `bun run build` | exit 0; `/staff/permits/[permitId]` 4.82 kB, 178 kB first load |
-| Browser and API | `./node_modules/.bin/playwright test` | **11 passed in 26.4 s** against a fresh isolated seed and a production build |
+| Browser and API | `./node_modules/.bin/playwright test` | **11 passed in 26.5 s** against a fresh isolated seed and a production build |
 
 The browser suite includes three new checks: the panel runs, returns a specific non-clean outcome with a reason, serves
 the stored report through GET, and a repeat is cached; the standalone endpoint accepts a synthetic snapshot and

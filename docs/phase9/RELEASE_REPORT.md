@@ -22,7 +22,7 @@
 
 ## 3. Features repaired
 
-- Fixed the README's stale test counts (138/17 → the measured 213/22).
+- Fixed the README's stale test counts (138/17 → the measured 218/23).
 - The engine tests exposed a real design defect during development: a conditional requirement with `required: false`
   was treated as satisfied when its condition became true. The engine now treats a true condition as making the field
   required, and a test covers it.
@@ -40,6 +40,9 @@
   a danger state instead of "Processing", and the standalone endpoint's note now names the audit event instead of saying
   that nothing was stored.
 - The stored summary columns are now read by a small recent-check history on the panel, rather than written and ignored.
+- A third review found the overview checklist chose one document per category while the engine accepts any ready current
+  version, and the fingerprint sort depended on host locale. The checklist now uses a tested per-category reducer, and
+  sorting is by code unit. The standalone note now says that identical results require the same payload and `asOf`.
 
 ## 4. New functionality
 
@@ -90,8 +93,8 @@ versioning, and no measured onboarding effort.
 
 ## 11. Performance measurements
 
-- Unit suite: 213 tests.
-- Browser suite: 11 tests in 25.1 s against a fresh seed and production build.
+- Unit suite: 218 tests.
+- Browser suite: 11 tests in 26.5 s against a fresh seed and production build.
 - Completeness evaluation is synchronous and in-memory; no separate latency benchmark was run.
 - No load, concurrency, large-document, or database-scale measurement was made.
 

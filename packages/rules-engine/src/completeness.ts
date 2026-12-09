@@ -250,8 +250,14 @@ export function canonicalJson(value: unknown): string {
   return JSON.stringify(canonicalValue(value));
 }
 
+function compareText(left: string, right: string): number {
+  // Code-unit order is stable across hosts and ICU versions. localeCompare is
+  // not, and a fingerprint must not depend on the machine that evaluates it.
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function compareCanonical(left: unknown, right: unknown): number {
-  return canonicalJson(left).localeCompare(canonicalJson(right));
+  return compareText(canonicalJson(left), canonicalJson(right));
 }
 
 /** FNV-1a 64-bit, written as 16 hex characters. Not a security hash. */
@@ -803,14 +809,14 @@ export function evaluateCompleteness(input: EvaluateCompletenessInput): Complete
   // Requirement order is not semantic: two configurations that differ only in
   // the order of their requirements must produce the same fingerprint. The
   // canonical serialiser sorts object keys, so only these arrays need sorting.
-  const byKey = <T extends { key: string }>(left: T, right: T) => left.key.localeCompare(right.key);
+  const byKey = <T extends { key: string }>(left: T, right: T) => compareText(left.key, right.key);
   const normalizedConfiguration = {
     ...configuration,
     fields: [...configuration.fields].sort(byKey),
     documents: [...configuration.documents].sort(byKey),
     consistencyChecks: [...(configuration.consistencyChecks ?? [])].sort(byKey),
     unsupportedChecks: [...(configuration.unsupportedChecks ?? [])].sort((left, right) =>
-      left.label.localeCompare(right.label),
+      compareText(left.label, right.label),
     ),
   };
 

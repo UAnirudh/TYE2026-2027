@@ -168,7 +168,8 @@ export function CompletenessPanel({
                           {OUTCOME_LABELS[entry.outcome]}
                         </Badge>
                         <span className="text-ink-subtle tabular-nums">
-                          {entry.missingFields} fields · {entry.missingDocuments} documents · {entry.inconsistencies} differences
+                          {entry.requirementsEvaluated} checked · {entry.missingFields} fields · {entry.missingDocuments} documents ·{" "}
+                          {entry.inconsistencies} differences
                         </span>
                       </span>
                     </li>

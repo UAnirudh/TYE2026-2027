@@ -362,8 +362,8 @@ created or changed; one audit event records the evaluation with counts only.
 }
 ```
 
-Returns `{ permitType, report, persisted: false, usageRecorded: true, note }`. Repeating identical input returns the same
-report and fingerprint. `persisted: false` means no report or permit row was written; the audit event is the only stored
+Returns `{ permitType, report, persisted: false, usageRecorded: true, note }`. The same payload and `asOf` return the same
+report and fingerprint. Without `asOf`, the current date is used, so a call on another day can differ. `persisted: false` means no report or permit row was written; the audit event is the only stored
 record of the call. Errors: `401` without a session, `403` without `permit.read.all` or without a municipality, `404` for a
 permit type not configured in the caller's tenant, `422` for schema validation or invalid stored configuration, `429`
 above the rate limit.

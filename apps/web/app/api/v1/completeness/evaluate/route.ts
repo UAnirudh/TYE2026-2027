@@ -72,6 +72,6 @@ export const POST = apiHandler(async (request) => {
     persisted: false,
     usageRecorded: true,
     note:
-      "No report or permit was stored. One audit event records the evaluation with counts only. Repeating identical input returns the same report and fingerprint.",
+      "No report or permit was stored. One audit event records the evaluation with counts only. The same payload and `asOf` return the same report and fingerprint.",
   });
 });

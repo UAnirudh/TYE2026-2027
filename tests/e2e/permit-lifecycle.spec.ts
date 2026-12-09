@@ -80,6 +80,12 @@ test("applicant completes a draft-to-issuance application and a correction-to-is
     await applicant.getByRole("button", { name: "Continue" }).click();
 
     await expect(applicant.getByText("Checks not run", { exact: true })).toBeVisible({ timeout: 30_000 });
+    // The readiness panel comes from the same deterministic completeness
+    // report. This checklist is complete: one site plan and no configured form
+    // fields, so it must say ready without claiming approval.
+    await expect(applicant.getByRole("heading", { name: "Submission readiness" })).toBeVisible();
+    await expect(applicant.getByText("Ready to submit", { exact: true })).toBeVisible();
+    await expect(applicant.getByText(/not an approval/)).toBeVisible();
     await applicant.getByRole("button", { name: "Continue" }).click();
 
     await applicant.getByRole("checkbox").check();

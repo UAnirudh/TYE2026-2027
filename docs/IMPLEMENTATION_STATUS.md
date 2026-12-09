@@ -1,6 +1,6 @@
 # Implementation status
 
-**Snapshot: 2026-12-09, after the Phase 9 application-completeness slice.** Phase 9 is not complete; its record is
+**Snapshot: 2026-12-09, after the Phase 12 applicant-readiness slice.** Phase 9 is not complete; its record is
 [`phase9/IMPLEMENTATION_STATUS.md`](phase9/IMPLEMENTATION_STATUS.md). This is the short, current tracker. The detailed Phase 2
 record is in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md); test commands are in
 [`phase2/TEST_RESULTS.md`](phase2/TEST_RESULTS.md). Phase 3 — the public GitHub Pages showcase, its browser-local
@@ -20,18 +20,18 @@ same-origin regression test) is recorded in [`phase7/IMPLEMENTATION_STATUS.md`](
 point. Phase 8 (nine Washington jurisdiction profiles, a tested regulatory inheritance resolver, orchestrator tests for
 the review pipeline, and the `/staff/jurisdictions` screen) is recorded in
 [`phase8/IMPLEMENTATION_STATUS.md`](phase8/IMPLEMENTATION_STATUS.md). Phase 9 adds a deterministic application-completeness
-engine, a stored-report API, a standalone evaluation API, and a permit-screen panel; the registry now holds 50 entries.
-If this file and the tree disagree, the tree wins.
+engine, a stored-report API, a standalone evaluation API, and a permit-screen panel; the registry now holds 51 entries.
+Phase 12 adds an applicant readiness view to the Documents step and the pre-check, derived from the same deterministic
+report without a second rule set, and a 20-case synthetic labelled benchmark. If this file and the tree disagree, the tree wins.
 
 Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.3:
 
 | Check | Result |
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| `vitest run` | 218 tests in 23 files, all passing (167 before Phase 9, plus 51 new) |
-| `playwright test` | 11 tests passing against a fresh isolated seed and a production build (26.5 s) |
+| `vitest run` | 229 tests in 25 files, all passing (218 before Phase 12, plus 11 new) |
+| `playwright test` | 13 tests passing against a fresh isolated seed and a production build (29.4 s) |
 | `next build` (production) | exit 0, no warnings |
-| `playwright test` | 8 tests passing against a production build and a fresh isolated database |
 | Seed | 2 fictional municipalities, 128 permits, 30 documents / 31 versions, 204 findings, 0 findings without a regulation section |
 
 The Playwright lifecycle begins with an empty draft in the applicant wizard: it uploads a real PDF, runs the pre-check,
@@ -60,7 +60,7 @@ not an exhaustive audit of every endpoint.
 | **5. Review cycle** | Browser-verified for draft-to-issuance, correction-to-issuance, and four failure paths | Applicant wizard, upload, pre-check and submission; staff intake through approval and issuance; correction notices/items/responses; applicant resubmission; re-review; applicant inspection request; invalid upload, unsigned declaration, forbidden approval, and pending-findings block in the browser | Broader failure-path coverage; carrying one record from draft through correction; mobile/AT review |
 | **6. Operations** | Partial | Dashboard KPIs/charts/queues/activity/CSV; notifications; inspections; admin settings/audit | Forecasting, simulation, support grants, production monitoring |
 | **7. Advanced** | Partial | Workflow engine, builder, templates; agent/evaluation screens; adapter interfaces | Live integrations, webhooks, developer API, platform billing |
-| **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 138 unit tests; 8 Playwright tests; production build | Independent accessibility and security assessment, load test, public deployment of the application (Pages hosts the static showcase and the browser-local demonstration only) |
+| **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 229 unit tests; 13 Playwright tests; production build | Independent accessibility and security assessment, load test, public deployment of the application (Pages hosts the static showcase and the browser-local demonstration only) |
 
 ---
 
@@ -120,7 +120,8 @@ accessibility/security certification remain absent or unverified.
 
 ## 5. Known limitations that still block a pilot claim
 
-1. No authorised municipal data or measured accuracy; all documents and regulations are synthetic.
+1. No authorised municipal data or measured accuracy; all documents and regulations are synthetic. The completeness
+   benchmark is hand-labelled and synthetic, so its 1.00 precision and recall are not real-world accuracy.
 2. No independent penetration test, accessibility audit, or certification.
 3. No migration tool, backup/restore drill, load test, MFA, CSP/HSTS, malware scan, or retention enforcement. CI covers
    typecheck, unit tests, and the static site, not Playwright.

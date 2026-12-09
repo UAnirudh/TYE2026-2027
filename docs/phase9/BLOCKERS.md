@@ -37,13 +37,15 @@ changes future checks without a review record.
 Needed: a configuration table with immutable published versions, an approval step, and a migration path for existing
 rows.
 
-### B9-03 — No applicant-facing use yet
+### B9-03 — Applicant-facing use (partially resolved)
 
-The engine and API exist, but the apply wizard still uses the earlier submission checklist and the AI pre-check. A
-resident does not see the completeness report before submitting.
+The apply wizard now shows the readiness view on the Documents step and in the pre-check. The Documents step asks the
+readiness-only endpoint before its required-document gate, so a resident sees which documents are missing or need a
+person even before a file has processed. The advisory panel does not disable submission, and “Skip for now” still
+reaches the pre-check. A browser test covers the missing-document state.
 
-Needed: a product decision on where the report appears, plain-language copy, a manual path that uncertain output cannot
-block, and browser coverage of that path.
+Remaining: no resident has used the flow; the hard document gate still reads `required_documents_json` separately;
+keyboard and screen-reader behaviour is untested; and there is no approved municipal checklist.
 
 ### B9-04 — No commercial surface or pilot package
 

@@ -14,7 +14,7 @@ municipal buyer — mistakes the demonstration for a production permitting syste
 | --- | --- |
 | Applicant portal | Portal routes and wizard exist. The draft-to-issuance path (wizard, upload, pre-check, submission, staff intake, approval, issuance) and the correction-to-issuance path including the applicant's own inspection request are browser-tested, but on separate applications; failure paths are not. Signup is Cedarbrook-only. |
 | Permit management | Permit list, detail, intake, review workbench, comparison, transitions, and applicant portal are present. No bulk actions, saved-view sharing, or external system sync. |
-| Application completeness | Deterministic engine, stored report, staff panel, and standalone endpoint exist and are tested. It checks configured field and document presence and explicit value consistency only. It cannot validate document content, infer unstated facts, or decide compliance. The applicant wizard does not use it yet, and there is no configuration version history or machine identity. |
+| Application completeness | Deterministic engine, stored report, staff panel, and standalone endpoint exist and are tested. It checks configured field and document presence and explicit value consistency only. It cannot validate document content, infer unstated facts, or decide compliance. The pre-check and the Documents step now show a readiness view from the same engine, but the Documents step's hard gate still reads the permit type's required-document list separately. The readiness check is not persisted, and there is no configuration version history or machine identity. |
 | Review workbench | PDF viewer, evidence highlighting, finding disposition, and revision comparison are present. No annotations, CAD/vector comparison, or measured geometry. |
 | Review queue | `/staff/review`, `/staff/my-work`, `/staff/applicants`, and `/staff/inbox` exist. Reviewer filters and bulk work are limited. |
 | Inspections | Inspection queue, detail, scheduling, and result UI exist. No calendar integration, offline/mobile field mode, photo upload, or voice notes. |
@@ -133,15 +133,16 @@ No integration may be described as live, certified, or tested.
 
 | Area | Limitation |
 | --- | --- |
-| Unit tests | 35 Vitest tests in 5 files. No exhaustive integration, accessibility, or load tests. |
+| Unit tests | 229 Vitest tests in 25 files. No exhaustive integration, accessibility, or load tests. |
 | Integration tests | Partial: HTTP probes recorded in `docs/phase2/TEST_RESULTS.md`; not a committed integration suite. |
 | Authorization tests | Playwright covers cross-tenant staff and applicant API/page access in both directions. |
 | Cross-tenant tests | Two Playwright tests against a second fictional tenant. Coverage is targeted, not every endpoint. |
 | Document processing tests | None committed. A temporary smoke script existed during development; it is not a test suite. |
 | Rules/workflow tests | Covered by Vitest: rules evaluation, workflow validation, lifecycle gates, and evidence tests. No live integration suite. |
 | AI output validation tests | Unit tests cover citation/evidence gates and normalized boxes. No measured accuracy on authorised documents. |
+| Completeness accuracy | A 20-case synthetic labelled benchmark reports 1.00 precision and recall on 16 labelled gaps. The cases and labels are hand-written, so this is not municipal accuracy and must not be presented as such. |
 | Accessibility tests | None. |
-| End-to-end tests | Seven Playwright tests against a production build and fresh seed: cross-tenant isolation, a draft → upload → pre-check → submission → intake → approval → issuance application, correction → response → approval → issuance → inspection request on a seeded candidate, and four failure paths (invalid upload, unsigned declaration, role-forbidden approval, approval blocked by pending findings). One record is not carried from draft through correction, and other failure modes are not covered. |
+| End-to-end tests | Thirteen Playwright tests against a production build and fresh seed: cross-tenant isolation, a draft → upload → pre-check → submission → intake → approval → issuance application, correction → response → approval → issuance → inspection request on a seeded candidate, four failure paths (invalid upload, unsigned declaration, role-forbidden approval, approval blocked by pending findings), the completeness panel, the standalone evaluator, an applicant readiness API call, the readiness panel inside the wizard, and the Documents-step panel that names four missing documents before the required-document gate. One record is not carried from draft through correction, and other failure modes are not covered. |
 | Performance | No measurements. PDF parsing is synchronous and CPU-bound; the job loop is sequential. |
 | Browser/device review | Not performed in this documentation pass. |
 

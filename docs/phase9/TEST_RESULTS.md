@@ -59,6 +59,36 @@ versions are summed.
 The complete browser suite still passes: cross-tenant isolation (2), draft-to-issuance and correction-to-issuance (1),
 failure paths (4), uncertainty deep link (1), completeness (3).
 
+## Phase 12 continuation (2026-12-09)
+
+This addendum covers the applicant-readiness slice. The Phase 9 counts above describe that slice only.
+
+| Check | Command | Result | Exit |
+| --- | --- | --- | --- |
+| Lint | `bun run lint` | No errors, no warnings | 0 |
+| Typecheck | `node ./node_modules/typescript/bin/tsc -p apps/web/tsconfig.json --noEmit` | No diagnostics | 0 |
+| Unit and component | `node ./node_modules/vitest/vitest.mjs run` | **229 passed in 25 files** | 0 |
+| Production build | `bun run build` | Compiled; `/portal/apply` 9.16 kB / 179 kB first load | 0 |
+| Browser and API | `./node_modules/.bin/playwright test` | **13 passed in 29.4 s** | 0 |
+
+New unit coverage:
+
+- `packages/rules-engine/src/readiness.test.ts` — 8 tests: ready without a compliance claim, missing field and document
+  actions, an unprocessed document, a value disagreement, a missing controlling answer, an unsupported check that does
+  not block, a configuration defect, and an unreadable configuration.
+- `packages/rules-engine/src/completeness-benchmark.test.ts` — 1 benchmark over 20 synthetic cases with 16 labelled
+  gaps. Detection precision 1.00 and recall 1.00. The labels are hand-written; this is not real-world accuracy.
+- `apps/web/lib/completeness.test.ts` — 2 new tests for the server wrapper: a malformed form configuration and a
+  malformed document configuration each return a configuration-problem readiness view instead of an error.
+
+New browser and API coverage: `tests/e2e/application-completeness.spec.ts` now has 5 tests. One creates a draft as the
+demo applicant, calls the pre-check with no uploaded document, receives four missing-document items and a
+`missing_information` overall state, confirms that the readiness-only GET returns the same state, confirms that no
+completeness report was stored, and confirms that a Brightwater applicant receives 404. Another drives the wizard to
+the Documents step with no upload, sees the four missing documents before the required-document gate, and uses “Skip
+for now” to reach the pre-check. The lifecycle test now opens the wizard, uploads a plan, runs the pre-check, and sees
+the readiness panel report “Ready to submit” with the disclaimer that it is not an approval.
+
 ## Not run
 
 - Full seed count comparison after the schema change was not re-recorded; the e2e runner reseeded the isolated database

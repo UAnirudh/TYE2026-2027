@@ -278,11 +278,20 @@ function buildSnapshot(permit: PermitAccess, permitType: PermitTypeRow): Applica
   };
 }
 
-export function runCompletenessCheck(input: { permit: PermitAccess; actorId: string | null }): StoredCompletenessCheck {
-  const { permit, actorId } = input;
+/**
+ * Evaluate the stored permit against its current permit-type configuration.
+ * Pure with respect to application records: no write, no model call, no clock.
+ * Callers must have checked record access first.
+ */
+export function evaluateCurrentCompleteness(permit: PermitAccess): CompletenessReport {
   const permitType = loadPermitTypeById(permit.permit_type_id, permit.municipality_id);
   const configuration = buildConfiguration(permitType);
-  const report = evaluateCompleteness({ configuration, snapshot: buildSnapshot(permit, permitType) });
+  return evaluateCompleteness({ configuration, snapshot: buildSnapshot(permit, permitType) });
+}
+
+export function runCompletenessCheck(input: { permit: PermitAccess; actorId: string | null }): StoredCompletenessCheck {
+  const { permit, actorId } = input;
+  const report = evaluateCurrentCompleteness(permit);
 
   const now = nowIso();
   const inserted = run(
@@ -373,9 +382,7 @@ export function readLatestCompletenessCheck(permit: PermitAccess): LatestComplet
   if (!report || report.schemaVersion !== "1.0") return null;
 
   try {
-    const permitType = loadPermitTypeById(permit.permit_type_id, permit.municipality_id);
-    const configuration = buildConfiguration(permitType);
-    const current = evaluateCompleteness({ configuration, snapshot: buildSnapshot(permit, permitType) });
+    const current = evaluateCurrentCompleteness(permit);
     const stale = current.inputsFingerprint !== report.inputsFingerprint;
     return {
       checkId: row.id,

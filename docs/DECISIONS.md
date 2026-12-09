@@ -328,3 +328,27 @@ complete configuration gets an honest but limited report. Configuration version 
 still missing.
 
 **Status.** Accepted.
+
+---
+
+## ADR-019 — Applicant readiness translates the completeness report; it does not re-evaluate it
+
+**Context.** Applicants need pre-submission feedback, but a second checklist implementation would drift from the one
+staff use. The completeness report is written for staff and contains configuration versions, internal keys, and every
+unsupported check.
+
+**Decision.** Derive the applicant view with a pure mapping in `@civiclayer/rules-engine` (`readiness.ts`). The mapping
+groups the existing report into ready, missing information, needs clarification, manual verification, unsupported check,
+and configuration problem. It adds no rule, calls no model, and cannot change the completeness outcome. The applicant
+pre-check does not persist a report or write an audit event, and it does not disable submission. If the configuration
+cannot be parsed, the applicant sees a configuration problem with a contact action instead of an error page. The
+readiness calculation itself persists nothing and writes no audit event; the full regulatory pre-check may write its
+own review records.
+
+**Consequences.** Staff and applicants see the same deterministic evaluation. The wizard now shows the readiness view
+on the Documents step, but its hard document gate still reads `required_documents_json` directly, which is recorded as
+remaining work. The readiness view is advisory:
+it is not an approval, not a compliance result, and not a guarantee. Applicant-facing accuracy has only been measured on
+hand-written synthetic cases.
+
+**Status.** Accepted.

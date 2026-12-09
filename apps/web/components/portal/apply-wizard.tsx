@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ClipboardCheck,
   FileText,
   Loader2,
   Send,
@@ -27,6 +28,7 @@ import {
   cn,
 } from "@civiclayer/ui";
 import { DOCUMENT_CATEGORY_LABELS, formatCurrency as formatMoney, type DocumentCategory } from "@civiclayer/contracts";
+import type { ApplicantReadiness } from "@civiclayer/rules-engine";
 
 interface FormField {
   key: string;
@@ -53,6 +55,7 @@ interface PermitType {
 interface PrecheckResult {
   ready: boolean;
   message?: string;
+  readiness?: ApplicantReadiness;
   summary?: { findings: number; actionable: number; rulesSkipped: number };
   findings?: {
     id: string;
@@ -78,6 +81,73 @@ interface Props {
 
 const STEPS = ["Location", "Project type", "Project details", "Contact", "Documents", "Pre-check", "Review"] as const;
 const STORAGE_KEY = "cl-apply-draft-v1";
+
+type ReadinessTone = "success" | "warning" | "danger" | "neutral";
+
+const READINESS_OVERALL: Record<ApplicantReadiness["overall"], { label: string; tone: ReadinessTone }> = {
+  ready_to_submit: { label: "Ready to submit", tone: "success" },
+  missing_information: { label: "Missing information", tone: "warning" },
+  needs_clarification: { label: "Needs clarification", tone: "warning" },
+  manual_verification: { label: "Manual verification required", tone: "neutral" },
+  configuration_problem: { label: "Checklist problem", tone: "danger" },
+};
+
+const READINESS_ITEM: Record<ApplicantReadiness["items"][number]["status"], { label: string; tone: ReadinessTone }> = {
+  ready: { label: "Ready", tone: "success" },
+  missing_information: { label: "Missing", tone: "warning" },
+  needs_clarification: { label: "Clarify", tone: "warning" },
+  manual_verification: { label: "Manual check", tone: "neutral" },
+  unsupported: { label: "Not checked", tone: "neutral" },
+  configuration_problem: { label: "Checklist problem", tone: "danger" },
+};
+
+function ReadinessPanel({
+  readiness,
+  refreshing,
+  onRefresh,
+}: {
+  readiness: ApplicantReadiness;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
+  const overall = READINESS_OVERALL[readiness.overall];
+  return (
+    <section aria-labelledby="readiness-title" className="overflow-hidden rounded-md border border-line">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line bg-surface-2/40 px-3 py-2.5">
+        <div className="min-w-0">
+          <h3 id="readiness-title" className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+            <ClipboardCheck className="h-4 w-4 text-brand" aria-hidden /> Submission readiness
+          </h3>
+          <p className="mt-0.5 text-xs text-ink-muted">{readiness.summary}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge tone={overall.tone}>{overall.label}</Badge>
+          <Button variant="ghost" size="sm" onClick={onRefresh} loading={refreshing}>
+            Check again
+          </Button>
+        </div>
+      </div>
+      <ul className="divide-y divide-line">
+        {readiness.items.map((item) => (
+          <li key={item.key} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2 text-xs">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-ink">{item.label}</p>
+              <p className="mt-0.5 text-ink-muted">{item.detail}</p>
+              {item.action ? <p className="mt-1 text-2xs font-medium text-ink">{item.action}</p> : null}
+              {item.sourceLabel ? (
+                <p className="mt-1 text-2xs text-ink-subtle">Configured by {item.sourceLabel}</p>
+              ) : null}
+            </div>
+            <Badge tone={READINESS_ITEM[item.status].tone} size="sm">
+              {READINESS_ITEM[item.status].label}
+            </Badge>
+          </li>
+        ))}
+      </ul>
+      <p className="border-t border-line px-3 py-2 text-2xs text-ink-subtle">{readiness.disclaimer}</p>
+    </section>
+  );
+}
 
 type Values = Record<string, string>;
 
@@ -116,6 +186,8 @@ export function ApplyWizard({ municipalityName, municipalityState, permitTypes, 
   const [uploading, setUploading] = React.useState<string | null>(null);
   const [precheck, setPrecheck] = React.useState<PrecheckResult | null>(null);
   const [checking, setChecking] = React.useState(false);
+  const [readiness, setReadiness] = React.useState<ApplicantReadiness | null>(null);
+  const [checkingReadiness, setCheckingReadiness] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [declared, setDeclared] = React.useState(false);
   const restored = React.useRef(false);
@@ -250,6 +322,26 @@ export function ApplyWizard({ municipalityName, municipalityState, permitTypes, 
     }
   }
 
+  const refreshReadiness = React.useCallback(async (permitId: string) => {
+    setCheckingReadiness(true);
+    try {
+      const response = await fetch(`/api/v1/permits/${permitId}/precheck`);
+      const data = (await response.json()) as { readiness?: ApplicantReadiness };
+      if (!response.ok || !data.readiness) return;
+      setReadiness(data.readiness);
+      setPrecheck((current) => (current ? { ...current, readiness: data.readiness } : current));
+    } catch {
+      // The panel is advisory; the full pre-check reports connection errors.
+    } finally {
+      setCheckingReadiness(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (step !== 4 || !permit) return;
+    void refreshReadiness(permit.id);
+  }, [step, permit, refreshReadiness]);
+
   async function upload(category: string, file: File) {
     if (!permit) {
       setError("Create the draft before uploading documents.");
@@ -283,6 +375,7 @@ export function ApplyWizard({ municipalityName, municipalityState, permitTypes, 
         { category, name: file.name, documentId: data.documentId!, versionId: data.versionId!, queuePosition: data.queuePosition },
       ]);
       setPrecheck(null);
+      void refreshReadiness(permit.id);
     } catch {
       setError("The upload failed. Try a smaller PDF or image.");
     } finally {
@@ -448,6 +541,7 @@ export function ApplyWizard({ municipalityName, municipalityState, permitTypes, 
                         setAnswers({});
                         setUploads([]);
                         setPrecheck(null);
+                        setReadiness(null);
                       }}
                       className="mt-0.5 h-4 w-4 text-brand"
                     />
@@ -601,6 +695,20 @@ export function ApplyWizard({ municipalityName, municipalityState, permitTypes, 
                   );
                 })}
               </ul>
+              {checkingReadiness && !readiness ? (
+                <p className="flex items-center gap-2 rounded border border-line p-3 text-xs text-ink-muted">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Checking the configured checklist…
+                </p>
+              ) : null}
+              {readiness ? (
+                <ReadinessPanel
+                  readiness={readiness}
+                  refreshing={checkingReadiness}
+                  onRefresh={() => {
+                    if (permit) void refreshReadiness(permit.id);
+                  }}
+                />
+              ) : null}
               <p className="text-2xs text-ink-subtle">
                 Upload only what is required. You can add more documents after submission from your application page.
               </p>
@@ -611,10 +719,10 @@ export function ApplyWizard({ municipalityName, municipalityState, permitTypes, 
             <div className="space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h2 className="flex items-center gap-1.5 text-base font-semibold"><Sparkles className="h-4 w-4 text-brand" aria-hidden /> Pre-check your application</h2>
+                  <h2 className="flex items-center gap-1.5 text-base font-semibold"><Sparkles className="h-4 w-4 text-brand" aria-hidden /> Check your application</h2>
                   <p className="text-xs text-ink-muted">
-                    This reads your uploaded plans and compares them with the illustrative regulations configured for {municipalityName}.
-                    It is advisory: staff make every decision.
+                    The readiness check lists missing or conflicting information from the municipality&apos;s configured checklist.
+                    The regulatory pre-check then reads your uploaded plans. Both are advisory: staff make every decision.
                   </p>
                 </div>
                 <Button variant="secondary" size="sm" onClick={() => void runPrecheck()} loading={checking}>
@@ -624,10 +732,23 @@ export function ApplyWizard({ municipalityName, municipalityState, permitTypes, 
 
               {checking ? (
                 <div className="space-y-1.5 rounded border border-line p-3 text-xs text-ink-muted">
-                  <p className="flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Extracting text and checking documents…</p>
+                  <p className="flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Checking the checklist and documents…</p>
                   <p className="text-2xs text-ink-subtle">This can take a few seconds for multi-page plan sets.</p>
                 </div>
               ) : null}
+
+              {(() => {
+                const current = precheck?.readiness ?? readiness;
+                return !checking && current ? (
+                  <ReadinessPanel
+                    readiness={current}
+                    refreshing={checkingReadiness}
+                    onRefresh={() => {
+                      if (permit) void refreshReadiness(permit.id);
+                    }}
+                  />
+                ) : null;
+              })()}
 
               {!checking && precheck && !precheck.ready ? (
                 <p className="rounded border border-warning/20 bg-warning-soft p-3 text-xs text-warning">{precheck.message}</p>
@@ -763,7 +884,15 @@ export function ApplyWizard({ municipalityName, municipalityState, permitTypes, 
         </Button>
         <div className="flex items-center gap-2">
           {step === 4 ? (
-            <Button variant="ghost" size="sm" onClick={() => setStep(5)} disabled={uploading !== null}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setStep(5);
+                void runPrecheck();
+              }}
+              disabled={uploading !== null}
+            >
               Skip for now
             </Button>
           ) : null}

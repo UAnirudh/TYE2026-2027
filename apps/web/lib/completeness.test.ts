@@ -7,6 +7,7 @@ vi.mock("server-only", () => ({}));
 
 import { all, count, run, useInMemoryDb } from "@civiclayer/database";
 import { listCompletenessChecks, readLatestCompletenessCheck, runCompletenessCheck } from "./completeness";
+import { evaluateApplicantReadiness } from "./readiness";
 import type { PermitAccess } from "./permits";
 
 const MUNI = "mun_cmp";
@@ -252,5 +253,29 @@ describe("runCompletenessCheck", () => {
     const status = all<{ status: string }>("SELECT status FROM permits WHERE id = ?", [PERMIT]);
     expect(status[0]?.status).toBe("SUBMITTED");
     expect(count("SELECT COUNT(*) AS c FROM findings WHERE permit_id = ?", [PERMIT])).toBe(0);
+  });
+});
+
+describe("evaluateApplicantReadiness", () => {
+  beforeEach(() => {
+    useInMemoryDb();
+    seedFixture();
+  });
+
+  it("returns a configuration-problem view when the form configuration has the wrong shape", () => {
+    run("UPDATE permit_types SET form_schema_json = '{\"bad\":true}' WHERE id = ?", [TYPE]);
+    const readiness = evaluateApplicantReadiness(permit());
+
+    expect(readiness.overall).toBe("configuration_problem");
+    expect(readiness.inputsFingerprint).toBeNull();
+    expect(readiness.items[0]?.action).toContain("still submit");
+  });
+
+  it("returns a configuration-problem view when the document configuration has the wrong shape", () => {
+    run("UPDATE permit_types SET required_documents_json = '{\"bad\":true}' WHERE id = ?", [TYPE]);
+    const readiness = evaluateApplicantReadiness(permit());
+
+    expect(readiness.overall).toBe("configuration_problem");
+    expect(readiness.items[0]?.detail).toContain("required-document configuration");
   });
 });

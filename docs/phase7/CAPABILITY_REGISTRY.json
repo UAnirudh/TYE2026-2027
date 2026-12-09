@@ -1,8 +1,8 @@
 {
   "registry_version": "1.0",
   "generated_at": "2026-12-09",
-  "baseline_commit": "5bc9450",
-  "phase": "Phase 7 Milestone 1 — product verification, extended by Phase 8 and the Phase 9 completeness slice",
+  "baseline_commit": "fabf811",
+  "phase": "Phase 7 Milestone 1 — product verification, extended by Phase 8, the Phase 9 completeness slice, and the Phase 12 applicant-readiness slice",
   "scope": "Capabilities present in this repository at the baseline commit, classified from source inspection and the checks run on 2026-12-09. No capability is staging-verified or production-validated: there is no hosted deployment, no authorised municipal data, and no external model provider.",
   "status_legend": {
     "verified": "Exercised by an automated test or scripted check that ran against this working tree, with the command recorded.",
@@ -27,7 +27,11 @@
     { "command": "tsc -p apps/web/tsconfig.json --noEmit", "date": "2026-12-09", "result": "exit 0", "exit_code": 0 },
     { "command": "vitest run", "date": "2026-12-09", "result": "218 passed in 23 files, including 36 completeness-engine tests, 10 stored-report tests, and 5 checklist helper tests", "exit_code": 0 },
     { "command": "bun run build", "date": "2026-12-09", "result": "exit 0; /staff/permits/[permitId] dynamic at 4.82 kB / 178 kB first load", "exit_code": 0 },
-    { "command": "playwright test", "date": "2026-12-09", "result": "11 passed in 26.5s against a fresh isolated seed and production build, including 3 completeness tests", "exit_code": 0 }
+    { "command": "playwright test", "date": "2026-12-09", "result": "11 passed in 26.5s against a fresh isolated seed and production build, including 3 completeness tests", "exit_code": 0 },
+    { "command": "bun run lint", "date": "2026-12-09", "result": "exit 0, no warnings, after the applicant-readiness slice", "exit_code": 0 },
+    { "command": "tsc -p apps/web/tsconfig.json --noEmit", "date": "2026-12-09", "result": "exit 0", "exit_code": 0 },
+    { "command": "vitest run", "date": "2026-12-09", "result": "229 passed in 25 files, including 8 readiness tests, 2 configuration-fallback tests, and a 20-case synthetic benchmark", "exit_code": 0 },
+    { "command": "playwright test", "date": "2026-12-09", "result": "13 passed in 29.4s against a fresh isolated seed and production build, including applicant readiness, the Documents-step missing-document panel, no stored report, cross-tenant 404, and the readiness panel inside the wizard", "exit_code": 0 }
   ],
   "capabilities": [
     {
@@ -662,23 +666,36 @@
       "test_coverage": { "automated": ["packages/rules-engine/src/completeness.test.ts — 36 tests covering fields, documents, alternatives, processing and failed state, superseded versions, conditional logic including numeric conditions stored as text, accepted values, effective windows, numeric tolerance, unit normalisation, disagreement preservation, duplicate facts, empty configuration, other configuration defects, fingerprint stability, and order-independent fingerprints"], "gaps": "Only synthetic permit-type configuration; no municipality has supplied a checklist, and no accuracy against a real checklist has been measured." },
       "last_successful_verification": { "date": "2026-12-09", "method": "Unit suite", "command": "vitest run" },
       "external_dependencies": ["An approved permit-type configuration for the jurisdiction"],
-      "known_defects": ["No configuration version history, diff, approval, or rollback", "The applicant wizard does not use the report yet", "A document's presence is not proof of its validity or relevance"],
+      "known_defects": ["No configuration version history, diff, approval, or rollback", "The applicant pre-check uses a derived readiness view, but the Documents step still reads the permit type list directly", "A document's presence is not proof of its validity or relevance"],
       "security_implications": "Pure and synchronous: no model call, no I/O, no clock, and no code evaluation. A missing controlling answer is undetermined, never a pass. A document that is unprocessed or superseded is never counted as available.",
       "customer_value": "A reproducible pre-review completeness answer that a municipality can measure without a model dependency.",
-      "remaining_work": ["Versioned configuration and diff", "Applicant-facing pre-submission use", "Measure against an authorised municipal checklist"]
+      "remaining_work": ["Versioned configuration and diff", "Use the same configuration in the Documents step", "Measure against an authorised municipal checklist"]
     },
     {
       "id": "CAP-INT-02",
       "name": "Stored completeness report, permit panel, and session-scoped API",
       "implementation_status": "partially_verified",
       "source_files": ["apps/web/lib/completeness.ts", "apps/web/app/api/v1/permits/[id]/completeness/route.ts", "apps/web/app/api/v1/completeness/evaluate/route.ts", "apps/web/components/permits/completeness-panel.tsx", "apps/web/components/permits/completeness-runner.tsx", "apps/web/app/staff/permits/[permitId]/page.tsx"],
-      "test_coverage": { "automated": ["apps/web/lib/completeness.test.ts — 10 tests on an in-memory database for storage, caching, supersession of the report, conditional requirements, latest selection, stale detection, tenant isolation, and no status change", "apps/web/lib/document-progress.test.ts — 5 tests for per-category checklist aggregation with ready, failed, processing, and missing states", "tests/e2e/application-completeness.spec.ts — 3 tests for the panel, specific non-clean outcome, GET parity, cached repeat, standalone evaluation, tenant scoping, and applicant denial"], "gaps": "There is no API-key path, load test, or concurrency test. The GET route is covered by one browser-suite assertion, not a dedicated request-level suite." },
+      "test_coverage": { "automated": ["apps/web/lib/completeness.test.ts — 10 tests on an in-memory database for storage, caching, supersession of the report, conditional requirements, latest selection, stale detection, tenant isolation, and no status change", "apps/web/lib/document-progress.test.ts — 5 tests for per-category checklist aggregation with ready, failed, processing, and missing states", "tests/e2e/application-completeness.spec.ts — 4 tests for the panel, specific non-clean outcome, GET parity, cached repeat, standalone evaluation, tenant scoping, applicant denial, and applicant readiness with no processed document"], "gaps": "There is no API-key path, load test, or concurrency test. The GET route is covered by one browser-suite assertion, not a dedicated request-level suite." },
       "last_successful_verification": { "date": "2026-12-09", "method": "Chromium panel run plus authenticated API calls against a fresh isolated seed", "command": "playwright test" },
       "external_dependencies": ["A browser session; no machine credential exists"],
       "known_defects": ["Session-cookie authentication only: no API key, OAuth client, developer sandbox, or usage meter", "No configuration version history", "A stored report can become stale; it is labelled, but the interface does not refresh it automatically"],
       "security_implications": "Both endpoints resolve the tenant from the session, call ensurePermitAccess, assert same origin on POST, and apply rate limits. Auditors are read-only on the permit endpoint, and an applicant is denied the standalone endpoint. A test proves another municipality's permit type returns 404. No independent penetration test exists.",
       "customer_value": "Lets staff see an inspectable completeness report in the permit workspace and lets an integration evaluate a synthetic submission before creating a permit.",
       "remaining_work": ["Issue a scoped machine identity for integrations", "Add a developer sandbox and per-client usage records", "Add a dedicated request-level API suite"]
+    },
+    {
+      "id": "CAP-INT-03",
+      "name": "Applicant submission readiness from the deterministic completeness report",
+      "implementation_status": "partially_verified",
+      "source_files": ["packages/rules-engine/src/readiness.ts", "apps/web/lib/readiness.ts", "apps/web/app/api/v1/permits/[id]/precheck/route.ts", "apps/web/components/portal/apply-wizard.tsx"],
+      "test_coverage": { "automated": ["packages/rules-engine/src/readiness.test.ts — 8 tests for ready, missing information, clarification, manual verification, unsupported checks, configuration defects, and unreadable configuration", "packages/rules-engine/src/completeness-benchmark.test.ts — 20 synthetic cases with 16 labelled gaps; detection precision 1.00 and recall 1.00", "apps/web/lib/completeness.test.ts — 2 tests for the configuration-problem fallback when either configuration field has the wrong shape", "tests/e2e/application-completeness.spec.ts — an applicant draft returns four missing documents through the readiness-only GET and the POST, stores no report, and returns 404 to another tenant's applicant", "tests/e2e/application-completeness.spec.ts — the Documents step shows four missing documents before the required-document gate and 'Skip for now' reaches the pre-check", "tests/e2e/permit-lifecycle.spec.ts — the wizard opens the readiness panel after a real upload and shows 'Ready to submit' with the disclaimer"], "gaps": "One missing-document Cedarbrook checklist and one complete Brightwater checklist were rendered. No applicant has used the flow. Keyboard and screen-reader behaviour was not tested. The Documents step's hard gate still uses a separate required-document list. Benchmark labels are hand-written, not municipal ground truth." },
+      "last_successful_verification": { "date": "2026-12-09", "method": "Unit benchmark, typecheck, production build, authenticated readiness-only and pre-check API calls, and the Documents-step and pre-check panels rendered in Chromium against a fresh isolated seed", "command": "vitest run && tsc -p apps/web/tsconfig.json --noEmit && bun run build && playwright test" },
+      "external_dependencies": ["An approved municipal checklist and an authorised applicant evaluation"],
+      "known_defects": ["Readiness is advisory and is not persisted, so staff cannot see what the applicant was told", "The Documents step and the engine read the required-document list through different paths", "No configuration version history"],
+      "security_implications": "The pre-check uses the session and ensurePermitAccess, asserts same origin, and applies a rate limit. An applicant sees only their own permit; a cross-tenant call returns 404. The mapper is pure and calls no model. No document content or other tenant data is returned.",
+      "customer_value": "Gives an applicant specific, explainable guidance before submission without a second rule set or a model dependency.",
+      "remaining_work": ["Check keyboard and screen-reader behaviour of the Documents-step panel", "Use the same configuration for the Documents-step hard gate", "Measure against an authorised municipal checklist"]
     }
   ]
 }

@@ -109,7 +109,7 @@ completeness badge when the outcome is not clean. Auditors can read a stored res
 | # | Improvement | State after this session | Why it is ranked here |
 | --- | --- | --- | --- |
 | 1 | Deterministic completeness engine, API, persistence, and staff panel | **Done** | Smallest independently measurable municipal capability; no model dependency |
-| 2 | Applicant pre-submission use of the completeness report in the apply wizard | **Partial** — engine and API exist; the wizard still uses the older submission checklist | Intake value reaches residents only when the wizard uses it |
+| 2 | Applicant pre-submission use of the completeness report in the apply wizard | **Partial** — the pre-check step shows a readiness view from the same engine; the Documents step still reads the permit type's list directly | Intake value reaches residents only when the whole wizard uses it |
 | 3 | Persist jurisdiction regulatory packages and make them administrator-editable | Not started | Prerequisite for real regulatory coverage and configuration compilation |
 | 4 | Wire `evaluateResolvedRequirement` into the review pipeline behind a per-tenant switch, with a full-versus-resolved equivalence test | Not started | Required before inherited requirements can affect any finding |
 | 5 | Jurisdiction configuration compiler with cross-reference validation | Not started | Reduces per-customer engineering and prevents invalid activation |
@@ -162,9 +162,59 @@ overview checklist now treats only a current, processed version as ready, matchi
 ## 5. Highest-priority next work
 
 1. Use the completeness report in the applicant wizard before submission, with a plain-language explanation and a
-   manual path that is never blocked by uncertain output.
+   manual path that is never blocked by uncertain output. **Partially done in Phase 12:** the Documents step and the
+   pre-check show the readiness view, and the Documents step's hard gate still uses the separate checklist.
 2. Persist jurisdiction packages and expose an administrator editor, preserving the illustrative label.
 3. Wire inherited requirements into the review pipeline behind a per-tenant switch, using the full-versus-resolved
    equivalence test as the gate.
 4. Add configuration version history and a diff so a published change can be reviewed before activation.
 5. Add a developer sandbox identity and a documented, rate-limited API-key path for the standalone capability.
+
+---
+
+## 6. Phase 12 continuation — applicant submission readiness
+
+Added on 2026-12-09 after the Phase 9 slice. This section records only the delta.
+
+### 6.1 What changed
+
+- `packages/rules-engine/src/readiness.ts` maps one completeness report to an applicant view with six states: ready,
+  missing information, needs clarification, manual verification, unsupported check, and configuration problem. The
+  mapping adds no rule and calls no model. It cannot change the completeness outcome.
+- `apps/web/lib/readiness.ts` evaluates the stored permit with the existing configuration and snapshot. It writes no
+  report and no audit event. A configuration that cannot be parsed returns a configuration-problem view instead of an
+  error page.
+- `GET /api/v1/permits/:id/precheck` returns only `readiness`. It does not drain jobs, run the regulatory review, store
+  a report, or write an audit event. It lets the Documents step show the view before its required-document gate.
+- `POST /api/v1/permits/:id/precheck` now returns `readiness` in both response paths: the early "no processed document"
+  path and the full regulatory path. The applicant sees missing fields and documents before any file has processed.
+- The apply wizard renders the readiness panel on the Documents step and above the regulatory findings. It lists the
+  source configuration for each item and states that the check is not an approval. The panel never disables Continue,
+  Skip for now, or Submit.
+- A 20-case synthetic benchmark in `packages/rules-engine/src/completeness-benchmark.test.ts` labels 16 gaps in advance
+  and reports detection precision and recall. The measured result is 1.00 / 1.00. This measures the implementation
+  against hand-written labels, not municipal accuracy.
+
+### 6.2 Verified and unverified
+
+Verified by tests: the mapping states, the readiness-only read, the pre-check payload, the configuration-problem
+fallback for both malformed configuration fields, four missing documents with no processed file, zero persistence from
+the applicant check, and a 404 for another tenant's applicant. A browser test
+creates a Cedarbrook draft, reaches the Documents step with no upload, sees the four missing documents before the
+required-document gate, and uses “Skip for now” to reach the pre-check. The lifecycle browser test opens the wizard,
+uploads a plan, runs the pre-check, and sees the readiness panel report “Ready to submit” without calling it an approval.
+
+Not verified: no applicant has used the flow. Keyboard and screen-reader behaviour of the panel was not tested. The
+benchmark is synthetic and small. The Documents step's hard gate still reads `required_documents_json` separately,
+although the readiness view now appears there. There is still no configuration version history, machine identity, or
+real municipal checklist.
+
+### 6.3 Tests at the end of this continuation
+
+| Check | Result |
+| --- | --- |
+| Lint | exit 0 |
+| Typecheck | exit 0 |
+| Unit and component | **229 passed in 25 files** |
+| Production build | exit 0; `/portal/apply` 9.16 kB, 179 kB first load |
+| Browser and API | **13 passed in 29.4 s** |

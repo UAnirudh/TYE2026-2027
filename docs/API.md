@@ -64,6 +64,7 @@ Application-level limits are keyed by scope and client IP, stored in `rate_limit
 | `analytics:export` | 20/min |
 | `completeness` | 12/min |
 | `completeness:evaluate` | 20/min |
+| `precheck` | 6/min |
 
 `x-forwarded-for` is trusted for the client IP. A production deployment must ensure a trusted proxy sets it.
 
@@ -290,11 +291,67 @@ not model accuracy.
 
 ---
 
-## 6. Application completeness
+## 6. Application completeness and applicant pre-check
 
 Deterministic completeness evaluation against the signed-in tenant's permit-type configuration. It never approves,
 denies, submits, or changes a permit. See
 [`phase9/IMPLEMENTATION_STATUS.md`](phase9/IMPLEMENTATION_STATUS.md) for the engine's constraints.
+
+### `GET /permits/:id/precheck`
+
+Readiness-only read for the applicant's own draft or incomplete application. It applies the same session, tenant,
+ownership, and status checks as the POST, and is rate limited to thirty requests a minute. It does not drain jobs, run
+the regulatory review, store a report, or write an audit event. The Documents step uses it before the
+required-document gate.
+
+```json
+{ "readiness": { "schemaVersion": "1.0", "overall": "missing_information", … } }
+```
+
+### `POST /permits/:id/precheck`
+
+Applicant-facing advisory check on a draft or incomplete application. Same-origin checked, rate limited to six requests
+a minute, and record-authorisation checked. The tenant comes from the session; applicants see only their own permit.
+The regulatory portion runs only when at least one current document has finished processing.
+
+Both response paths include `readiness`, a plain-language view derived from the same deterministic completeness report.
+The readiness calculation stores no report and writes no audit event. When a document has finished processing, the
+route also runs the advisory regulatory review; that review writes its own run records, findings, and
+`review.completed` audit event. The check does not change the permit or block submission.
+
+```json
+{
+  "ready": false,
+  "message": "No document has finished processing yet. …",
+  "findings": [],
+  "readiness": {
+    "schemaVersion": "1.0",
+    "overall": "missing_information",
+    "summary": "Some required information is missing. Add it before you submit.",
+    "items": [
+      {
+        "key": "document:site_plan",
+        "label": "site plan",
+        "status": "missing_information",
+        "detail": "No current document supplies site plan.",
+        "action": "Upload this document in the Documents step.",
+        "sourceLabel": "SFR required fields and documents",
+        "sourceVersion": "fnv1a64:…",
+        "kind": "document"
+      }
+    ],
+    "counts": { "missingInformation": 4, "needsClarification": 0, "manualVerification": 0, "unsupported": 0, "configurationProblems": 0 },
+    "inputsFingerprint": "fnv1a64:…",
+    "deterministic": true,
+    "disclaimer": "This check uses the municipality's configured checklist. It is not an approval, …"
+  }
+}
+```
+
+Overall readiness is one of `ready_to_submit`, `missing_information`, `needs_clarification`,
+`manual_verification`, or `configuration_problem`. A malformed permit-type configuration returns a
+`configuration_problem` item with a contact action; it does not return an error page and does not stop submission. The
+`ready` field describes whether the regulatory pre-check ran, not whether the application is approved.
 
 ### `GET /permits/:id/completeness`
 

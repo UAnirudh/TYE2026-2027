@@ -20,7 +20,7 @@ export const GET = apiHandler(async (_request, { params }) => {
   const session = await apiSession();
   const permit = loadPermitOrThrow(params.id);
   ensurePermitAccess(session, permit);
-  const latest = readLatestCompletenessCheck(permit.id, permit.municipality_id);
+  const latest = readLatestCompletenessCheck(permit);
   return json({ permitId: permit.id, latest });
 });
 

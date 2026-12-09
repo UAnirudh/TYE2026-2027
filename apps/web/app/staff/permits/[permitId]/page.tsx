@@ -259,9 +259,14 @@ export default async function PermitDetailPage({
       return [];
     }
   })();
-  const presentCategories = new Set(documents.map((document) => document.category));
+  // "Present" for the checklist means the current version has finished
+  // processing, matching the completeness engine. A queued upload is not yet a
+  // usable document.
+  const presentCategories = new Set(
+    documents.filter((document) => document.processing_status === "ready").map((document) => document.category),
+  );
   const missingDocuments = requiredDocuments.filter((category) => !presentCategories.has(category));
-  const latestCompleteness = readLatestCompletenessCheck(permit.id, permit.municipality_id);
+  const latestCompleteness = readLatestCompletenessCheck(permit);
   const age = permit.submitted_at ? Math.max(0, daysBetween(permit.submitted_at)) : 0;
   const overdue = permit.target_review_at ? new Date(permit.target_review_at) < new Date() : false;
   const unreadMessages = messages.length;
@@ -277,10 +282,14 @@ export default async function PermitDetailPage({
             <StatusBadge status={permit.status} />
             {overdue ? <Badge tone="danger">Overdue</Badge> : null}
             {pendingFindings > 0 ? <Badge tone="warning">{pendingFindings} pending findings</Badge> : null}
-            {latestCompleteness && latestCompleteness.report.outcome !== "complete" ? (
-              <Badge tone={latestCompleteness.report.outcome === "configuration_invalid" ? "danger" : "warning"}>
-                Completeness: {completenessOutcomeLabel(latestCompleteness.report.outcome)}
-              </Badge>
+            {latestCompleteness ? (
+              latestCompleteness.stale ? (
+                <Badge tone="warning">Completeness check out of date</Badge>
+              ) : latestCompleteness.report.outcome !== "complete" ? (
+                <Badge tone={latestCompleteness.report.outcome === "configuration_invalid" ? "danger" : "warning"}>
+                  Completeness: {completenessOutcomeLabel(latestCompleteness.report.outcome)}
+                </Badge>
+              ) : null
             ) : null}
           </span>
         }
@@ -419,12 +428,16 @@ export default async function PermitDetailPage({
                       <p className="text-xs text-ink-subtle">No documents are required for this permit type.</p>
                     ) : (
                       requiredDocuments.map((category) => {
-                        const present = documents.find((document) => document.category === category);
+                        const onFile = documents.find((document) => document.category === category);
+                        const ready = onFile?.processing_status === "ready" ? onFile : null;
+                        const processing = Boolean(onFile) && !ready;
                         return (
                           <div key={category} className="flex items-center justify-between gap-3 rounded-md border border-line px-2.5 py-2 text-xs">
                             <span className="flex items-center gap-2">
-                              {present ? (
+                              {ready ? (
                                 <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden />
+                              ) : processing ? (
+                                <Clock className="h-3.5 w-3.5 text-info" aria-hidden />
                               ) : (
                                 <AlertTriangle className="h-3.5 w-3.5 text-warning" aria-hidden />
                               )}
@@ -432,8 +445,14 @@ export default async function PermitDetailPage({
                                 {DOCUMENT_CATEGORY_LABELS[category as DocumentCategory] ?? category.replace(/_/g, " ")}
                               </span>
                             </span>
-                            <span className={present ? "text-ink-subtle" : "text-warning"}>
-                              {present ? `${present.version_count} version${present.version_count === 1 ? "" : "s"}` : "Missing"}
+                            <span className={ready ? "text-ink-subtle" : processing ? "text-info" : "text-warning"}>
+                              {ready
+                                ? `${ready.version_count} version${ready.version_count === 1 ? "" : "s"}`
+                                : onFile?.processing_status === "failed"
+                                  ? "Processing failed"
+                                  : processing
+                                    ? "Processing"
+                                    : "Missing"}
                             </span>
                           </div>
                         );
@@ -924,7 +943,7 @@ export default async function PermitDetailPage({
             </CardHeader>
             <CardContent className="space-y-2 text-xs">
               <p className="flex items-center gap-2 text-ink-muted"><Clock className="h-3.5 w-3.5" aria-hidden /> {STATUS_LABELS[permit.status]}</p>
-              <p className="flex items-center gap-2 text-ink-muted"><FileText className="h-3.5 w-3.5" aria-hidden /> {documents.length} documents · {missingDocuments.length} missing</p>
+              <p className="flex items-center gap-2 text-ink-muted"><FileText className="h-3.5 w-3.5" aria-hidden /> {documents.length} documents · {missingDocuments.length} not ready</p>
               <p className="flex items-center gap-2 text-ink-muted"><MessageSquare className="h-3.5 w-3.5" aria-hidden /> {messages.length} messages</p>
               <p className="flex items-center gap-2 text-ink-muted"><AlertTriangle className="h-3.5 w-3.5" aria-hidden /> {pendingFindings} findings awaiting review</p>
             </CardContent>

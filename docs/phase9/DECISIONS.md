@@ -85,3 +85,32 @@ not started. The GitHub Pages showcase remains the only public surface.
 
 **Consequences.** The product is less commercially packaged, but no statement exists that the implementation cannot
 support.
+
+---
+
+## D9-07 — A stored report is never presented as current after its inputs change
+
+**Context.** A completeness row is a snapshot. A reviewer could change an answer or upload a document after a green
+check, and the old report would still look current. An independent audit reproduced this.
+
+**Decision.** On render, compare the stored fingerprint with a fresh evaluation of the current answers, documents, and
+configuration. If they differ, mark the report stale, show the reason, suppress the clean badge, and keep the previous
+figures explicitly labelled as previous inputs. If the current configuration cannot be evaluated, the report is stale
+for that reason too.
+
+**Consequences.** Rendering the permit page performs the same pure evaluation as a check, without persisting it. A
+stale report is never evidence of a current pass.
+
+---
+
+## D9-08 — Duplicate document facts are a recorded conflict, not a first-row choice
+
+**Context.** The extractor can produce the same field key from more than one current document. Keeping the first row
+made the result depend on database order; an audit showed one order returning `complete` and another returning a review
+flag for the same facts.
+
+**Decision.** Group facts by key. Identical values are accepted; different values produce a disagreement that preserves
+every value and requires a person to decide. Never sort, score, or pick by order.
+
+**Consequences.** A document set that states two different areas cannot produce a clean completeness result. The extra
+review flag is intentional.

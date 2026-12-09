@@ -7,6 +7,7 @@ import {
   fingerprint,
   type ApplicationDocumentSnapshot,
   type ApplicationFieldRequirement,
+  type ApplicationSnapshot,
   type CompletenessConfiguration,
   type CompletenessReport,
   type ExtractedFactSnapshot,
@@ -73,13 +74,11 @@ const UNSUPPORTED_CHECKS = [
 ];
 
 interface PermitTypeRow {
-  id: string;
   code: string;
   name: string;
   form_schema_json: string;
   required_documents_json: string;
   municipality_id: string;
-  municipality_name: string;
 }
 
 function parseConfigurationSources(row: PermitTypeRow): {
@@ -172,10 +171,8 @@ function buildConfiguration(row: PermitTypeRow): CompletenessConfiguration {
 
 function loadPermitTypeById(permitTypeId: string, municipalityId: string): PermitTypeRow {
   const row = one<PermitTypeRow>(
-    `SELECT t.id, t.code, t.name, t.form_schema_json, t.required_documents_json,
-            t.municipality_id, m.name AS municipality_name
-     FROM permit_types t JOIN municipalities m ON m.id = t.municipality_id
-     WHERE t.id = ? AND t.municipality_id = ?`,
+    `SELECT code, name, form_schema_json, required_documents_json, municipality_id
+     FROM permit_types WHERE id = ? AND municipality_id = ?`,
     [permitTypeId, municipalityId],
   );
   if (!row) throw new ApiError(404, "permit_type_not_found", "That permit type is not configured for this municipality.");
@@ -184,10 +181,8 @@ function loadPermitTypeById(permitTypeId: string, municipalityId: string): Permi
 
 function loadPermitTypeByCode(municipalityId: string, code: string): PermitTypeRow {
   const row = one<PermitTypeRow>(
-    `SELECT t.id, t.code, t.name, t.form_schema_json, t.required_documents_json,
-            t.municipality_id, m.name AS municipality_name
-     FROM permit_types t JOIN municipalities m ON m.id = t.municipality_id
-     WHERE t.municipality_id = ? AND t.code = ? AND t.enabled = 1`,
+    `SELECT code, name, form_schema_json, required_documents_json, municipality_id
+     FROM permit_types WHERE municipality_id = ? AND code = ? AND enabled = 1`,
     [municipalityId, code],
   );
   if (!row) {
@@ -272,20 +267,21 @@ export interface StoredCompletenessCheck {
  * The caller must have checked record access with `ensurePermitAccess` first.
  * Auditors are read-only and are rejected by the route, not here.
  */
+function buildSnapshot(permit: PermitAccess, permitType: PermitTypeRow): ApplicationSnapshot {
+  return {
+    permitTypeCode: permitType.code,
+    asOf: permit.submitted_at ?? nowIso(),
+    answers: loadAnswers(permit.id),
+    documents: loadDocuments(permit.id),
+    facts: loadFacts(permit.id),
+  };
+}
+
 export function runCompletenessCheck(input: { permit: PermitAccess; actorId: string | null }): StoredCompletenessCheck {
   const { permit, actorId } = input;
   const permitType = loadPermitTypeById(permit.permit_type_id, permit.municipality_id);
   const configuration = buildConfiguration(permitType);
-  const report = evaluateCompleteness({
-    configuration,
-    snapshot: {
-      permitTypeCode: permitType.code,
-      asOf: permit.submitted_at ?? nowIso(),
-      answers: loadAnswers(permit.id),
-      documents: loadDocuments(permit.id),
-      facts: loadFacts(permit.id),
-    },
-  });
+  const report = evaluateCompleteness({ configuration, snapshot: buildSnapshot(permit, permitType) });
 
   const now = nowIso();
   const inserted = run(
@@ -351,20 +347,55 @@ export interface LatestCompletenessCheck {
   checkId: string;
   checkedAt: string;
   report: CompletenessReport;
+  /** True when the stored fingerprint no longer matches the current inputs. */
+  stale: boolean;
+  staleReason: string | null;
 }
 
-/** The most recent stored check for a permit, or null when none has run. */
-export function readLatestCompletenessCheck(permitId: string, municipalityId: string): LatestCompletenessCheck | null {
+/**
+ * The most recent stored check for a permit, or null when none has run.
+ *
+ * The stored report is compared with a fresh evaluation of the current answers,
+ * documents, and configuration. A stored "complete" must not keep a green
+ * badge after the inputs have changed. This performs no write and no model
+ * call.
+ */
+export function readLatestCompletenessCheck(permit: PermitAccess): LatestCompletenessCheck | null {
   const row = one<{ id: string; created_at: string; result_json: string }>(
     `SELECT id, created_at, result_json FROM completeness_checks
      WHERE permit_id = ? AND municipality_id = ?
      ORDER BY created_at DESC, rowid DESC LIMIT 1`,
-    [permitId, municipalityId],
+    [permit.id, permit.municipality_id],
   );
   if (!row) return null;
   const report = parseJson<CompletenessReport | null>(row.result_json, null);
   if (!report || report.schemaVersion !== "1.0") return null;
-  return { checkId: row.id, checkedAt: row.created_at, report };
+
+  try {
+    const permitType = loadPermitTypeById(permit.permit_type_id, permit.municipality_id);
+    const configuration = buildConfiguration(permitType);
+    const current = evaluateCompleteness({ configuration, snapshot: buildSnapshot(permit, permitType) });
+    const stale = current.inputsFingerprint !== report.inputsFingerprint;
+    return {
+      checkId: row.id,
+      checkedAt: row.created_at,
+      report,
+      stale,
+      staleReason: stale
+        ? "The answers, documents, or permit-type configuration changed after this check. Run it again to replace this report."
+        : null,
+    };
+  } catch {
+    // A configuration that cannot be parsed must not leave an old report
+    // looking current.
+    return {
+      checkId: row.id,
+      checkedAt: row.created_at,
+      report,
+      stale: true,
+      staleReason: "The current configuration could not be evaluated. An administrator must correct it before this report can be trusted.",
+    };
+  }
 }
 
 export interface StandaloneEvaluationInput {

@@ -36,11 +36,21 @@ It reports:
 The result carries a deterministic `fnv1a64` fingerprint over the configuration and snapshot. It is explicitly **not** a
 security hash and **not** a compliance result. The report always states that a person must confirm document content.
 
-Tests: `packages/rules-engine/src/completeness.test.ts`, 30 tests. They cover complete and incomplete submissions,
-optional fields, alternatives, unprocessed and superseded documents, explicit-false versus unknown conditions,
-compound conditions, accepted values, effective windows (including the start date), numeric tolerance, unit
-normalisation, disagreement, non-comparison, configuration defects, unsupported checks, source listing, and
-fingerprint stability.
+Tests: `packages/rules-engine/src/completeness.test.ts`, 35 tests. They cover complete and incomplete submissions,
+optional fields, alternatives, unprocessed, failed, and superseded documents, explicit-false versus unknown
+conditions, numeric conditions stored as text, compound conditions, accepted values, effective windows (including the
+start date), numeric tolerance, unit normalisation, disagreement, duplicate document facts, non-comparison, empty and
+other configuration defects, unsupported checks, source listing, and fingerprint stability.
+
+An independent audit reproduced three paths that could produce a wrong or misleading result. All three are fixed and
+covered by tests:
+
+1. Duplicate extracted facts for the same key were resolved by row order. They are now grouped; differing values become
+   a recorded disagreement, and identical values are accepted.
+2. Numeric `equals` / `not_equals` / `in` conditions compared values as text, so an answer stored as `"2.0"` did not
+   match the number `2` and a conditional requirement could be dropped. Numeric conditions now compare numerically.
+3. A stored report remained green after an answer or document changed. The stored fingerprint is now compared with a
+   fresh evaluation on render; a mismatch marks the report out of date and suppresses the clean badge.
 
 ### 1.2 Stored checks with idempotency
 
@@ -56,10 +66,10 @@ audit event, `completeness.checked`, with counts only — never document content
 - units normalised so `sq ft`, `sqft`, and `SF` compare, while `ft` and `m` never do;
 - a configuration fingerprint used as the version, because the current schema has no administrator version history.
 
-Tests: `apps/web/lib/completeness.test.ts`, 8 tests on a real in-memory SQLite schema. They cover a complete report,
+Tests: `apps/web/lib/completeness.test.ts`, 9 tests on a real in-memory SQLite schema. They cover a complete report,
 audit recording, cached repeat, a changed answer producing a second report while preserving the first, unprocessed
-documents, conditional requirements, latest-report selection, tenant isolation, and the invariant that the permit
-status and findings are unchanged.
+documents, conditional requirements, latest-report selection, tenant isolation, stale-report detection, and the
+invariant that the permit status and findings are unchanged.
 
 ### 1.3 Two HTTP surfaces
 
@@ -71,8 +81,9 @@ status and findings are unchanged.
 
 Both POST handlers call `assertSameOrigin`, apply a rate limit, and resolve the tenant from the session only. The
 standalone endpoint requires `permit.read.all`, accepts no tenant identifier and no requirement set, and returns a
-404 for a permit type that is not configured in the caller's municipality. It is the reusable completeness capability
-for an integration, without requiring a permit to exist in CivicLayer first.
+404 for a permit type that is not configured in the caller's municipality. It records one audit event with counts and
+no document content, which is basic usage tracking but not a billing meter or per-client quota. It is the reusable
+completeness capability for an integration, without requiring a permit to exist in CivicLayer first.
 
 ### 1.4 A working staff surface
 
@@ -130,13 +141,14 @@ completeness badge when the outcome is not clean. Auditors can read a stored res
 | --- | --- | --- |
 | Lint | `bun run lint` | exit 0, no warnings |
 | Typecheck | `node ./node_modules/typescript/bin/tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| Unit and component | `node ./node_modules/vitest/vitest.mjs run` | **205 passed in 22 files** |
+| Unit and component | `node ./node_modules/vitest/vitest.mjs run` | **211 passed in 22 files** |
 | Production build | `bun run build` | exit 0; `/staff/permits/[permitId]` 4.82 kB, 178 kB first load |
-| Browser and API | `./node_modules/.bin/playwright test` | **11 passed in 33.0 s** against a fresh isolated seed and a production build |
+| Browser and API | `./node_modules/.bin/playwright test` | **11 passed in 26.4 s** against a fresh isolated seed and a production build |
 
-The browser suite includes three new checks: the panel runs and a repeat is cached; the standalone endpoint accepts a
-synthetic snapshot and persists nothing; and the endpoint returns 404 for another tenant's permit type and 403 for an
-applicant.
+The browser suite includes three new checks: the panel runs, returns a specific non-clean outcome with a reason, serves
+the stored report through GET, and a repeat is cached; the standalone endpoint accepts a synthetic snapshot and
+persists nothing; and the endpoint returns 404 for another tenant's permit type and 403 for an applicant. The permit
+overview checklist now treats only a current, processed version as ready, matching the engine.
 
 ## 5. Highest-priority next work
 

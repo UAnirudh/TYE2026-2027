@@ -1,9 +1,9 @@
 /**
  * Application completeness.
  *
- * This module answers one narrow question: given an approved configuration of
- * required fields, documents, and consistency comparisons, does this submission
- * contain what a person needs to start a review?
+ * This module answers one narrow question: given the municipality's recorded
+ * configuration of required fields, documents, and consistency comparisons,
+ * does this submission contain what a person needs to start a review?
  *
  * Deliberate constraints:
  *  - It never decides compliance. A complete application is not a compliant
@@ -163,7 +163,8 @@ export interface ConfigurationIssue {
     | "duplicate_consistency_check"
     | "invalid_condition"
     | "invalid_document_requirement"
-    | "invalid_consistency_check";
+    | "invalid_consistency_check"
+    | "empty_configuration";
   message: string;
   requirementKey: string;
 }
@@ -174,8 +175,7 @@ export type CompletenessItemStatus =
   | "superseded_only"
   | "invalid_value"
   | "undetermined"
-  | "disagrees"
-  | "unverified";
+  | "disagrees";
 
 export interface CompletenessItem {
   requirementKey: string;
@@ -292,6 +292,20 @@ function sameText(left: string | number | boolean, right: string | number | bool
 }
 
 /**
+ * Equality that respects the declared type. A numeric condition matches a
+ * numeric answer stored as "2.0"; a text condition stays textual. Comparing
+ * everything as text would silently drop a numeric conditional requirement.
+ */
+function matchesValue(actual: string | number | boolean, expected: string | number | boolean): boolean {
+  if (typeof actual === "number" || typeof expected === "number") {
+    const left = numeric(actual);
+    const right = numeric(expected);
+    if (left !== null && right !== null) return Math.abs(left - right) < 1e-9;
+  }
+  return sameText(actual, expected);
+}
+
+/**
  * Compare units by meaning, not spelling. "sq ft", "sqft", and "SF" are the
  * same unit; "ft" and "m" are not and must never be silently converted.
  */
@@ -360,13 +374,13 @@ export function evaluateCondition(
     case "is_false":
       return actual === false || String(actual).toLowerCase() === "false" ? "true" : "false";
     case "equals":
-      return sameText(actual as string | number | boolean, condition.value) ? "true" : "false";
+      return matchesValue(actual as string | number | boolean, condition.value) ? "true" : "false";
     case "not_equals":
-      return sameText(actual as string | number | boolean, condition.value) ? "false" : "true";
+      return matchesValue(actual as string | number | boolean, condition.value) ? "false" : "true";
     case "in":
-      return condition.values.some((entry) => sameText(actual as string | number | boolean, entry)) ? "true" : "false";
+      return condition.values.some((entry) => matchesValue(actual as string | number | boolean, entry)) ? "true" : "false";
     case "not_in":
-      return condition.values.some((entry) => sameText(actual as string | number | boolean, entry)) ? "false" : "true";
+      return condition.values.some((entry) => matchesValue(actual as string | number | boolean, entry)) ? "false" : "true";
     case "greater_than":
     case "greater_or_equal":
     case "less_than":
@@ -430,6 +444,21 @@ export function evaluateCompleteness(input: EvaluateCompletenessInput): Complete
     sources.set(sourceKey(source), source);
   };
   addSource(configuration.source);
+
+  // An empty configuration would return "complete" with nothing checked. That
+  // is a configuration defect, not a pass.
+  if (
+    configuration.fields.length === 0 &&
+    configuration.documents.length === 0 &&
+    (configuration.consistencyChecks ?? []).length === 0
+  ) {
+    issues.push({
+      code: "empty_configuration",
+      message:
+        "This permit type has no required fields or documents. A completeness result would be meaningless, so none is reported. An administrator must configure the checklist.",
+      requirementKey: "configuration",
+    });
+  }
 
   const fieldKeys = new Set<string>();
   const documentKeys = new Set<string>();
@@ -638,11 +667,14 @@ export function evaluateCompleteness(input: EvaluateCompletenessInput): Complete
     }
   }
 
-  const factByKey = new Map<string, ExtractedFactSnapshot>();
+  // Group facts by key. A duplicate key is not resolved by row order: if the
+  // values differ, that is a recorded disagreement, because choosing the first
+  // row would make the result depend on database order.
+  const factsByKey = new Map<string, ExtractedFactSnapshot[]>();
   for (const fact of snapshot.facts ?? []) {
-    // First occurrence wins; a duplicate fact is a document-processing defect
-    // and is not resolved here.
-    if (!factByKey.has(fact.key)) factByKey.set(fact.key, fact);
+    const existing = factsByKey.get(fact.key) ?? [];
+    existing.push(fact);
+    factsByKey.set(fact.key, existing);
   }
 
   for (const check of configuration.consistencyChecks ?? []) {
@@ -666,14 +698,36 @@ export function evaluateCompleteness(input: EvaluateCompletenessInput): Complete
     }
 
     const answer = snapshot.answers[check.answerField];
-    const fact = factByKey.get(check.documentFactKey);
-    if (isBlank(answer) || !fact) {
+    const candidates = factsByKey.get(check.documentFactKey) ?? [];
+    if (isBlank(answer) || candidates.length === 0) {
       consistencyNotEvaluated.push(
-        !fact
+        candidates.length === 0
           ? `"${check.label}" was not compared: no extracted value is on file for ${check.documentFactKey}.`
           : `"${check.label}" was not compared: the application answer "${check.answerField}" is absent.`,
       );
       continue;
+    }
+    const fact = candidates[0];
+    if (candidates.length > 1) {
+      const signatures = new Set(
+        candidates.map((candidate) => `${String(candidate.value).trim().toLowerCase()}|${normalizeUnit(candidate.unit) ?? ""}`),
+      );
+      if (signatures.size > 1) {
+        const listing = candidates
+          .map((candidate) => `${String(candidate.value)}${candidate.unit ? ` ${candidate.unit}` : ""}`)
+          .join("; ");
+        inconsistencies.push({
+          requirementKey: check.key,
+          kind: "consistency",
+          label: check.label,
+          status: "disagrees",
+          detail: `The document set contains ${candidates.length} different values for "${check.label}": ${listing}. They were not resolved by order. A person must confirm which value governs.`,
+          source: check.source,
+          requiresHumanVerification: true,
+        });
+        humanVerification.push(`Resolve the duplicate values recorded for "${check.label}".`);
+        continue;
+      }
     }
 
     const declaredUnit = normalizeUnit(check.unit);

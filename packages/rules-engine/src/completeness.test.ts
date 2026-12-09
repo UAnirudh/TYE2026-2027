@@ -224,6 +224,25 @@ describe("evaluateCompleteness", () => {
     expect(contractor.missingFields).toHaveLength(1);
   });
 
+  it("matches a numeric condition against a numeric answer stored as text", () => {
+    const report = evaluateCompleteness({
+      configuration: configuration({
+        fields: [
+          field("permit_count", {
+            requiredWhen: { op: "equals", field: "kind", value: 2 },
+          }),
+        ],
+      }),
+      snapshot: snapshot({ answers: { kind: "2.0" } }),
+    });
+
+    // If the condition were compared as text, "2.0" would not equal 2 and the
+    // requirement would be silently dropped as not applicable.
+    expect(report.requirementsApplicable).toBe(1);
+    expect(report.requirementsNotApplicable).toBe(0);
+    expect(report.missingFields).toHaveLength(1);
+  });
+
   it("marks a conditional requirement undetermined when its controlling answer is absent", () => {
     const report = evaluateCompleteness({
       configuration: configuration({
@@ -339,6 +358,64 @@ describe("evaluateCompleteness", () => {
     expect(report.outcome).toBe("complete");
   });
 
+  it("records duplicate document facts with different values instead of choosing one by order", () => {
+    const report = evaluateCompleteness({
+      configuration: configuration({
+        consistencyChecks: [
+          {
+            key: "area_matches",
+            label: "Building area",
+            answerField: "proposed_building_area_sqft",
+            documentFactKey: "proposed_building_area_sqft",
+            unit: "sqft",
+            source: SOURCE,
+          },
+        ],
+      }),
+      snapshot: snapshot({
+        answers: { proposed_building_area_sqft: 2000 },
+        facts: [
+          { key: "proposed_building_area_sqft", value: 2000, unit: "sqft", documentId: "doc_a" },
+          { key: "proposed_building_area_sqft", value: 2200, unit: "sqft", documentId: "doc_b" },
+        ],
+      }),
+    });
+
+    expect(report.outcome).toBe("needs_human_review");
+    expect(report.potentialInconsistencies).toHaveLength(1);
+    expect(report.potentialInconsistencies[0]?.detail).toContain("different values");
+    expect(report.potentialInconsistencies[0]?.detail).toContain("2000");
+    expect(report.potentialInconsistencies[0]?.detail).toContain("2200");
+    expect(report.potentialInconsistencies[0]?.detail).toContain("not resolved by order");
+  });
+
+  it("accepts duplicate facts that state the same value", () => {
+    const report = evaluateCompleteness({
+      configuration: configuration({
+        consistencyChecks: [
+          {
+            key: "area_matches",
+            label: "Building area",
+            answerField: "proposed_building_area_sqft",
+            documentFactKey: "proposed_building_area_sqft",
+            unit: "sqft",
+            source: SOURCE,
+          },
+        ],
+      }),
+      snapshot: snapshot({
+        answers: { proposed_building_area_sqft: 2000 },
+        facts: [
+          { key: "proposed_building_area_sqft", value: 2000, unit: "sqft", documentId: "doc_a" },
+          { key: "proposed_building_area_sqft", value: 2000, unit: "sqft", documentId: "doc_b" },
+        ],
+      }),
+    });
+
+    expect(report.outcome).toBe("complete");
+    expect(report.potentialInconsistencies).toHaveLength(0);
+  });
+
   it("records a comparison it could not perform instead of claiming consistency", () => {
     const report = evaluateCompleteness({
       configuration: configuration({
@@ -406,6 +483,31 @@ describe("evaluateCompleteness", () => {
 
     expect(report.consistencyNotEvaluated).toHaveLength(0);
     expect(report.potentialInconsistencies).toHaveLength(0);
+  });
+
+  it("refuses an empty configuration instead of reporting a meaningless complete", () => {
+    const report = evaluateCompleteness({
+      configuration: configuration({ fields: [], documents: [] }),
+      snapshot: snapshot(),
+    });
+
+    expect(report.outcome).toBe("configuration_invalid");
+    expect(report.configurationIssues[0]?.code).toBe("empty_configuration");
+    expect(report.requirementsTotal).toBe(0);
+  });
+
+  it("does not treat a failed document as available", () => {
+    const report = evaluateCompleteness({
+      configuration: configuration({
+        documents: [{ key: "site_plan", label: "Site plan", categories: ["site_plan"], source: SOURCE }],
+      }),
+      snapshot: snapshot({
+        documents: [{ id: "doc_1", category: "site_plan", processingStatus: "failed", version: 1, superseded: false }],
+      }),
+    });
+
+    expect(report.outcome).toBe("needs_human_review");
+    expect(report.undeterminedRequirements[0]?.status).toBe("not_processed");
   });
 
   it("refuses a configuration with duplicate requirement keys", () => {

@@ -28,9 +28,35 @@ test("the completeness panel runs and caches against a seeded permit", async ({ 
   await page.getByRole("button", { name: "Run completeness check" }).click();
   const firstResponse = await first;
   expect(firstResponse.status()).toBe(200);
-  const firstBody = (await firstResponse.json()) as { cached: boolean; report?: { outcome?: string } };
+  const firstBody = (await firstResponse.json()) as {
+    checkId?: string;
+    cached: boolean;
+    report?: {
+      outcome?: string;
+      missingDocuments?: { requirementKey: string }[];
+      potentialInconsistencies?: unknown[];
+      undeterminedRequirements?: unknown[];
+      consistencyNotEvaluated?: unknown[];
+    };
+  };
   expect(firstBody.cached).toBe(false);
-  expect(firstBody.report?.outcome).toBeTruthy();
+  // permit_011 is the RALT candidate with a current site plan and floor plan.
+  // Both required documents are present, but a configured value comparison has
+  // no extracted counterpart, so the report must say a person is needed rather
+  // than show a green complete.
+  expect(firstBody.report?.outcome).toBe("needs_human_review");
+  expect(firstBody.report?.missingDocuments).toHaveLength(0);
+  const unresolved =
+    (firstBody.report?.potentialInconsistencies?.length ?? 0) +
+    (firstBody.report?.undeterminedRequirements?.length ?? 0) +
+    (firstBody.report?.consistencyNotEvaluated?.length ?? 0);
+  expect(unresolved).toBeGreaterThan(0);
+
+  // The GET route must return the same stored report.
+  const stored = await page.request.get("/api/v1/permits/permit_011/completeness");
+  expect(stored.status()).toBe(200);
+  const storedBody = (await stored.json()) as { latest?: { checkId?: string } };
+  expect(storedBody.latest?.checkId).toBe(firstBody.checkId);
 
   await expect(page.getByText(/Checked /)).toBeVisible();
   await expect(page.getByText("Requirements met", { exact: true })).toBeVisible();

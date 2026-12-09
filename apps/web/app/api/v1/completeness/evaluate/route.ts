@@ -1,6 +1,6 @@
 import { completenessEvaluationSchema } from "@civiclayer/contracts";
 import { ApiError, apiHandler, assertSameOrigin, json, rateLimitRequest, readJson, requireApiPermission } from "@/lib/api";
-import { nowIso } from "@civiclayer/database";
+import { appendAuditEvent, nowIso } from "@civiclayer/database";
 import { evaluateCompletenessSnapshot } from "@/lib/completeness";
 
 export const runtime = "nodejs";
@@ -44,6 +44,25 @@ export const POST = apiHandler(async (request) => {
       documentId: fact.documentId,
       page: fact.page ?? null,
     })),
+  });
+
+  // Usage is recorded as an audit event with counts only. No document content,
+  // answer values, or external identifiers are stored. There is no billing
+  // meter or per-client quota beyond the IP rate limit.
+  appendAuditEvent({
+    municipalityId: session.municipalityId,
+    actorUserId: session.user.id,
+    actorRole: session.role,
+    action: "completeness.evaluated",
+    entityType: "completeness",
+    entityId: report.inputsFingerprint,
+    metadata: {
+      permitType: permitType.code,
+      outcome: report.outcome,
+      missingFields: report.missingFields.length,
+      missingDocuments: report.missingDocuments.length,
+      persisted: false,
+    },
   });
 
   return json({

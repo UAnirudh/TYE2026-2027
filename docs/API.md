@@ -341,7 +341,9 @@ still queued, the handler drains up to two jobs first. The result is stored unde
 ```
 
 Outcomes are `complete`, `incomplete`, `needs_human_review`, and `configuration_invalid`. `complete` means the configured
-fields and documents are present and no configured comparison disagreed. It is not a compliance finding.
+fields and documents are present and no configured comparison disagreed. It is not a compliance finding. A stored
+report is returned with `stale` and `staleReason`; it is marked stale when the current answers, documents, or
+configuration no longer match its fingerprint, and a clean report is never shown as current after that.
 
 ### `POST /completeness/evaluate`
 

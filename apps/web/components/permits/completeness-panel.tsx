@@ -26,18 +26,28 @@ const STATUS_LABELS: Record<CompletenessItem["status"], string> = {
   invalid_value: "Not an accepted value",
   undetermined: "Cannot determine",
   disagrees: "Values disagree",
-  unverified: "Not verified",
 };
+
+/** Render a citation link only for http(s). A citation URL becomes editable later. */
+function safeHttpUrl(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 export function completenessOutcomeLabel(outcome: CompletenessOutcome): string {
   return OUTCOME_LABELS[outcome];
 }
 
-function ItemGroup({ title, items, tone }: { title: string; items: CompletenessItem[]; tone: "warning" | "danger" | "info" }) {
+function ItemGroup({ title, items, tone }: { title: string; items: CompletenessItem[]; tone: "warning" | "danger" }) {
   if (items.length === 0) return null;
   const toneClass =
-    tone === "danger" ? "border-danger/20 bg-danger-soft/30" : tone === "warning" ? "border-warning/20 bg-warning-soft/30" : "border-line bg-surface-2/50";
-  const iconClass = tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : "text-info";
+    tone === "danger" ? "border-danger/20 bg-danger-soft/30" : "border-warning/20 bg-warning-soft/30";
+  const iconClass = tone === "danger" ? "text-danger" : "text-warning";
   return (
     <section aria-labelledby={`completeness-${title.replace(/\s+/g, "-").toLowerCase()}`}>
       <h3
@@ -99,6 +109,7 @@ export function CompletenessPanel({
   disabledReason?: string;
 }) {
   const report: CompletenessReport | null = latest?.report ?? null;
+  const stale = latest?.stale ?? false;
 
   return (
     <Card>
@@ -109,10 +120,15 @@ export function CompletenessPanel({
             Application completeness
           </CardTitle>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Compares stored answers and documents with the approved permit-type configuration. Not a compliance review.
+            Compares stored answers and documents with the permit-type configuration recorded by the municipality. Not a
+            compliance review.
           </p>
         </div>
-        {report ? <Badge tone={OUTCOME_TONES[report.outcome]}>{OUTCOME_LABELS[report.outcome]}</Badge> : <Badge tone="neutral">Not run</Badge>}
+        {report ? (
+          stale ? <Badge tone="warning">Out of date</Badge> : <Badge tone={OUTCOME_TONES[report.outcome]}>{OUTCOME_LABELS[report.outcome]}</Badge>
+        ) : (
+          <Badge tone="neutral">Not run</Badge>
+        )}
       </CardHeader>
       <CardContent className="space-y-4">
         {!report ? (
@@ -135,6 +151,13 @@ export function CompletenessPanel({
                 configuration {report.configurationVersion.slice(0, 26)}…
               </code>
             </div>
+
+            {stale ? (
+              <p role="status" className="rounded-md border border-warning/30 bg-warning-soft/40 px-3 py-2 text-xs text-ink">
+                <span className="font-medium">This report is out of date.</span>{" "}
+                {latest?.staleReason ?? "The inputs changed after this check."} The figures below describe the previous inputs.
+              </p>
+            ) : null}
 
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Metric label="Requirements met" value={`${report.requirementsSatisfied}/${report.requirementsApplicable}`} />
@@ -237,10 +260,10 @@ export function CompletenessPanel({
                     {source.citation ? (
                       <p className="mt-1 text-2xs text-ink-muted">
                         § {source.citation.sectionNo} — “{source.citation.text}”
-                        {source.citation.sourceUrl ? (
+                        {safeHttpUrl(source.citation.sourceUrl) ? (
                           <>
                             {" "}
-                            <a className="text-brand hover:underline" href={source.citation.sourceUrl} target="_blank" rel="noreferrer noopener">
+                            <a className="text-brand hover:underline" href={safeHttpUrl(source.citation.sourceUrl) ?? "#"} target="_blank" rel="noreferrer noopener">
                               Open source
                             </a>
                           </>

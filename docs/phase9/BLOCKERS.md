@@ -22,6 +22,8 @@ more code.
 
 The completeness endpoint authenticates with the browser session cookie. There is no API key, OAuth client, service
 account, developer sandbox tenant, quota, or billing identity. A real integration cannot be issued a credential yet.
+Standalone evaluations now write one audit event with counts (basic usage evidence), but that is not a per-client meter
+or quota.
 
 Needed: an authentication design, key hashing and rotation, scoped permissions, per-client rate limits and usage
 records, and an authorised sandbox tenant.

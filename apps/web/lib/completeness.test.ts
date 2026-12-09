@@ -201,16 +201,34 @@ describe("runCompletenessCheck", () => {
       PERMIT,
     ]);
     const second = runCompletenessCheck({ permit: permit(), actorId: "user_cmp" });
-    const latest = readLatestCompletenessCheck(PERMIT, MUNI);
+    const latest = readLatestCompletenessCheck(permit());
 
     expect(latest?.checkId).toBe(second.checkId);
+    expect(latest?.stale).toBe(false);
     expect(latest?.checkId).not.toBe(first.checkId);
     expect(latest?.report.inputsFingerprint).toBe(second.report.inputsFingerprint);
   });
 
   it("does not return another municipality's report", () => {
     runCompletenessCheck({ permit: permit(), actorId: "user_cmp" });
-    expect(readLatestCompletenessCheck(PERMIT, "mun_other")).toBeNull();
+    expect(readLatestCompletenessCheck({ ...permit(), municipality_id: "mun_other" })).toBeNull();
+  });
+
+  it("marks a stored report stale when an answer changes before a re-run", () => {
+    const first = runCompletenessCheck({ permit: permit(), actorId: "user_cmp" });
+    run("UPDATE application_answers SET value = '2200' WHERE permit_id = ? AND field_key = 'proposed_building_area_sqft'", [
+      PERMIT,
+    ]);
+    const latest = readLatestCompletenessCheck(permit());
+
+    expect(latest?.checkId).toBe(first.checkId);
+    expect(latest?.stale).toBe(true);
+    expect(latest?.staleReason).toContain("changed after this check");
+
+    const second = runCompletenessCheck({ permit: permit(), actorId: "user_cmp" });
+    const refreshed = readLatestCompletenessCheck(permit());
+    expect(refreshed?.checkId).toBe(second.checkId);
+    expect(refreshed?.stale).toBe(false);
   });
 
   it("leaves the permit status and findings unchanged", () => {

@@ -22,12 +22,19 @@
 
 ## 3. Features repaired
 
-- Fixed the README's stale test counts (138/17 → the measured 205/22).
+- Fixed the README's stale test counts (138/17 → the measured 211/22).
 - The engine tests exposed a real design defect during development: a conditional requirement with `required: false`
   was treated as satisfied when its condition became true. The engine now treats a true condition as making the field
   required, and a test covers it.
 - Unit comparison originally treated `sq ft` and `sqft` as different units and refused a valid comparison. Units are
   now normalised by meaning; `ft` and `m` still refuse.
+- The independent audit reproduced three wrong-result paths, all now fixed and tested: duplicate document facts were
+  resolved by row order, numeric conditions compared `"2.0"` with `2` as text, and a stored report stayed green after
+  its inputs changed.
+- An empty configuration returned `complete` with 0/0. It now returns `configuration_invalid`.
+- The permit overview checklist treated a queued document as present while the completeness engine did not. It now
+  requires a current, processed version and labels processing and failure states.
+- Citation URLs are rendered only when they are `http:` or `https:`, ahead of citations becoming configurable.
 
 ## 4. New functionality
 
@@ -37,7 +44,7 @@
 | Stored checks and configuration assembly | `apps/web/lib/completeness.ts`, `completeness_checks` table |
 | Stored-report API | `apps/web/app/api/v1/permits/[id]/completeness/route.ts` |
 | Standalone API | `apps/web/app/api/v1/completeness/evaluate/route.ts` |
-| Staff panel | `apps/web/components/permits/completeness-panel.tsx`, `completeness-runner.tsx` |
+| Staff panel with stale-input detection | `apps/web/components/permits/completeness-panel.tsx`, `completeness-runner.tsx` |
 | Permit tab and header badge | `apps/web/app/staff/permits/[permitId]/page.tsx` |
 
 ## 5. Technical debt removed
@@ -78,15 +85,15 @@ versioning, and no measured onboarding effort.
 
 ## 11. Performance measurements
 
-- Unit suite: 205 tests in 2.6 s.
-- Browser suite: 11 tests in 33.0 s against a fresh seed and production build.
+- Unit suite: 211 tests in 2.5 s.
+- Browser suite: 11 tests in 26.4 s against a fresh seed and production build.
 - Completeness evaluation is synchronous and in-memory; no separate latency benchmark was run.
 - No load, concurrency, large-document, or database-scale measurement was made.
 
 ## 12. Security findings
 
 - The new endpoints resolve the tenant from the session, call `ensurePermitAccess`, use same-origin checks, and apply
-  rate limits.
+  rate limits. The standalone evaluation writes an audit event with counts only.
 - A browser/API test proves another municipality's permit type returns 404 and an applicant cannot call the standalone
   evaluator.
 - Auditors are read-only on the permit endpoint.

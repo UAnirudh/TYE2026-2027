@@ -96,3 +96,43 @@ the readiness panel report “Ready to submit” with the disclaimer that it is 
 - No load test, concurrency test, accessibility audit, screen-reader pass, visual regression, penetration test, restore
   drill, or hosted deployment check.
 - No external model provider test.
+
+## Phase 13 continuation (2026-12-09)
+
+This addendum covers the explicit architectural drawing model. The counts above describe earlier slices only.
+
+| Check | Command | Result | Exit |
+| --- | --- | --- | --- |
+| Lint | `bun run lint` | No errors, no warnings (`--max-warnings=0`) | 0 |
+| Typecheck | `node ./node_modules/typescript/bin/tsc -p apps/web/tsconfig.json --noEmit` | No diagnostics | 0 |
+| Unit and component | `node ./node_modules/vitest/vitest.mjs run` | **259 passed in 28 files** | 0 |
+| Drawing benchmark | `./node_modules/.bin/tsx scripts/drawing-benchmark.ts` | 8 synthetic pages; 21/21 length dimensions, 6/6 references, 8/8 sheet-identity labels (7 sheets identified), 9/9 ratio/slope lines ignored, 1 inferred title; precision and recall 1.00 | 0 |
+| Production build | `bun run build` | Compiled; `/staff/permits/[permitId]/review` 12 kB / 185 kB first load | 0 |
+| Browser and API | `./node_modules/.bin/playwright test` | **15 passed in 28.4 s** | 0 |
+
+New unit coverage:
+
+- `packages/document-intelligence/src/drawing/dimensions.test.ts` — 19 tests for feet/inches and fractions, decimal
+  feet, inches, metric values, dual units, OCR quote variants, labels, boundary values, invalid formats, ambiguous
+  annotations, ratios, slopes, pitches, per-foot rates, bearings, areas, and rejection reasons.
+- `packages/document-intelligence/src/drawing/model.test.ts` — 8 tests for sheet identity, index-inferred titles,
+  measurements, rejected values, explicit references, unresolved targets, relationships, warnings, determinism, and the
+  8-page synthetic benchmark.
+- `apps/web/lib/drawing.test.ts` — 3 tests over generated PDFs through `extractPdf` and `normalizeBoxes`.
+
+New browser and API coverage: `tests/e2e/drawing-intelligence.spec.ts` — 2 tests. The first opens the review workbench
+for seeded permit `BLD-2026-0011`, selects the Drawing tab, sees the sheet identity and an explicit dimension, selects
+the dimension, and confirms the panel announces its page and label. The seeded plan is one page, so a page change and
+reference navigation are not exercised. The second requests the drawing model as Cedarbrook staff and confirms a
+Brightwater document returns 404.
+
+**Limitation:** all benchmark pages are synthetic. No real drawing set, OCR path, vector geometry, scale calibration,
+keyboard/screen-reader pass, or visual review of the highlight overlay was tested. The benchmark's 21 length dimensions
+exclude the roof pitch and per-foot slope by design; both are counted in the 9 ignored ratio/slope lines. The 1.00
+figures are not real-world accuracy.
+
+## Not run in this continuation
+
+- Full load, concurrency, accessibility, security, restore, or hosted deployment checks.
+- Any external model provider or OCR service.
+- A real municipal drawing set or an authorised pilot evaluation.

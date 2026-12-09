@@ -2,7 +2,7 @@
   "registry_version": "1.0",
   "generated_at": "2026-12-09",
   "baseline_commit": "fabf811",
-  "phase": "Phase 7 Milestone 1 — product verification, extended by Phase 8, the Phase 9 completeness slice, and the Phase 12 applicant-readiness slice",
+  "phase": "Phase 7 Milestone 1 — product verification, extended by Phase 8, the Phase 9 completeness slice, the Phase 12 applicant-readiness slice, and the Phase 13 explicit drawing-model slice",
   "scope": "Capabilities present in this repository at the baseline commit, classified from source inspection and the checks run on 2026-12-09. No capability is staging-verified or production-validated: there is no hosted deployment, no authorised municipal data, and no external model provider.",
   "status_legend": {
     "verified": "Exercised by an automated test or scripted check that ran against this working tree, with the command recorded.",
@@ -31,7 +31,9 @@
     { "command": "bun run lint", "date": "2026-12-09", "result": "exit 0, no warnings, after the applicant-readiness slice", "exit_code": 0 },
     { "command": "tsc -p apps/web/tsconfig.json --noEmit", "date": "2026-12-09", "result": "exit 0", "exit_code": 0 },
     { "command": "vitest run", "date": "2026-12-09", "result": "229 passed in 25 files, including 8 readiness tests, 2 configuration-fallback tests, and a 20-case synthetic benchmark", "exit_code": 0 },
-    { "command": "playwright test", "date": "2026-12-09", "result": "13 passed in 29.4s against a fresh isolated seed and production build, including applicant readiness, the Documents-step missing-document panel, no stored report, cross-tenant 404, and the readiness panel inside the wizard", "exit_code": 0 }
+    { "command": "playwright test", "date": "2026-12-09", "result": "13 passed in 29.4s against a fresh isolated seed and production build, including applicant readiness, the Documents-step missing-document panel, no stored report, cross-tenant 404, and the readiness panel inside the wizard", "exit_code": 0 },
+    { "command": "vitest run", "date": "2026-12-09", "result": "259 passed in 28 files, including 19 dimension-parser tests, 8 drawing-model tests, 3 generated-PDF drawing tests, and an 8-page synthetic benchmark (21 length dimensions, 9 ignored ratio/slope lines)", "exit_code": 0 },
+    { "command": "playwright test", "date": "2026-12-09", "result": "15 passed in 28.4s against a fresh isolated seed and production build, including the drawing panel, dimension selection and announcement, and a cross-tenant drawing 404", "exit_code": 0 }
   ],
   "capabilities": [
     {
@@ -696,6 +698,19 @@
       "security_implications": "The pre-check uses the session and ensurePermitAccess, asserts same origin, and applies a rate limit. An applicant sees only their own permit; a cross-tenant call returns 404. The mapper is pure and calls no model. No document content or other tenant data is returned.",
       "customer_value": "Gives an applicant specific, explainable guidance before submission without a second rule set or a model dependency.",
       "remaining_work": ["Check keyboard and screen-reader behaviour of the Documents-step panel", "Use the same configuration for the Documents-step hard gate", "Measure against an authorised municipal checklist"]
+    },
+    {
+      "id": "CAP-INT-04",
+      "name": "Explicit text-layer architectural drawing model and review panel",
+      "implementation_status": "partially_verified",
+      "source_files": ["packages/document-intelligence/src/drawing/types.ts", "packages/document-intelligence/src/drawing/dimensions.ts", "packages/document-intelligence/src/drawing/model.ts", "packages/document-intelligence/src/drawing/benchmark.ts", "packages/document-intelligence/src/drawing/benchmark-fixtures.ts", "apps/web/app/api/v1/documents/[id]/drawing/route.ts", "apps/web/components/review/drawing-intelligence-panel.tsx", "apps/web/components/review/review-workbench.tsx"],
+      "test_coverage": { "automated": ["packages/document-intelligence/src/drawing/dimensions.test.ts — 19 tests for feet/inches, fractions, decimal feet, inches, metric values, dual units, OCR quote variants, labels, boundary values, invalid formats, ambiguous annotations, ratios, slopes, pitches, per-foot rates, bearings, areas, and rejection reasons", "packages/document-intelligence/src/drawing/model.test.ts — 8 tests for sheet identity, index-inferred titles, measurements, rejected values, explicit references, unresolved targets, relationships, warnings, determinism, and the 8-page synthetic benchmark", "apps/web/lib/drawing.test.ts — 3 tests over generated PDFs through extractPdf and normalizeBoxes", "tests/e2e/drawing-intelligence.spec.ts — 2 tests for the review panel, dimension selection and announcement, and a cross-tenant 404"], "gaps": "Only eight synthetic pages and three generated-PDF fixtures. No authorised plan set, OCR path, vector geometry, vision, scale calibration, revision-aware comparison, keyboard test, screen-reader test, visual review of the highlight overlay, or multi-page navigation assertion; the seeded browser fixture is one page with no references." },
+      "last_successful_verification": { "date": "2026-12-09", "method": "Unit suite, generated-PDF tests, the synthetic benchmark, a production build, and a Chromium panel run against a fresh isolated seed", "command": "vitest run && tsx scripts/drawing-benchmark.ts && bun run build && playwright test" },
+      "external_dependencies": ["An authorised municipal plan set or a licensed drawing dataset; an OCR/vector pipeline for scanned sheets"],
+      "known_defects": ["Reads text layers only; scanned sheets abstain", "Dimensions are printed text values, not geometry measurements", "No symbol, room, section, or revision recognition", "The panel has no keyboard or screen-reader verification", "The 1.00 precision and recall come from hand-written synthetic labels", "The seeded browser fixture is one page with no references, so page transition and reference navigation are unproven"],
+      "security_implications": "The route requires a session, loads the document without returning it, resolves the permit, and calls ensurePermitAccess; a cross-tenant document returns 404. It is read-only, calls no model, writes no row or audit event, and returns only stored text-derived fields and normalised boxes. It echoes the document and version IDs and marks the model unverified; a page without a native text layer contributes no text or boxes. No real municipal data is present.",
+      "customer_value": "Gives a reviewer a navigable, evidence-linked summary of sheet identity, explicit dimensions, and stated references without a model dependency or a compliance claim.",
+      "remaining_work": ["Measure on an authorised plan set and publish per-type precision and recall", "Add OCR and vector extraction with per-object provenance", "Use the model in revision comparison and fact reconciliation", "Add a multi-page seeded drawing and test page and reference navigation", "Verify keyboard, screen-reader, and highlight-overlay behaviour"]
     }
   ]
 }

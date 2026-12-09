@@ -218,3 +218,65 @@ real municipal checklist.
 | Unit and component | **229 passed in 25 files** |
 | Production build | exit 0; `/portal/apply` 9.16 kB, 179 kB first load |
 | Browser and API | **13 passed in 29.4 s** |
+
+---
+
+## 7. Phase 13 continuation — explicit architectural drawing model
+
+Added on 2026-12-09. This section records only the delta. It is a text-layer model, not OCR or geometry extraction.
+
+### 7.1 What changed
+
+- `packages/document-intelligence/src/drawing/dimensions.ts` parses explicit architectural dimensions: feet and inches
+  with fractions, decimal feet, inches with OCR quote variants, metric values, and dual-unit annotations. It normalises
+  the canonical value to millimetres and preserves the raw text, label, system, alternates, and page box. It rejects bare
+  numbers, scale ratios, bearings, areas, and unlabelled pairs, and exposes the rejection reason.
+- `packages/document-intelligence/src/drawing/model.ts` builds a deterministic sheet model from page text and boxes:
+  title-block identity, drawing-index entries, measurements, rejected values, explicit sheet/detail/section/elevation
+  references, relationships, warnings, and stats. A missing sheet title can come from a unique index entry and is marked
+  `index_inferred`; unresolved references stay unresolved. The model echoes the stored document and version IDs and
+  marks every object `verificationStatus: "unverified"`.
+- `packages/document-intelligence/src/drawing/benchmark.ts` and `benchmark-fixtures.ts` measure the parser against eight
+  hand-labelled synthetic pages. `scripts/drawing-benchmark.ts` and the `benchmark:drawing` package script expose it.
+- `GET /api/v1/documents/:id/drawing` returns the model for one stored version, with `documentId` and `versionId` in
+  the response. A page without a native text layer contributes no text or boxes, so stored text cannot be relabelled as
+  native. It is session-scoped, checks permit access, and is read-only: no model call, no write, no audit event, no
+  status change.
+- `apps/web/components/review/drawing-intelligence-panel.tsx` adds a Drawing tab to the review workbench. It shows sheet
+  identity, statistics, measurements, references, index entries, rejected values, and warnings. Selecting a measurement
+  asks the viewer to open its source page and highlight its stored box; selecting a resolved reference asks the viewer
+  to open the target sheet. The browser fixture is one page with no references, so the page change and reference
+  navigation are not proven there.
+- Automated coverage: 19 dimension-parser tests, 8 drawing-model tests including the benchmark, 3 generated-PDF tests
+  through the real extractor, and 2 Playwright tests for the panel and a cross-tenant 404.
+
+### 7.2 Measured result
+
+```json
+{"dataset":"synthetic-hand-labelled-v1","pages":8,"measurements":{"expected":21,"extracted":21,"matched":21,"precision":1,"recall":1},"references":{"expected":6,"extracted":6,"matched":6,"precision":1,"recall":1,"unresolved":0},"sheets":{"expected":8,"matched":8,"accuracy":1},"titlesFromIndex":{"expected":1,"matched":1},"ocrTextMeasurements":{"expected":2,"matched":2},"rejectedMeasurements":0,"ignoredRatioLines":{"expected":9,"actual":9,"matched":true},"contradictions":0,"indexEntries":6,"limitations":"Eight synthetic pages written by the repository authors. It measures this parser against its own labels and is not evidence of real-world drawing accuracy."}
+```
+
+The benchmark measures the parser against labels written by the same authors. It is regression evidence, not municipal
+accuracy. `ocrTextMeasurements` means dimension strings with OCR-like quote variants in the text layer; no OCR was run.
+The `sheets` figure counts page labels, including one page that is correctly unnumbered; `stats.sheetsIdentified` is 7 of
+8. The 9 ignored ratio/slope lines are scale notes, the roof pitch, and the per-foot slope; none became a length.
+
+### 7.3 Verified and unverified
+
+Verified: every dimension format above, boundary and invalid formats, dual-unit disagreement preservation, rejection
+reasons, slope/pitch/per-foot exclusion counted as ignored, sheet identity from a title block and from the index,
+explicit references, unresolved targets, deterministic output, the generated-PDF path, the API's tenant boundary, and
+the panel's sheet/dimension rendering and selection announcement in Chromium.
+
+Not verified: no authorised or real drawing set was parsed. Scanned sheets are not read. No vector geometry, symbol or
+room recognition, scale calibration, or revision-aware drawing comparison exists. Keyboard and screen-reader behaviour
+of the panel was not tested, and the highlight overlay was not visually reviewed. The browser fixture is one page with
+no references, so a page change and reference navigation are unproven. The benchmark is eight synthetic pages. No
+professional engineering or code-compliance conclusion is made or implied.
+
+### 7.4 Next work
+
+- Measure the parser on an authorised plan set and record precision and recall per drawing type.
+- Add OCR and vector extraction with per-object provenance, keeping native text as the preferred source.
+- Use the drawing model in revision comparison and fact reconciliation before extending its scope.
+- Complete the regulatory applicability and exception work that Phase 13's Milestone 3 still requires.

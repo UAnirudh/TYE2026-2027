@@ -14,3 +14,7 @@ export * from "./retrieval/embeddings";
 export * from "./retrieval/chunk";
 export * from "./retrieval/search";
 export * from "./evaluate";
+export * from "./drawing/types";
+export * from "./drawing/dimensions";
+export * from "./drawing/model";
+export * from "./drawing/benchmark";

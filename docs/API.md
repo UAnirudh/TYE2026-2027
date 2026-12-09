@@ -1,8 +1,8 @@
 # API
 
 **Snapshot: 2026-12-09.** This document lists the route handlers present in `apps/web/app/api/v1` at that time. The
-application is under active construction; the file tree is authoritative if this list drifts. The completeness section
-was added and exercised by tests on 2026-12-09; earlier sections were not re-audited in that pass. There is **no generated
+application is under active construction; the file tree is authoritative if this list drifts. The completeness and drawing sections
+were added and exercised by tests on 2026-12-09; earlier sections were not re-audited in that pass. There is **no generated
 OpenAPI specification** in this repository.
 
 Base path: `/api/v1`. All responses are JSON unless noted, with `cache-control: no-store` and an `x-request-id` header.
@@ -72,8 +72,8 @@ Application-level limits are keyed by scope and client IP, stored in `rate_limit
 
 ## 2. Endpoints present
 
-These handlers exist in the tree. Presence is not proof of correctness: there are no API tests and this documentation
-pass did not execute them.
+These handlers exist in the tree. Presence is not proof of correctness: there is no dedicated request-level API suite,
+and this documentation pass did not execute them. Some routes are exercised by the Playwright suite.
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
@@ -96,8 +96,10 @@ pass did not execute them.
 | POST | `/workflows/:id/test` | `workflow.read` | Deterministic dry run with simulated waits |
 | POST | `/evaluations/run` | `evaluation.manage` | Run the rule-engine evaluation for a dataset |
 
-The master brief's permit, document, finding, correction, knowledge-source, inspection, audit, and agent endpoints are
-**not implemented**. Do not call them; they will 404. See section 6.
+The tree also contains permit, document, review-run, finding-disposition, correction, inspection, assignment, message,
+and export handlers. Sections 6 and 7 document the newer completeness and drawing routes; the route list in
+[`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md) is the broader inventory. Knowledge-source
+authoring, audit-event listing, signed upload URLs, and a developer API are **not implemented**.
 
 ---
 
@@ -430,39 +432,52 @@ account, developer sandbox, or usage meter. A machine integration cannot be issu
 
 ---
 
-## 7. Not implemented (roadmap, not current API)
+## 7. Drawing intelligence
+
+### `GET /documents/:id/drawing`
+
+Requires a session and read access to the document's permit. Returns a read-only, deterministic model of the stored
+page text for one document version. It does not run OCR, call a model, write a row, or change a permit. `?version=`
+selects a stored version; without it, the current version is used. Another tenant's document returns 404. A document
+with no stored version returns 404.
+
+Response keys: `schemaVersion`, `documentId`, `versionId`, `verificationStatus`, `pageCount`, `sheets[]`,
+`indexEntries[]`, `relationships[]`, `warnings[]`, `stats`, and `disclaimer`. The response echoes the stored document and
+version IDs; `verificationStatus` is `unverified` because no person or external method has checked the objects. Each
+sheet has `pageNo`, `sheetNumber`, `title`, `titleSource`, `regions[]`, `measurements[]`,
+`rejectedMeasurements[]`, `references[]`, and `warnings[]`. A measurement has `raw`, `label`, `display`, `millimetres`,
+`system`, `alternates`, `contradiction`, `box`, and `method`. A reference has `raw`, `targetSheetNumber`, `kind`,
+`resolved`, and an optional target page. Boxes are normalised page rectangles for evidence navigation.
+
+`millimetres` is the canonical value derived from the explicit text; `raw`, `display`, and `alternates` preserve what was
+printed. A dual-unit annotation that disagrees is one measurement with `contradiction: true`, not a silently chosen
+value. `titleSource` is `title_block`, `index_inferred`, or `none`. An unresolved reference remains in the response with
+`resolved: false`; it is never reconstructed. Scale, slope, pitch, grade, ratio, and per-foot lines are ignored and
+counted in `stats.ignoredRatioLines`; they are not parsed as lengths. `stats` and `warnings` count rejected values and
+unresolved targets. A page without a native text layer contributes no text or boxes; stored text is not relabelled as
+native.
+
+---
+
+## 8. Not implemented (roadmap, not current API)
 
 Do not assume these exist because the product brief lists them:
 
 ```text
-POST   /api/v1/permits
-GET    /api/v1/permits
-GET    /api/v1/permits/:id
-PATCH  /api/v1/permits/:id
 POST   /api/v1/permits/:id/submit
-POST   /api/v1/permits/:id/assign
-POST   /api/v1/permits/:id/transition
-POST   /api/v1/permits/:id/documents
-GET    /api/v1/permits/:id/documents
-POST   /api/v1/permits/:id/review-runs
-GET    /api/v1/permits/:id/findings
-PATCH  /api/v1/findings/:id/disposition
-POST   /api/v1/permits/:id/corrections
-POST   /api/v1/corrections/:id/respond
-POST   /api/v1/correction-items/:id/resolve
 POST   /api/v1/knowledge/search
 POST   /api/v1/knowledge/sources
 GET    /api/v1/audit-events
-POST   /api/v1/documents/file        (signed download/upload)
+POST   /api/v1/documents/file        (signed upload/download; individual files use GET /documents/:id/file)
 ```
 
-The server functions behind several of these exist (`createApplication`, `transitionPermit`, `assignPermit`,
-`runPermitReview`, `searchKnowledge`), but no HTTP handlers are present in this snapshot. The applicant portal and permit
-screens that would use them are also incomplete.
+Submission is performed by `POST /permits/:id/transition`, not a dedicated `/submit` route. Knowledge-source authoring,
+an audit-event list, signed upload URLs, webhooks, API keys, and agent tool execution are not implemented. Findings are
+returned by `GET /permits/:id`; there is no separate findings collection route.
 
 ---
 
-## 8. Versioning and compatibility
+## 9. Versioning and compatibility
 
 - The path is versioned (`/api/v1`). There is no deprecation policy yet.
 - JSON field names are camelCase at the API boundary and snake_case in the database; route handlers map explicitly.

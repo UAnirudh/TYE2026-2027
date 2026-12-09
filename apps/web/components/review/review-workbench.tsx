@@ -36,6 +36,7 @@ import {
 } from "@civiclayer/contracts";
 import { PdfViewer, type EvidenceBox } from "./pdf-viewer";
 import { FindingUncertaintyPanel } from "./finding-uncertainty-panel";
+import { DrawingIntelligencePanel } from "./drawing-intelligence-panel";
 import type { FindingUncertainty } from "@/lib/finding-uncertainty";
 
 interface Doc {
@@ -127,7 +128,13 @@ export function ReviewWorkbench({
   const [activeFindingId, setActiveFindingId] = React.useState<string | null>(initialFindingId);
   const [severityFilter, setSeverityFilter] = React.useState("all");
   const [dispositionFilter, setDispositionFilter] = React.useState("pending");
-  const [panelTab, setPanelTab] = React.useState<"findings" | "coverage">("findings");
+  const [panelTab, setPanelTab] = React.useState<"findings" | "coverage" | "drawing">("findings");
+  const [manualHighlight, setManualHighlight] = React.useState<{
+    documentId: string;
+    page: number;
+    box: EvidenceBox | null;
+    label: string;
+  } | null>(null);
   const [pages, setPages] = React.useState<{ pageNo: number; text: string }[] | null>(null);
   const [pagesLoading, setPagesLoading] = React.useState(false);
   const [running, setRunning] = React.useState(false);
@@ -176,6 +183,7 @@ export function ReviewWorkbench({
 
   function selectFinding(finding: Finding) {
     setActiveFindingId(finding.id);
+    setManualHighlight(null);
     if (finding.evidenceDocumentId) {
       setActiveDocumentId(finding.evidenceDocumentId);
       setViewVersionId(finding.evidenceVersionId ?? null);
@@ -293,6 +301,7 @@ export function ReviewWorkbench({
                     onClick={() => {
                       setActiveDocumentId(document.id);
                       setPage(1);
+                      setManualHighlight(null);
                     }}
                     aria-current={activeDocumentId === document.id ? "true" : undefined}
                     className={cn(
@@ -369,11 +378,13 @@ export function ReviewWorkbench({
               pageNumber={page}
               onPageChange={setPage}
               highlight={
-                activeFinding &&
-                activeFinding.evidenceDocumentId === activeDocument.id &&
-                (!activeFinding.evidenceVersionId || activeFinding.evidenceVersionId === effectiveVersionId)
-                  ? activeFinding.bbox
-                  : null
+                manualHighlight?.documentId === activeDocument.id && manualHighlight.page === page
+                  ? manualHighlight.box
+                  : activeFinding &&
+                      activeFinding.evidenceDocumentId === activeDocument.id &&
+                      (!activeFinding.evidenceVersionId || activeFinding.evidenceVersionId === effectiveVersionId)
+                    ? activeFinding.bbox
+                    : null
               }
               documentName={activeDocument.name}
               versionNo={activeDocument.versionNo}
@@ -381,6 +392,7 @@ export function ReviewWorkbench({
               onShowCurrentVersion={() => {
                 setViewVersionId(activeDocument.versionId);
                 setActiveFindingId(null);
+                setManualHighlight(null);
               }}
               pages={pages}
             />
@@ -411,6 +423,14 @@ export function ReviewWorkbench({
             </button>
             <button
               type="button"
+              onClick={() => setPanelTab("drawing")}
+              aria-pressed={panelTab === "drawing"}
+              className={cn("rounded px-2 py-1 text-xs font-medium", panelTab === "drawing" ? "bg-surface-2 text-ink" : "text-ink-subtle hover:text-ink")}
+            >
+              Drawing
+            </button>
+            <button
+              type="button"
               onClick={() => setPanelTab("coverage")}
               aria-pressed={panelTab === "coverage"}
               className={cn("rounded px-2 py-1 text-xs font-medium", panelTab === "coverage" ? "bg-surface-2 text-ink" : "text-ink-subtle hover:text-ink")}
@@ -419,7 +439,22 @@ export function ReviewWorkbench({
             </button>
           </div>
 
-          {panelTab === "findings" ? (
+          {panelTab === "drawing" ? (
+            <DrawingIntelligencePanel
+              documentId={activeDocument?.id ?? null}
+              versionId={effectiveVersionId}
+              pageNumber={page}
+              onSelect={(selection) => {
+                setPage(selection.pageNo);
+                setManualHighlight({
+                  documentId: activeDocument?.id ?? "",
+                  page: selection.pageNo,
+                  box: selection.box,
+                  label: selection.label,
+                });
+              }}
+            />
+          ) : panelTab === "findings" ? (
             <>
               <div className="flex items-center gap-1.5 border-b border-line px-2 py-1.5">
                 <select
@@ -572,7 +607,11 @@ export function ReviewWorkbench({
         <span>Permit {permitNumber} · {status.replace(/_/g, " ").toLowerCase()} · acting as {role.replace(/_/g, " ")}</span>
         <span className="inline-flex items-center gap-1">
           <Loader2 className={cn("h-3 w-3", pagesLoading ? "animate-spin" : "hidden")} aria-hidden />
-          {activeFinding?.bbox ? "Evidence region highlighted from extracted coordinates" : "Click a finding to jump to its evidence"}
+          {manualHighlight
+            ? `Selected ${manualHighlight.label} on page ${manualHighlight.page}.`
+            : activeFinding?.bbox
+              ? "Evidence region highlighted from extracted coordinates"
+              : "Click a finding to jump to its evidence"}
         </span>
       </div>
 

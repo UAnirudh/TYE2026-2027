@@ -352,3 +352,31 @@ it is not an approval, not a compliance result, and not a guarantee. Applicant-f
 hand-written synthetic cases.
 
 **Status.** Accepted.
+
+---
+
+## ADR-020 — Parse explicit drawing text deterministically; do not infer geometry or compliance
+
+**Context.** Phase 13 asks for a hierarchical architectural document model, sheet relationships, and precise dimension
+parsing. The repository has no OCR, CAD/vector parser, vision model, or calibrated drawing geometry. It does have native
+PDF text, line-level bounding boxes, and text-layer status for every stored page.
+
+**Decision.** Build the drawing model only from stored page text and boxes. Identify a sheet from an explicit title-block
+sheet number; if none exists, use a unique drawing-index entry and label the title `index_inferred`. Parse dimensions
+only from explicit dimension text with a unit or an explicit feet/inches mark, normalise the canonical value to
+millimetres, and preserve the raw text, label, unit system, alternates, and page box. Reject bare numbers, scale ratios,
+slopes, pitches, grades, per-foot rates, bearings, areas, and unlabelled pairs, and expose the rejection or ignore counts.
+Extract references only when a sheet number is
+stated with an explicit reference verb (`SEE`, `REFER TO`, `PER`, or a detail/section/elevation callout); unresolved
+targets stay marked as unresolved. Expose the model read-only through a session- and tenant-checked route and a review
+tab. The model echoes the stored document and version IDs and is marked unverified. It is computed on demand; it adds no
+table, job, model call, or audit event, and it cannot approve, deny, or decide code compliance.
+
+**Consequences.** The model works on text-layer PDFs and abstains on scanned sheets. Coordinates are text-box locations,
+not measured geometry; dimensions are the values printed on the sheet, not independently verified. Index-only titles,
+dual-unit disagreements, and unresolved references are visible instead of silently resolved. The synthetic benchmark
+(8 pages, 21 length dimensions, 6 references, 9 ignored ratio/slope lines) measures the parser against hand-written
+labels and is not evidence of real-world drawing accuracy. OCR, vector extraction, vision, scale calibration, and revision-aware drawing comparison
+remain future work.
+
+**Status.** Accepted; implemented for text layers.

@@ -1,3 +1,5 @@
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { expect, request, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 
 export const PASSWORD = process.env.DEMO_PASSWORD ?? "Demo!Passw0rd";
@@ -40,7 +42,9 @@ export async function signIn(page: Page, email: string): Promise<void> {
     if (attempt === 2) throw new Error(`Sign-in request for ${email} did not succeed.`);
   }
   await page.waitForURL(/\/(staff|portal)\/dashboard/, { timeout: 30_000 });
-  sessionCache.set(email, await page.context().storageState());
+  const state = await page.context().storageState();
+  sessionCache.set(email, state);
+  await writeCachedSession(email, state);
 }
 
 type StorageState = Awaited<ReturnType<APIRequestContext["storageState"]>>;
@@ -51,10 +55,44 @@ type StorageState = Awaited<ReturnType<APIRequestContext["storageState"]>>;
  * exercises the pages as that account.
  */
 const sessionCache = new Map<string, StorageState>();
+const SESSION_DIR = path.join(process.cwd(), "test-results", ".sessions");
+
+function sessionFile(email: string): string {
+  return path.join(SESSION_DIR, `${email.replace(/[^a-z0-9@._-]/gi, "_")}.json`);
+}
+
+/**
+ * Playwright starts a new worker for each test file, but the login endpoint is
+ * rate limited to ten requests a minute. Cache each account's storage state on
+ * disk so the suite does not sign in again from every file.
+ */
+async function readCachedSession(email: string): Promise<StorageState | null> {
+  try {
+    const info = await stat(sessionFile(email));
+    if (Date.now() - info.mtimeMs > 6 * 24 * 60 * 60 * 1000) return null;
+    return JSON.parse(await readFile(sessionFile(email), "utf8")) as StorageState;
+  } catch {
+    return null;
+  }
+}
+
+async function writeCachedSession(email: string, state: StorageState): Promise<void> {
+  try {
+    await mkdir(SESSION_DIR, { recursive: true });
+    await writeFile(sessionFile(email), JSON.stringify(state), "utf8");
+  } catch {
+    // A cache write failure must not fail the test.
+  }
+}
 
 async function sessionFor(email: string): Promise<StorageState> {
   const cached = sessionCache.get(email);
   if (cached) return cached;
+  const disk = await readCachedSession(email);
+  if (disk) {
+    sessionCache.set(email, disk);
+    return disk;
+  }
   const context = await request.newContext({ baseURL: testBaseUrl() });
   try {
     const response = await context.post("/api/v1/auth/login", {
@@ -64,6 +102,7 @@ async function sessionFor(email: string): Promise<StorageState> {
     expect(response.status(), `login failed for ${email}: ${await response.text()}`).toBe(200);
     const state = await context.storageState();
     sessionCache.set(email, state);
+    await writeCachedSession(email, state);
     return state;
   } finally {
     await context.dispose();

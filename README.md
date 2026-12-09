@@ -154,8 +154,9 @@ that `APP_ORIGIN` is currently a documented value, not read by the code; origin 
 | `bun run typecheck` | TypeScript project check |
 | `bun run build` | Production build |
 | `bun run start` | Start the production server |
-| `bun run test` | Vitest: **218 unit tests in 23 files** |
-| `bun run test:e2e` | Playwright: **8 tests** against a production build and a fresh isolated database on port 3210 |
+| `bun run test` | Vitest: **259 unit tests in 28 files** |
+| `bun run test:e2e` | Playwright: **15 tests** against a production build and a fresh isolated database on port 3210 |
+| `bun run benchmark:drawing` | Synthetic drawing benchmark: dimensions, references, and sheet identity |
 
 ### Demo accounts
 
@@ -236,6 +237,7 @@ Copy `.env.example` and adjust. The defaults run the full demo offline.
 - Evidence-first review pipeline: deterministic rules, citation gate, evidence validation, superseded findings,
   idempotent review runs, reviewer dispositions
 - PDF text + bounding-box extraction for text-based PDFs; signatures for PDF/PNG/JPEG; classification; field extraction
+- Text-layer drawing model: sheet identity, drawing-index entries, explicit dimensions in millimetres with the original text, stated cross-sheet references, and reviewer navigation; no OCR or geometry inference
 - Hybrid retrieval (FTS5 + hashed lexical vectors fused with reciprocal rank fusion)
 - Contextual assistant with citations, abstention, and prompt-injection detection
 - Durable job queue with retries, idempotency keys, and document/review job handlers
@@ -253,7 +255,9 @@ auth pages, platform console, and 311 workspace are now present. A deterministic
 application-versus-document disagreements) runs from the permit screen and from a standalone session-authenticated
 endpoint; it does not decide compliance, approve, or submit anything. The workbench, revision overlay, auth, permit, portal,
 and 311 routes were HTTP-checked, and the workbench/overlay were rendered in a browser; draft-to-issuance and
-correction-to-issuance are driven in a browser on separate applications. Business licensing, public records,
+correction-to-issuance are driven in a browser on separate applications. The review workbench also shows an explicit
+text-layer drawing model for sheet identity, dimensions, and stated sheet references; it does not read scanned drawings,
+measure geometry, or decide compliance. Business licensing, public records,
 forecasting/simulation/ROI, the developer API, and the
 security/AI-governance consoles are **not implemented**. The authoritative status is in
 [`docs/phase2/IMPLEMENTATION_STATUS.md`](docs/phase2/IMPLEMENTATION_STATUS.md); do not infer a capability from the
@@ -263,11 +267,12 @@ navigation design alone.
 
 ## Testing status
 
-The repository has 22 Vitest files (lifecycle/role gates, rules evaluation and applicability, workflow validation,
-evidence verification, uncertainty, the regulatory compiler, application completeness, metrics, and portal policy:
-**218 tests passing**) and 11 Playwright tests (cross-tenant isolation in both directions, an applicant draft carried
-through upload, pre-check, submission, intake, approval and issuance, the seeded correction-to-issuance lifecycle, four
-failure paths, the review page's evidence-conditions panel, and the completeness panel and API: **11 passing**). The E2E
+The repository has 28 Vitest files (lifecycle/role gates, rules evaluation and applicability, workflow validation,
+evidence verification, uncertainty, the regulatory compiler, application completeness, applicant readiness, the
+architectural drawing model, metrics, and portal policy: **259 tests passing**) and 15 Playwright tests (cross-tenant
+isolation in both directions, an applicant draft carried through upload, pre-check, submission, intake, approval and
+issuance, the seeded correction-to-issuance lifecycle, four failure paths, the review page's evidence-conditions panel,
+the completeness panel and API, and the drawing panel and cross-tenant route: **15 passing**). The E2E
 runner reseeds `data/e2e/` and serves a production build; it does not touch the normal demo database. See
 `docs/phase9/TEST_RESULTS.md` for the latest commands and outputs.
 

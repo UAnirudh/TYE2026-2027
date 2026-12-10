@@ -461,19 +461,25 @@ rule.
 **Decision.** Add a sealed assessment record for every rule-based finding. The record freezes the rule logic and version,
 the typed facts and their provenance, the applicability assessment, the citation snapshot with a hash of its text, the
 evidence pointer, the unresolved dependencies, and a `pending` disposition. `verifyAssessment` re-executes the frozen rule
-from the stored facts and checks the outcome, message, conditions, citation completeness and status, in-force dates, fact
-closure, applicability consistency, evidence-pointer completeness, and disposition legality. `verifySealedAssessment`
-also recomputes a SHA-256 content hash. The read model rechecks the links the pure verifier cannot see: permit and tenant,
-the current section text, the document version, and the page. The reviewer panel shows `Verified` or `Failed` with the
-failures and a minimal clarification plan. A record is never described as compliance, a legal proof, or a decision.
+from the stored facts and re-derives the applicability result and dependencies, then checks the outcome, message,
+conditions, citation completeness, status and a strict ISO effective date, fact closure, evidence-pointer completeness,
+and disposition legality. A malformed stored row returns `record_malformed`; it never throws. A record that claims a
+reviewer disposition is rejected. `verifySealedAssessment` also recomputes a SHA-256 content hash. The read model
+rechecks the links the pure verifier cannot see: permit and tenant, the current section text, the effective window, the
+document version, and the page. A changed current status is shown as a note, not a failure, because the record describes
+the version in force at submission. The reviewer panel shows `Record verified` or `Record failed` with the failures, the
+per-record notes, and a minimal clarification plan. The assessment route is staff-only; an applicant receives 403 even
+for their own permit, consistent with the portal's confirmed-findings-only policy. A reviewer may dismiss a failed
+record's finding but cannot confirm or modify it until the failures are resolved. A record is never described as
+compliance, a legal proof, or a decision.
 
 Three pure modules support the same layer: temporal resolution (which approved version was in force, with overlaps,
 missing dates, gaps, and stale citations reported to a person), bounded rule equivalence (a canonical threshold partition
 over the supported operators; `contains` and oversized domains return `undecided`), and minimal clarification planning
 (the smallest practical fact set, exact within a budget and otherwise a reported greedy cover).
 
-**Consequences.** Stored findings gain a new table and a small write cost; the 100-application run fell from 16.4 to
-13.96 applications/s, which is a developer measurement, not a capacity figure. The hash detects accidental or simple
+**Consequences.** Stored findings gain a new table and a small write cost; the 100-application run measured 14.12
+applications/s after the change (13.96 in an earlier run), which is a developer measurement, not a capacity figure. The hash detects accidental or simple
 tampering in the same database; it is not a signature, and an administrator who can rewrite the database can rewrite the
 hash too, as with the audit chain. A cross-document contradiction finding has no rule to re-execute, so it deliberately
 has no assessment record. The equivalence check is sound only for the supported expression language and is evidence for a

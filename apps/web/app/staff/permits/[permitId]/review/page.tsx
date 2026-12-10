@@ -124,6 +124,22 @@ export default async function ReviewWorkbenchPage({
         </div>
       </div>
 
+      {assessmentReport.summary.failed > 0 ? (
+        <div role="alert" className="rounded-control border border-danger/20 bg-danger-soft px-4 py-3 text-sm text-danger">
+          <p className="font-medium">
+            {assessmentReport.summary.failed} sealed assessment record
+            {assessmentReport.summary.failed === 1 ? " has" : "s have"} failed verification.
+          </p>
+          <p className="mt-1 text-xs">
+            Resolve the listed failures before confirming or modifying the linked findings. Dismissing a finding stays
+            available.{" "}
+            <a href="#assessment-records" className="underline">
+              Review assessment records
+            </a>
+          </p>
+        </div>
+      ) : null}
+
       <ReviewWorkbench
         permitId={permit.id}
         permitNumber={permit.permit_number}

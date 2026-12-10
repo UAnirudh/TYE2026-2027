@@ -19,6 +19,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   assessmentHash,
+  assessCitationWindow,
   buildAssessment,
   buildRuleLibrary,
   evaluateRule,
@@ -132,26 +133,23 @@ function sealedFor(rule: ComplianceRule): SealedAssessment {
   });
 }
 
-/** The citation gate the review pipeline applies before it calls evidence verification. */
-function citationGate(content: AssessmentContent): boolean {
-  const citation = content.citation;
-  const complete = Boolean(citation.sectionId && citation.codeRef && citation.sectionNo && citation.sectionTextHash);
-  if (!complete) return true;
-  if (citation.status !== "approved") return true;
-  const day = content.submittedAt.slice(0, 10);
-  if (citation.effectiveFrom && citation.effectiveFrom.slice(0, 10) > day) return true;
-  if (citation.effectiveTo && citation.effectiveTo.slice(0, 10) < day) return true;
-  return false;
-}
-
 /**
  * The checks the pipeline already performs before a finding is stored: the
- * citation gate above plus verifyEvidence. This is the honest baseline. It is
- * not an LLM-only system; no external model is authorised in this repository.
+ * shared citation window plus verifyEvidence. This is the honest baseline. It
+ * is not an LLM-only system; no external model is authorised in this
+ * repository.
  */
 function evidenceGate(sealed: SealedAssessment): boolean {
   const content = sealed.content;
-  if (citationGate(content)) return true;
+  if (
+    !content.citation.sectionId ||
+    !content.citation.codeRef ||
+    !content.citation.sectionNo ||
+    !content.citation.sectionTextHash
+  ) {
+    return true;
+  }
+  if (assessCitationWindow(content.citation, content.submittedAt).problem !== null) return true;
   const located = content.facts.find((fact) => fact.evidenceStatus === "located");
   const document: DocumentPageSnapshot | null =
     located && located.documentId && located.documentVersionId && located.pageNo !== null

@@ -70,8 +70,10 @@ interface AssessmentRow {
   finding_outcome: string;
   finding_rule_key: string | null;
   section_text: string | null;
-  section_regulation_id: string | null;
   regulation_municipality_id: string | null;
+  regulation_status: string | null;
+  regulation_effective_from: string | null;
+  regulation_effective_to: string | null;
 }
 
 function mergeFailures(...groups: AssessmentFailure[][]): AssessmentFailure[] {
@@ -103,7 +105,8 @@ export function loadAssessmentReport(permitId: string, municipalityId: string): 
     `SELECT a.id, a.finding_id, a.rule_key, a.rule_version, a.regulation_section_id, a.assessment_hash,
             a.content_json, a.validation_status, a.created_at,
             f.reviewer_disposition, f.superseded_at, f.outcome AS finding_outcome, f.rule_key AS finding_rule_key,
-            s.text AS section_text, s.regulation_id AS section_regulation_id, r.municipality_id AS regulation_municipality_id
+            s.text AS section_text, r.municipality_id AS regulation_municipality_id, r.status AS regulation_status,
+            r.effective_from AS regulation_effective_from, r.effective_to AS regulation_effective_to
      FROM assessment_records a
      JOIN findings f ON f.id = a.finding_id
      LEFT JOIN regulation_sections s ON s.id = a.regulation_section_id
@@ -113,8 +116,8 @@ export function loadAssessmentReport(permitId: string, municipalityId: string): 
     [permitId, municipalityId],
   );
 
-  const versions = all<{ id: string; document_id: string }>(
-    `SELECT v.id, d.id AS document_id
+  const versions = all<{ id: string }>(
+    `SELECT v.id
      FROM document_versions v JOIN documents d ON d.id = v.document_id
      WHERE d.permit_id = ? AND d.deleted_at IS NULL`,
     [permitId],
@@ -165,8 +168,25 @@ export function loadAssessmentReport(permitId: string, municipalityId: string): 
       continue;
     }
 
-    const verification: AssessmentVerification = verifyAssessment(content);
+    let verification: AssessmentVerification;
+    try {
+      verification = verifyAssessment(content);
+    } catch (error) {
+      verification = {
+        valid: false,
+        failures: [
+          {
+            code: "record_malformed",
+            message: `The stored assessment could not be verified: ${(error as Error).message}`,
+          },
+        ],
+        limitations: [],
+        reexecuted: null,
+        factsChecked: 0,
+      };
+    }
     const external: AssessmentFailure[] = [];
+    const externalLimitations: string[] = [];
 
     if (content.permitId !== permitId) {
       external.push({ code: "permit_mismatch", message: "The record belongs to a different application." });
@@ -190,6 +210,20 @@ export function loadAssessmentReport(permitId: string, municipalityId: string): 
     }
     if (row.regulation_municipality_id && row.regulation_municipality_id !== municipalityId) {
       external.push({ code: "citation_tenant_mismatch", message: "The cited regulation belongs to another municipality." });
+    }
+    if (
+      row.regulation_effective_from !== content.citation.effectiveFrom ||
+      row.regulation_effective_to !== content.citation.effectiveTo
+    ) {
+      external.push({
+        code: "citation_window_changed",
+        message: "The regulation's recorded effective window changed after this assessment was sealed.",
+      });
+    }
+    if (row.regulation_status !== "approved") {
+      externalLimitations.push(
+        `The regulation is now "${row.regulation_status ?? "unknown"}". The record describes the version in force at submission and does not assert current law.`,
+      );
     }
     if (row.finding_rule_key !== null && row.finding_rule_key !== content.rule.key) {
       external.push({ code: "finding_link_mismatch", message: "The finding is linked to a different rule." });
@@ -236,7 +270,7 @@ export function loadAssessmentReport(permitId: string, municipalityId: string): 
       superseded: row.superseded_at !== null,
       integrity,
       failures,
-      limitations: [...new Set([...verification.limitations, ...content.limitations])],
+      limitations: [...new Set([...verification.limitations, ...content.limitations, ...externalLimitations])],
       factCount: content.facts.length,
       unresolvedDependencies: content.dependencies.filter((dependency) => !dependency.resolved).length,
       createdAt: row.created_at,

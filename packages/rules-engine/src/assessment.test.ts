@@ -263,6 +263,64 @@ describe("verifyAssessment", () => {
     expect(record.content.evaluation.outcome).toBe("missing_information");
   });
 
+  it("returns a failed record instead of throwing on malformed stored content", () => {
+    const verification = verifyAssessment({} as unknown as AssessmentContent);
+
+    expect(verification.valid).toBe(false);
+    expect(verification.failures[0]?.code).toBe("record_malformed");
+    expect(verification.factsChecked).toBe(0);
+  });
+
+  it("rejects a resealed record whose applicability was edited", () => {
+    const record = mutate(sealed(), (content) => {
+      const applicability = content.applicability as { reasoning: string; conditions: unknown[] };
+      applicability.reasoning = "Edited after sealing.";
+      applicability.conditions = [];
+    });
+    const verification = verifySealedAssessment(record);
+
+    expect(verification.valid).toBe(false);
+    expect(verification.failures.some((failure) => failure.code === "applicability_not_reproducible")).toBe(true);
+  });
+
+  it("rejects a resealed record whose dependencies were edited", () => {
+    const record = mutate(sealed(), (content) => {
+      const dependencies = content.dependencies as { resolved: boolean }[];
+      if (dependencies[0]) dependencies[0].resolved = false;
+    });
+    const verification = verifySealedAssessment(record);
+
+    expect(verification.valid).toBe(false);
+    expect(verification.failures.some((failure) => failure.code === "dependencies_not_reproducible")).toBe(true);
+  });
+
+  it("rejects a record that claims a reviewer disposition", () => {
+    const record = mutate(sealed(), (content) => {
+      content.humanDisposition = "recorded_by_reviewer";
+    });
+    const verification = verifySealedAssessment(record);
+
+    expect(verification.valid).toBe(false);
+    expect(verification.failures.some((failure) => failure.code === "disposition_invalid")).toBe(true);
+  });
+
+  it("rejects an impossible effective date", () => {
+    const record = mutate(sealed(), (content) => {
+      const citation = content.citation as { effectiveFrom: string };
+      citation.effectiveFrom = "2026-02-30";
+    });
+    const verification = verifySealedAssessment(record);
+
+    expect(verification.valid).toBe(false);
+    expect(verification.failures.some((failure) => failure.code === "citation_date_invalid")).toBe(true);
+  });
+
+  it("keeps a golden digest so serializer drift is visible", () => {
+    expect(assessmentHash(sealed().content)).toBe(
+      "8f31b79d10b35e4fabe12475d45ecc1ffe6bbff437e6fba98c2f728ba890a14c",
+    );
+  });
+
   it("never describes a verified record as compliance", () => {
     const text = summariseAssessment(sealed());
     expect(text).toMatch(/record verified/i);

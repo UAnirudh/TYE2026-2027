@@ -125,10 +125,62 @@ const TERMINAL_STATUSES = new Set(["ISSUED", "DENIED", "WITHDRAWN", "EXPIRED", "
 
 function day(value: string | null | undefined): string | null {
   if (!value) return null;
-  const match = value.match(/^\d{4}-\d{2}-\d{2}/);
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})/);
   if (!match) return null;
-  const date = new Date(`${match[0]}T00:00:00.000Z`);
-  return Number.isNaN(date.getTime()) ? null : match[0];
+  const candidate = match[1] as string;
+  const date = new Date(`${candidate}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime())) return null;
+  // Round-trip rejects impossible dates such as 2026-02-30, which JavaScript
+  // would otherwise normalise into March.
+  return date.toISOString().slice(0, 10) === candidate ? candidate : null;
+}
+
+export type CitationWindowProblem = "not_approved" | "not_yet_effective" | "superseded" | "invalid_date";
+
+export interface CitationWindowAssessment {
+  problem: CitationWindowProblem | null;
+  inForce: boolean;
+  reason: string | null;
+}
+
+/**
+ * The single citation-window rule used by the review gate, the sealed
+ * assessment, and the experiment. A missing start date is not treated as a
+ * failure here; the caller reports it as a limitation because many synthetic
+ * sources do not record one.
+ */
+export function assessCitationWindow(
+  citation: { status: string | null; effectiveFrom: string | null; effectiveTo: string | null; codeRef?: string | null },
+  submittedAt: string,
+): CitationWindowAssessment {
+  const submitted = day(submittedAt);
+  const label = citation.codeRef ?? "the regulation";
+  if (!submitted) {
+    return { problem: "invalid_date", inForce: false, reason: `The submission date "${submittedAt}" is not a valid ISO date.` };
+  }
+  if (citation.status !== "approved") {
+    return {
+      problem: "not_approved",
+      inForce: false,
+      reason: `${label} is "${citation.status ?? "unknown"}", not approved.`,
+    };
+  }
+  const from = citation.effectiveFrom ? day(citation.effectiveFrom) : null;
+  const to = citation.effectiveTo ? day(citation.effectiveTo) : null;
+  if ((citation.effectiveFrom && !from) || (citation.effectiveTo && !to)) {
+    return {
+      problem: "invalid_date",
+      inForce: false,
+      reason: `${label} has an effective date that is not a valid ISO date.`,
+    };
+  }
+  if (from && from > submitted) {
+    return { problem: "not_yet_effective", inForce: false, reason: `${label} takes effect on ${from}, after submission.` };
+  }
+  if (to && to < submitted) {
+    return { problem: "superseded", inForce: false, reason: `${label} ended on ${to}, before submission.` };
+  }
+  return { problem: null, inForce: true, reason: null };
 }
 
 function approved(versions: RegulatoryVersionRecord[]): RegulatoryVersionRecord[] {
@@ -569,8 +621,4 @@ export function temporalDecisionLabel(decision: TemporalDecision): string {
     default:
       return "Unknown";
   }
-}
-
-export function isTerminalPermitStatus(status: string): boolean {
-  return TERMINAL_STATUSES.has(status);
 }

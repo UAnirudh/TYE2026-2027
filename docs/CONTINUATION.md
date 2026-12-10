@@ -37,8 +37,8 @@ Recorded on 2026-12-10 on Windows 11 ARM64 with Node 24.22.3:
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
 | ESLint | exit 0 |
-| `vitest run` | 330 tests in 36 files, all passing |
-| `verify:release` | exit 0: 10 gates passed, 0 failed, including 20 browser tests, the assessment experiment, 47/47 local evaluation, and the static site; 7 external checks reported as not verified |
+| `vitest run` | 337 tests in 36 files, all passing |
+| `verify:release` | exit 0: 10 gates passed, 0 failed, including 21 browser tests, the assessment experiment, 47/47 local evaluation, and the static site; 7 external checks reported as not verified |
 | `bun run experiment:assessment` | 112 synthetic records (20 valid, 92 defective): candidate detected 100% with 0 false alarms; the existing evidence gate detected 32.6%; exit 0 |
 | 100-application simulation | 100 permits, 97 completed, 3 withdrawn, 1,927 sealed assessment records with 0 invalid, 0 integrity violations, 14.12/s, exit 0 |
 | 2,000-application simulation | 2,000 permits, 1,940 completed, 60 withdrawn, 35,421 sealed assessment records with 0 invalid, 41,832 audit events verified, 0 integrity violations, 6.69/s (297 s), exit 0 |
@@ -72,11 +72,13 @@ both the route and the simulator.
 4. Every query and write is tenant-scoped. Cross-tenant access returns 404, not data.
 5. An applicant cannot upload or submit outside the allowed statuses. Withdrawal is allowed during review.
 6. `data/civiclayer.db`, storage, and the outbox are user data. Simulations must use their own directory.
-7. `server-only` guards domain modules. Node scripts import them through `scripts/simulation/patch-server-only.cjs`;
+7. A sealed assessment that fails verification can be dismissed, but not confirmed or modified. Applicants never read
+   assessment records; the route is staff-only.
+8. `server-only` guards domain modules. Node scripts import them through `scripts/simulation/patch-server-only.cjs`;
    do not remove the guard from the modules.
-8. A sealed assessment verifies inputs and integrity. It is not a compliance result, a legal proof, or a decision. A
+9. A sealed assessment verifies inputs and integrity. It is not a compliance result, a legal proof, or a decision. A
    failed record must stay visible as failed; never relabel it or hide it to make a screen look clean.
-9. Temporal conflicts, missing dates, and rule-equivalence uncertainty are reported to a person. The system does not
+10. Temporal conflicts, missing dates, and rule-equivalence uncertainty are reported to a person. The system does not
    infer legal precedence or replace an approved rule. Clarification plans are advisory; staff approve requests.
 
 ## 5. Traps found the hard way

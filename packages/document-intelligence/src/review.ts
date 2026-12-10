@@ -9,6 +9,7 @@ import type {
 } from "@civiclayer/contracts";
 import {
   DEFAULT_LIMITS,
+  assessCitationWindow,
   buildAssessment,
   evaluateRule,
   verifySealedAssessment,
@@ -585,17 +586,29 @@ export async function runPermitReview(
       // shown to reviewers. It is recorded as skipped instead of being softened.
       let citationOk = Boolean(rule.regulation_section_id && rule.section_text && rule.code_ref);
       let citationReason = "";
+      const citationWindow = assessCitationWindow(
+        {
+          status: rule.regulation_status,
+          effectiveFrom: rule.effective_from,
+          effectiveTo: rule.effective_to,
+          codeRef: rule.code_ref,
+        },
+        submittedAt,
+      );
       if (!citationOk) {
         citationReason = "No approved regulation section is linked to this rule.";
-      } else if (rule.regulation_status !== "approved") {
+      } else if (citationWindow.problem === "not_approved") {
         citationOk = false;
         citationReason = `Regulation ${rule.code_ref} is in "${rule.regulation_status}" status, not approved.`;
-      } else if (rule.effective_from && rule.effective_from > submittedAt.slice(0, 10)) {
+      } else if (citationWindow.problem === "not_yet_effective") {
         citationOk = false;
         citationReason = `Regulation ${rule.code_ref} takes effect after this application was submitted.`;
-      } else if (rule.effective_to && rule.effective_to < submittedAt.slice(0, 10)) {
+      } else if (citationWindow.problem === "superseded") {
         citationOk = false;
         citationReason = `Regulation ${rule.code_ref} was superseded before this application was submitted.`;
+      } else if (citationWindow.problem === "invalid_date") {
+        citationOk = false;
+        citationReason = `Regulation ${rule.code_ref} has an invalid effective date or the submission date is invalid.`;
       }
 
       if (!citationOk) {

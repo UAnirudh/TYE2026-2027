@@ -79,8 +79,8 @@
           }
         },
         "latency": {
-          "baseline_ms": 0.0052,
-          "candidate_ms": 0.0057
+          "baseline_ms": 0.0075,
+          "candidate_ms": 0.0177
         }
       },
       "limitations": [

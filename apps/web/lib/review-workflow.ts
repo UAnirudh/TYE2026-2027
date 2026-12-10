@@ -5,6 +5,7 @@ import { can } from "@civiclayer/auth";
 import { all, nowIso, one, run, tx, uid } from "@civiclayer/database";
 import { appendAuditEvent, notify } from "@civiclayer/database";
 import { ApiError } from "./api";
+import { loadAssessmentReport } from "./assessments";
 import type { SessionContext } from "./auth";
 import { ensurePermitAccess, loadPermitOrThrow, transitionPermit } from "./permits";
 
@@ -57,6 +58,21 @@ export async function disposeFinding(input: {
   }
   if (finding.reviewer_disposition !== "pending" && input.session.role !== "municipality_admin") {
     throw new ApiError(409, "already_disposed", "This recommendation already has a recorded disposition.");
+  }
+  // Confirming a finding is a decision about a specific sealed assessment. If
+  // that record no longer verifies, the reviewer must resolve the listed
+  // failures first; dismissing the finding stays available.
+  if (input.disposition === "confirmed" || input.disposition === "modified") {
+    const record = loadAssessmentReport(permit.id, permit.municipality_id).assessments.find(
+      (assessment) => assessment.findingId === finding.id,
+    );
+    if (record?.integrity === "failed") {
+      throw new ApiError(
+        409,
+        "assessment_failed",
+        "This finding's sealed assessment failed verification. Resolve the listed failures before confirming it, or dismiss it.",
+      );
+    }
   }
 
   const now = nowIso();

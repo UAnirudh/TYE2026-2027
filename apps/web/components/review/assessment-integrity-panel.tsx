@@ -19,7 +19,7 @@ export function AssessmentIntegrityPanel({
   const pending = assessments.filter((assessment) => !assessment.superseded && assessment.disposition === "pending");
 
   return (
-    <Card>
+    <Card id="assessment-records">
       <CardHeader className="flex-wrap gap-2">
         <div className="min-w-0">
           <CardTitle>Assessment records</CardTitle>
@@ -82,7 +82,7 @@ export function AssessmentIntegrityPanel({
                     </td>
                     <td className="py-3 pr-4">
                       <Badge tone={assessment.integrity === "verified" ? "success" : "danger"}>
-                        {assessment.integrity === "verified" ? "Verified" : "Failed"}
+                        {assessment.integrity === "verified" ? "Record verified" : "Record failed"}
                       </Badge>
                       {assessment.superseded ? (
                         <div className="mt-1 text-xs text-ink-subtle">Superseded run</div>
@@ -97,12 +97,27 @@ export function AssessmentIntegrityPanel({
                           ))}
                         </ul>
                       ) : (
-                        <span className="text-xs text-ink-subtle">
-                          {assessment.factCount} fact{assessment.factCount === 1 ? "" : "s"} checked
-                          {assessment.unresolvedDependencies > 0
-                            ? ` · ${assessment.unresolvedDependencies} unresolved dependenc${assessment.unresolvedDependencies === 1 ? "y" : "ies"}`
-                            : ""}
-                        </span>
+                        <div className="space-y-1">
+                          <span className="text-xs text-ink-subtle">
+                            {assessment.factCount} fact{assessment.factCount === 1 ? "" : "s"} checked
+                            {assessment.unresolvedDependencies > 0
+                              ? ` · ${assessment.unresolvedDependencies} unresolved dependenc${assessment.unresolvedDependencies === 1 ? "y" : "ies"}`
+                              : ""}
+                          </span>
+                          {assessment.limitations.length > 0 ? (
+                            <details className="text-xs text-ink-muted">
+                              <summary className="cursor-pointer">
+                                {assessment.limitations.length} record note
+                                {assessment.limitations.length === 1 ? "" : "s"}
+                              </summary>
+                              <ul className="mt-1 list-disc space-y-1 pl-4">
+                                {assessment.limitations.map((limitation) => (
+                                  <li key={limitation}>{limitation}</li>
+                                ))}
+                              </ul>
+                            </details>
+                          ) : null}
+                        </div>
                       )}
                     </td>
                   </tr>

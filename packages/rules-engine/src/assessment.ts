@@ -17,6 +17,7 @@ import type { AssessmentOutcome, Severity } from "@civiclayer/contracts";
 import { canonicalJson } from "./completeness";
 import { sha256Hex } from "./hash";
 import type { ApplicabilityAssessment } from "./applicability";
+import { assessCitationWindow } from "./temporal";
 import type { ComplianceRule, Fact, FactMap, RuleEvaluation, RuleLogic } from "./types";
 import { evaluateRule } from "./evaluate";
 
@@ -110,14 +111,6 @@ export interface AssessmentVerification {
   factsChecked: number;
 }
 
-export interface AssessmentEvidenceInput {
-  documentId: string | null;
-  documentVersionId: string | null;
-  pageNo: number | null;
-  excerpt: string | null;
-  bbox: { x: number; y: number; width: number; height: number } | null;
-}
-
 export interface AssessmentInput {
   permitId: string;
   municipalityId: string;
@@ -128,13 +121,14 @@ export interface AssessmentInput {
   applicability: ApplicabilityAssessment | null;
   facts: FactMap;
   evaluation: RuleEvaluation;
-  evidence?: AssessmentEvidenceInput | null;
   exceptions?: { considered?: string[]; applied?: string[] };
   humanDisposition?: AssessmentDisposition;
   limitations?: string[];
 }
 
-const VALID_DISPOSITIONS: AssessmentDisposition[] = ["pending", "recorded_by_reviewer"];
+// A sealed assessment is created before any reviewer acts. Allowing it to claim
+// a human disposition would let a machine record a decision it cannot support.
+const VALID_DISPOSITIONS: AssessmentDisposition[] = ["pending"];
 const VALID_OUTCOMES: AssessmentOutcome[] = [
   "satisfied",
   "potential_noncompliance",
@@ -212,12 +206,7 @@ function toFactMap(facts: AssessmentFactRecord[]): FactMap {
 }
 
 function citationInForce(citation: AssessmentCitationRecord, submittedAt: string): boolean {
-  const day = submittedAt.slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
-  if (citation.status !== "approved") return false;
-  if (citation.effectiveFrom && citation.effectiveFrom.slice(0, 10) > day) return false;
-  if (citation.effectiveTo && citation.effectiveTo.slice(0, 10) < day) return false;
-  return true;
+  return assessCitationWindow(citation, submittedAt).problem === null;
 }
 
 function buildDependencies(
@@ -329,7 +318,79 @@ function sameConditions(left: RuleEvaluation["conditions"], right: RuleEvaluatio
   return canonicalJson(left) === canonicalJson(right);
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isStringOrNull(value: unknown): value is string | null {
+  return value === null || typeof value === "string";
+}
+
+/**
+ * A stored record is untrusted input to the reader. A malformed row must render
+ * as a failed record, never throw and take down the review page.
+ */
+function looksLikeAssessment(value: unknown): value is AssessmentContent {
+  if (!isObject(value)) return false;
+  const rule = value.rule;
+  const citation = value.citation;
+  const evaluation = value.evaluation;
+  const applicability = value.applicability;
+  return (
+    typeof value.assessmentVersion === "string" &&
+    typeof value.permitId === "string" &&
+    typeof value.municipalityId === "string" &&
+    typeof value.submittedAt === "string" &&
+    typeof value.humanDisposition === "string" &&
+    isObject(rule) &&
+    typeof rule.key === "string" &&
+    typeof rule.name === "string" &&
+    typeof rule.version === "number" &&
+    isObject(rule.logic) &&
+    isObject(citation) &&
+    typeof citation.sectionId === "string" &&
+    typeof citation.codeRef === "string" &&
+    typeof citation.sectionNo === "string" &&
+    isStringOrNull(citation.status) &&
+    isStringOrNull(citation.effectiveFrom) &&
+    isStringOrNull(citation.effectiveTo) &&
+    typeof citation.sectionTextHash === "string" &&
+    (applicability === null ||
+      (isObject(applicability) &&
+        typeof applicability.decision === "string" &&
+        Array.isArray(applicability.conditions) &&
+        Array.isArray(applicability.missingFacts))) &&
+    Array.isArray(value.facts) &&
+    value.facts.every((fact) => isObject(fact) && typeof fact.key === "string" && typeof fact.label === "string") &&
+    Array.isArray(value.dependencies) &&
+    value.dependencies.every((dependency) => isObject(dependency) && typeof dependency.kind === "string") &&
+    Array.isArray(value.limitations) &&
+    value.limitations.every((limitation) => typeof limitation === "string") &&
+    isObject(evaluation) &&
+    typeof evaluation.outcome === "string" &&
+    typeof evaluation.checked === "boolean" &&
+    typeof evaluation.message === "string" &&
+    Array.isArray(evaluation.conditions) &&
+    evaluation.conditions.every(
+      (condition) => isObject(condition) && typeof condition.fact === "string" && typeof condition.met === "boolean",
+    )
+  );
+}
+
+function malformedVerification(message: string): AssessmentVerification {
+  return {
+    valid: false,
+    failures: [{ code: "record_malformed", message }],
+    limitations: [],
+    reexecuted: null,
+    factsChecked: 0,
+  };
+}
+
 export function verifyAssessment(content: AssessmentContent): AssessmentVerification {
+  if (!looksLikeAssessment(content)) {
+    return malformedVerification("The stored assessment record is incomplete or has the wrong shape.");
+  }
   const failures: AssessmentFailure[] = [];
   const limitations: string[] = [...content.limitations];
   const addFailure = (code: string, message: string): void => {
@@ -348,7 +409,7 @@ export function verifyAssessment(content: AssessmentContent): AssessmentVerifica
   if (!VALID_DISPOSITIONS.includes(content.humanDisposition)) {
     addFailure(
       "disposition_invalid",
-      `An AI-produced assessment cannot record disposition "${String(content.humanDisposition)}". Only a reviewer may decide.`,
+      `A sealed assessment must record disposition "pending", not "${String(content.humanDisposition)}". The finding holds any human decision.`,
     );
   }
   if (!Number.isInteger(content.rule.version) || content.rule.version <= 0) {
@@ -363,20 +424,13 @@ export function verifyAssessment(content: AssessmentContent): AssessmentVerifica
   if (!citationComplete) {
     addFailure("citation_incomplete", "The citation snapshot is missing a section, code reference, or text hash.");
   }
-  if (citation.status !== "approved") {
-    addFailure("citation_not_approved", `Regulation ${citation.codeRef || "(unknown)"} is "${citation.status}", not approved.`);
-  }
-  if (citation.effectiveFrom && citation.effectiveFrom.slice(0, 10) > content.submittedAt.slice(0, 10)) {
-    addFailure(
-      "citation_not_in_force",
-      `Regulation ${citation.codeRef} takes effect on ${citation.effectiveFrom}, after the ${content.submittedAt.slice(0, 10)} submission.`,
-    );
-  }
-  if (citation.effectiveTo && citation.effectiveTo.slice(0, 10) < content.submittedAt.slice(0, 10)) {
-    addFailure(
-      "citation_not_in_force",
-      `Regulation ${citation.codeRef} was superseded on ${citation.effectiveTo}, before the submission.`,
-    );
+  const window = assessCitationWindow(citation, content.submittedAt);
+  if (window.problem === "not_approved") {
+    addFailure("citation_not_approved", window.reason ?? `Regulation ${citation.codeRef} is not approved.`);
+  } else if (window.problem === "not_yet_effective" || window.problem === "superseded") {
+    addFailure("citation_not_in_force", window.reason ?? "The regulation was not in force on the submission date.");
+  } else if (window.problem === "invalid_date") {
+    addFailure("citation_date_invalid", window.reason ?? "The submission or effective date is not a valid ISO date.");
   }
   if (!citation.effectiveFrom) {
     limitations.push("The citation has no recorded effective date, so the in-force check could not confirm a start date.");
@@ -439,6 +493,19 @@ export function verifyAssessment(content: AssessmentContent): AssessmentVerifica
       addFailure(
         "rule_reexecution_mismatch",
         `Re-executing the frozen rule produced ${evaluation.outcome} (checked: ${String(evaluation.checked)}), not the recorded ${content.evaluation.outcome} (checked: ${String(content.evaluation.checked)}).`,
+      );
+    }
+    if (canonicalJson(evaluation.applicability ?? null) !== canonicalJson(content.applicability)) {
+      addFailure(
+        "applicability_not_reproducible",
+        "The recorded applicability conditions do not match the conditions re-derived from the frozen rule and facts.",
+      );
+    }
+    const derivedDependencies = buildDependencies(rule, content.citation, content.facts, evaluation, content.submittedAt);
+    if (canonicalJson(derivedDependencies) !== canonicalJson(content.dependencies)) {
+      addFailure(
+        "dependencies_not_reproducible",
+        "The recorded dependencies do not match the dependencies re-derived from the rule, facts, citation, and submission date.",
       );
     }
   } catch (error) {

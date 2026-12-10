@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CEDARBROOK_STAFF, useSession } from "./support";
+import { CEDARBROOK_APPLICANT, CEDARBROOK_STAFF, useSession } from "./support";
 
 /**
  * CL6-013. The uncertainty panel is otherwise covered only by unit and jsdom
@@ -41,6 +41,13 @@ test("a finding deep link renders its recorded evidence conditions", async ({ pa
   await expect(page.getByRole("heading", { name: "Assessment records" })).toBeVisible();
   await expect(page.getByText(/^[1-9]\d* of [1-9]\d* verified$/)).toBeVisible();
   await expect(
-    page.getByRole("row", { name: /Floor plan submitted/ }).first().getByText("Verified", { exact: true }),
+    page.getByRole("row", { name: /Floor plan submitted/ }).first().getByText("Record verified", { exact: true }),
   ).toBeVisible();
+});
+
+test("an applicant cannot read internal assessment records", async ({ page }) => {
+  await useSession(page, CEDARBROOK_APPLICANT);
+  const response = await page.request.get("/api/v1/permits/permit_012/assessments");
+  expect(response.status()).toBe(403);
+  expect(await response.text()).toContain("internal review data");
 });

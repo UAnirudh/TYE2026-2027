@@ -463,9 +463,11 @@ native.
 
 ### `GET /permits/:id/assessments`
 
-Requires `finding.read` and record-level access to the permit. Returns the sealed assessment records the review pipeline
-created for rule-based findings on this application, each re-verified on read. Another tenant's permit returns 404. The
-route is read-only: it does not change a finding, a permit, or a disposition.
+Requires `finding.read`, a staff role, and record-level access to the permit. Returns the sealed assessment records the
+review pipeline created for rule-based findings on this application, each re-verified on read. An applicant receives
+`403` even for their own application: these are internal pending assessments, and the applicant portal exposes only
+confirmed findings. Another tenant's permit returns 404. The route is read-only: it does not change a finding, a permit,
+or a disposition.
 
 ```json
 {

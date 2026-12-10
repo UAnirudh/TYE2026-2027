@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  assessCitationWindow,
   assessTimeline,
   changesBetween,
   resolveVersionAt,
@@ -201,5 +202,15 @@ describe("reviewsAffectedByUpdate", () => {
 
     expect(impact.affected).toHaveLength(0);
     expect(impact.undetermined[0]?.permitId).toBe("pmt_undated");
+  });
+
+  it("rejects an impossible effective date instead of normalising it", () => {
+    const result = assessCitationWindow(
+      { status: "approved", effectiveFrom: "2026-02-30", effectiveTo: null, codeRef: "CMC 18.14" },
+      "2026-06-01",
+    );
+
+    expect(result.problem).toBe("invalid_date");
+    expect(result.inForce).toBe(false);
   });
 });

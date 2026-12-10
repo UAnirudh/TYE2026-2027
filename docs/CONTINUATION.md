@@ -4,9 +4,9 @@ This file is the short handover for the next person or agent. It records what is
 commands that reproduce the state. The dated snapshot in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) is the
 authority; this file explains how to continue from it.
 
-**Snapshot: 2026-12-10.** Working tree at the end of the Phase 17 assessment-verification slice. Latest verified
-commit: `5ebfa88` (the slice commit; the small note that records it here follows it). Read this with
-`IMPLEMENTATION_STATUS.md`; the tree wins over both.
+**Snapshot: 2026-12-10.** Working tree at the end of the Phase 17 assessment-verification slice. Latest verified code
+commit: `143c3e7` (the audit-fix slice; this note is its immediate follow-up). The first slice is `5ebfa88`. Read this
+with `IMPLEMENTATION_STATUS.md`; the tree wins over both.
 
 ---
 
@@ -45,6 +45,11 @@ Recorded on 2026-12-10 on Windows 11 ARM64 with Node 24.22.3:
 
 The simulations are synthetic and local. They are not a municipal load test and not part of `verify:release`. The
 experiment is not an LLM comparison: no external model is authorised.
+
+Latest slice: sealed rule-based assessments with independent re-execution; a staff-only read route; malformed records
+fail closed; strict ISO dates; applicability and dependencies re-derived; a failed record blocks confirmation or
+modification but not dismissal; one shared citation-window rule for the review gate, the record, and the experiment.
+The 112-case experiment tests the verifier's checks on a corpus from the same rule builder, not extraction accuracy.
 
 ## 3. Where the important behaviour lives
 

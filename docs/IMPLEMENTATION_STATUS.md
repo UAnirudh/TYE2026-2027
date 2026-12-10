@@ -57,7 +57,7 @@ Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.
 | `vitest run` | 337 tests in 36 files, all passing (275 before Phase 17, plus 10 hash, 18 assessment, 15 temporal, 10 equivalence, 8 clarification tests, and one orchestrator assertion for the stored record) |
 | `playwright test` | 20 tests passing against a fresh isolated seed and a production build (1.3 min), including the assessment-panel assertion on a deep-linked finding |
 | `node scripts/verify-release.mjs` (`bun run verify:release`) | exit 0: 10 executed gates passed, 0 failed, including 21 browser tests, the assessment experiment, and the local deterministic evaluation (47/47); 7 checks reported as blocked or unavailable, not passed |
-| `bun run simulate:municipality -- --applications 100 --seed 20261210` | 100 permits, 97 completed, 3 withdrawn, 24 correction notices, 367 document versions, 5 recovered processing failures, 22 expected rejections, 1,927 sealed assessment records (0 invalid), 0 integrity violations, 2,301 audit events verified, 14.12 applications/s, exit 0 |
+| `bun run simulate:municipality -- --applications 100 --seed 20261210` | 100 permits, 97 completed, 3 withdrawn, 24 correction notices, 367 document versions, 5 recovered processing failures, 22 expected rejections, 1,927 sealed assessment records (0 invalid), 0 integrity violations, 2,301 audit events verified, 12.79 applications/s (14.12 in an earlier run), exit 0 |
 | `bun run simulate:municipality -- --applications 2000 --seed 20261210` | 2,000 permits, 1,940 completed, 60 withdrawn, 480 correction notices, 7,340 document versions, 100 recovered processing failures, 440 expected rejections, 35,421 sealed assessment records (0 invalid), 0 integrity violations, 41,832 audit events verified, 6.69 applications/s (297 s), exit 0 |
 | `bun run experiment:assessment` | 112 synthetic assessment records (20 valid, 92 defective across 10 classes): candidate detected every labelled defect (100%) with 0 false alarms; the existing citation-and-evidence gate detected 32.6% (62 missed); verifier latency 0.0057 ms/record in one local process. Not an LLM comparison and not a capacity figure |
 | `bun run benchmark:drawing` | 8 synthetic pages: 21/21 length dimensions, 6/6 references, 8/8 sheet-identity labels (7 sheets identified), 9/9 ratio/slope lines ignored, 1 inferred title; precision and recall 1.00 against hand-written labels |
@@ -185,7 +185,7 @@ scanning, retention enforcement, and formal accessibility/security certification
     assessment. Release verification is a local gate, not a deployment check or a production certification.
 11. The lifecycle simulation is synthetic and in-process. It constructs sessions from membership rows, so it bypasses
     HTTP cookies, origin checks, and rate limits; it uses one SQLite writer and no concurrency. Its throughput numbers
-    (14.12/s at 100 applications, 6.69/s at 2,000 on one local process) are developer measurements, not municipal
+    (12.79/s at 100 applications in the latest run, 14.12/s earlier; 6.69/s at 2,000 on one local process) are developer measurements, not municipal
     capacity, and a 2,000-application run is too slow for the release gate.
 12. Sealed assessment records cover rule-based findings only. Cross-document contradiction findings have no record
     because there is no rule to re-execute. A verified record is an integrity statement, not a compliance result, a legal

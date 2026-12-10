@@ -478,8 +478,9 @@ missing dates, gaps, and stale citations reported to a person), bounded rule equ
 over the supported operators; `contains` and oversized domains return `undecided`), and minimal clarification planning
 (the smallest practical fact set, exact within a budget and otherwise a reported greedy cover).
 
-**Consequences.** Stored findings gain a new table and a small write cost; the 100-application run measured 14.12
-applications/s after the change (13.96 in an earlier run), which is a developer measurement, not a capacity figure. The hash detects accidental or simple
+**Consequences.** Stored findings gain a new table and a small write cost; the 100-application run measured
+12.79–14.12 applications/s across runs, which is a developer measurement, not a capacity figure. The hash detects
+accidental or simple
 tampering in the same database; it is not a signature, and an administrator who can rewrite the database can rewrite the
 hash too, as with the audit chain. A cross-document contradiction finding has no rule to re-execute, so it deliberately
 has no assessment record. The equivalence check is sound only for the supported expression language and is evidence for a

@@ -154,10 +154,11 @@ that `APP_ORIGIN` is currently a documented value, not read by the code; origin 
 | `bun run typecheck` | TypeScript project check |
 | `bun run build` | Production build |
 | `bun run start` | Start the production server |
-| `bun run test` | Vitest: **265 unit tests in 29 files** |
+| `bun run test` | Vitest: **275 unit tests in 31 files** |
 | `bun run test:e2e` | Playwright: **20 tests** against a production build and a fresh isolated database on port 3210 |
 | `bun run benchmark:drawing` | Synthetic drawing benchmark: dimensions, references, and sheet identity |
 | `bun run verify:release` | Release gates in one command: environment, lint, typecheck, unit tests, production build, browser tests, drawing benchmark, the local deterministic 47-case evaluation, and the static showcase. Missing external checks are listed as not verified, never as passed. |
+| `bun run simulate:municipality -- --applications 100` | Synthetic population through the real lifecycle services in an isolated database. Prints integrity violations, failures, and throughput; writes `report.json`. Use `--seed` and `--out-dir` to reproduce a run. |
 
 ### Demo accounts
 
@@ -196,7 +197,7 @@ The reproducible seed (`scripts/seed.ts`, deterministic PRNG) creates:
 - Findings, reviewer dispositions, correction notices/responses, inspections, workflow definitions, and audit events
 - 12 labelled evaluation cases (dev and holdout splits)
 
-The most recent seed reported **2 municipalities, 128 permits, 30 documents / 31 versions, and 204 findings** (every
+The most recent seed reported **2 municipalities, 128 permits, 32 documents / 33 versions, and 194 findings** (every
 finding has a regulation section). Re-run `./node_modules/.bin/tsx scripts/seed.ts` to regenerate; the counts can vary
 slightly if seed logic changes. Brightwater data is explicitly labelled synthetic in its tenant record and seed notice.
 
@@ -268,15 +269,23 @@ navigation design alone.
 
 ## Testing status
 
-The repository has 29 Vitest files (lifecycle/role gates, rules evaluation and applicability, workflow validation,
+The repository has 31 Vitest files (lifecycle/role gates, rules evaluation and applicability, workflow validation,
 evidence verification, uncertainty, the regulatory compiler, application completeness, applicant readiness, the
-architectural drawing model, evidence-box rotation, metrics, and portal policy: **265 tests passing**) and 20 Playwright
+architectural drawing model, evidence-box rotation, metrics, portal policy, document field extraction, and the
+synthetic population: **275 tests passing**) and 20 Playwright
 tests (cross-tenant isolation in both directions, an applicant draft carried through upload, pre-check, submission,
 intake, approval and issuance, the seeded correction-to-issuance lifecycle, four failure paths, the review page's
 evidence-conditions panel, the completeness panel and API, the drawing panel with a two-page reference transition and a
 rotated evidence highlight, and a read-only sweep of the staff, applicant, and public routes plus a phone-width check:
 **20 passing**). The E2E runner reseeds `data/e2e/` and serves a production build; it does not touch the normal demo
 database. See `docs/phase9/TEST_RESULTS.md` for the latest commands and outputs.
+
+A deterministic lifecycle simulator runs a synthetic municipal population through the real services in an isolated
+database and storage directory. It mixes complete applications, missing and wrong documents, conflicting values,
+repeated corrections, multiple departments, reviewer reassignment, processing failures, and withdrawal, then checks
+stored invariants after each application. A 100-application run completed with 0 integrity violations and 22 expected
+rejections; a 2,000-application run verified 41,832 audit events with 0 integrity violations. The simulator is local
+test tooling: it does not use HTTP, measure concurrency, or prove production throughput.
 
 `bun run verify:release` runs the local release gates and prints a table. It reports hosted deployment, external model
 evaluation, independent accessibility and security assessment, load testing, schema migration, and real drawing accuracy

@@ -84,7 +84,11 @@ export async function processDocumentVersion(versionId: string): Promise<Process
       const extraction = extractPdf(file.data);
       pages = extraction.pages;
       warnings.push(...extraction.warnings);
-      if (pages.length === 0) warnings.push("No pages were extracted.");
+      if (pages.length === 0) {
+        // A PDF with no extractable page is not a usable record. Marking it ready
+        // would let a checklist accept a document no reviewer can open.
+        throw new Error("No pages could be extracted from this PDF. Upload a readable file.");
+      }
       if (pages.some((page) => !page.hasTextLayer)) {
         warnings.push("One or more pages have no text layer; OCR is not enabled in this environment.");
       }

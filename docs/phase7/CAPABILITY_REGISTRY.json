@@ -1,9 +1,9 @@
 {
   "registry_version": "1.0",
-  "generated_at": "2026-12-09",
+  "generated_at": "2026-12-10",
   "baseline_commit": "e7827af",
-  "phase": "Phase 7 Milestone 1 — product verification, extended by Phase 8, the Phase 9 completeness slice, the Phase 12 applicant-readiness slice, the Phase 13 explicit drawing-model slice, and the Phase 14 product-quality slice",
-  "scope": "Capabilities present in this repository at the baseline commit, classified from source inspection and the checks run on 2026-12-09. No capability is staging-verified or production-validated: there is no hosted deployment, no authorised municipal data, and no external model provider.",
+  "phase": "Phase 7 Milestone 1 — product verification, extended by Phase 8, the Phase 9 completeness slice, the Phase 12 applicant-readiness slice, the Phase 13 explicit drawing-model slice, the Phase 14 product-quality slice, and the Phase 16 lifecycle-simulation slice",
+  "scope": "Capabilities present in this repository at the baseline commit, classified from source inspection and the checks run on 2026-12-10. No capability is staging-verified or production-validated: there is no hosted deployment, no authorised municipal data, and no external model provider.",
   "status_legend": {
     "verified": "Exercised by an automated test or scripted check that ran against this working tree, with the command recorded.",
     "partially_verified": "Some paths are covered by an automated check; other paths in the same capability are not.",
@@ -37,7 +37,11 @@
     { "command": "vitest run", "date": "2026-12-09", "result": "265 passed in 29 files, including 6 evidence-box rotation tests and the existing 259 tests", "exit_code": 0 },
     { "command": "playwright test", "date": "2026-12-09", "result": "20 passed in 1.2m against a fresh isolated seed and production build, including a two-page drawing reference transition, a rotated evidence highlight, and the staff/applicant/public/mobile quality sweep", "exit_code": 0 },
     { "command": "tsx scripts/evaluate.ts --out-dir <temp>", "date": "2026-12-09", "result": "47/47 deterministic cases passed: compliance 11, regulatory 13, security 14, workflow 9", "exit_code": 0 },
-    { "command": "node scripts/verify-release.mjs", "date": "2026-12-09", "result": "exit 0: 9 gates passed (environment, lint, typecheck, 265 unit tests, production build, 20 browser tests, drawing benchmark, 47/47 local evaluation, static showcase), 0 failed, 0 executed gates skipped; 7 checks reported as not verified (5 blocked, 2 unavailable)", "exit_code": 0 }
+    { "command": "node scripts/verify-release.mjs", "date": "2026-12-09", "result": "exit 0: 9 gates passed (environment, lint, typecheck, 265 unit tests, production build, 20 browser tests, drawing benchmark, 47/47 local evaluation, static showcase), 0 failed, 0 executed gates skipped; 7 checks reported as not verified (5 blocked, 2 unavailable)", "exit_code": 0 },
+    { "command": "vitest run", "date": "2026-12-10", "result": "275 passed in 31 files, including 6 population-generator tests, 2 energy-edition extraction tests, a duplicate-mismatch regression, and a withdrawal-during-review regression", "exit_code": 0 },
+    { "command": "node --require ./scripts/simulation/patch-server-only.cjs --import tsx scripts/simulate-municipality.ts --applications 100 --seed 20261210", "date": "2026-12-10", "result": "100 permits, 97 completed, 3 withdrawn, 24 correction notices, 367 document versions, 5 recovered processing failures, 22 expected rejections, 0 integrity violations, 2,301 audit events verified, 16.4 applications/s, exit 0", "exit_code": 0 },
+    { "command": "node --require ./scripts/simulation/patch-server-only.cjs --import tsx scripts/simulate-municipality.ts --applications 2000 --seed 20261210", "date": "2026-12-10", "result": "2,000 permits, 1,940 completed, 60 withdrawn, 480 correction notices, 7,340 document versions, 100 recovered processing failures, 440 expected rejections, 0 integrity violations, 41,832 audit events verified, 9.2 applications/s, exit 0", "exit_code": 0 },
+    { "command": "node scripts/verify-release.mjs", "date": "2026-12-10", "result": "exit 0: 9 gates passed (environment, lint, typecheck, 275 unit tests, production build, 20 browser tests, drawing benchmark, 47/47 local evaluation, static showcase), 0 failed, 0 executed gates skipped; 7 checks reported as not verified (5 blocked, 2 unavailable)", "exit_code": 0 }
   ],
   "capabilities": [
     {
@@ -741,6 +745,19 @@
       "security_implications": "Runs read-only checks and a fresh isolated E2E seed; it never touches the normal demo database. It prints no secrets and does not deploy anything.",
       "customer_value": "Gives an evaluator one reproducible statement of what passed and what remains unverified.",
       "remaining_work": ["Add a hosted smoke-test stage after an authorised deployment", "Add a migration and rollback check when a migration tool exists", "Run the command in CI when Actions is available"]
+    },
+    {
+      "id": "CAP-QA-03",
+      "name": "Deterministic synthetic municipal lifecycle simulation with stored-invariant checks",
+      "implementation_status": "verified",
+      "source_files": ["apps/web/lib/simulation/population.ts", "apps/web/lib/simulation/integrity.ts", "apps/web/lib/simulation/runner.ts", "scripts/simulate-municipality.ts", "apps/web/lib/uploads.ts", "apps/web/lib/review-workflow.ts"],
+      "test_coverage": { "automated": ["100 applications (seed 20261210): 100 permits, 97 completed, 3 withdrawn, 24 correction notices, 367 document versions, 5 recovered processing failures, 22 expected rejections, 0 integrity violations, 2,301 audit events verified, exit 0", "2,000 applications (seed 20261210): 2,000 permits, 1,940 completed, 60 withdrawn, 480 correction notices, 7,340 document versions, 100 recovered processing failures, 440 expected rejections, 0 integrity violations, 41,832 audit events verified, exit 0", "6 population-generator tests, 2 energy-edition extraction tests, a duplicate-mismatch regression in the review-orchestrator suite, and a withdrawal-during-review regression in the lifecycle suite"], "gaps": "Synthetic population only. Sessions are constructed from membership rows, so HTTP cookies, origin checks, and rate limits are not exercised. One SQLite writer, no concurrency, no real municipal documents. Not part of verify:release." },
+      "last_successful_verification": { "date": "2026-12-10", "method": "Ran the CLI twice against fresh isolated databases on Windows 11 ARM64 with Node 24.22.3; both runs exited 0 with 0 integrity violations", "command": "bun run simulate:municipality -- --applications 2000 --seed 20261210" },
+      "external_dependencies": [],
+      "known_defects": ["A 2,000-application run takes minutes and is not a release gate", "No concurrency or HTTP-layer measurement", "No real municipal data"],
+      "security_implications": "Uses an isolated database, storage directory, and outbox under data/simulations; it never reads or writes data/civiclayer.db. It calls the same tenant-scoped services as HTTP with synthetic applicant and staff identities.",
+      "customer_value": "Finds cross-record state defects that single-path tests miss and turns them into deterministic regressions.",
+      "remaining_work": ["Carry one application from draft through correction to issuance in the browser", "Add expired-session, retry-exhaustion, and integration-failure scenarios", "Re-measure after any review or correction change"]
     }
   ]
 }

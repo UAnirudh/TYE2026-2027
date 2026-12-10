@@ -1,6 +1,6 @@
 # Implementation status
 
-**Snapshot: 2026-12-09, after the Phase 14 product-quality slice.** Phase 9 is not complete; its record is
+**Snapshot: 2026-12-10, after the Phase 16 lifecycle-simulation slice.** Phase 9 is not complete; its record is
 [`phase9/IMPLEMENTATION_STATUS.md`](phase9/IMPLEMENTATION_STATUS.md). This is the short, current tracker. The detailed Phase 2
 record is in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md); test commands are in
 [`phase2/TEST_RESULTS.md`](phase2/TEST_RESULTS.md). Phase 3 — the public GitHub Pages showcase, its browser-local
@@ -20,8 +20,8 @@ same-origin regression test) is recorded in [`phase7/IMPLEMENTATION_STATUS.md`](
 point. Phase 8 (nine Washington jurisdiction profiles, a tested regulatory inheritance resolver, orchestrator tests for
 the review pipeline, and the `/staff/jurisdictions` screen) is recorded in
 [`phase8/IMPLEMENTATION_STATUS.md`](phase8/IMPLEMENTATION_STATUS.md). Phase 9 adds a deterministic application-completeness
-engine, a stored-report API, a standalone evaluation API, and a permit-screen panel; the registry now holds 54 entries
-(two of the Phase 14 additions are verification tooling, not product features).
+engine, a stored-report API, a standalone evaluation API, and a permit-screen panel; the registry now holds 55 entries
+(three of the additions are verification tooling, not product features).
 Phase 12 adds an applicant readiness view to the Documents step and the pre-check, derived from the same deterministic
 report without a second rule set, and a 20-case synthetic labelled benchmark. Phase 13 starts with a deterministic
 architectural drawing model: sheet identity from title blocks, drawing-index entries, explicit dimensions normalised to
@@ -32,19 +32,26 @@ correctly unnumbered), and its 1.00 precision and recall are against hand-writte
 pitch, and per-foot rates are counted as ignored, not parsed as lengths. Phase 14 adds a browser quality sweep over the
 staff, applicant, and public routes, a two-page seeded site-plan revision with resolved references in both directions
 and a tested page transition, a rotation-aware evidence highlight, a missing applicant help page, and one release
-verification command. If this file and the tree disagree, the tree wins.
+verification command. Phase 16 adds a deterministic synthetic municipal population generator, a lifecycle runner that
+calls the real services in an isolated database, stored-invariant checks after every application, and a CLI. Runs of
+100 and 2,000 applications completed with 0 integrity violations. They exposed and fixed six defects: review tasks left
+open on a decision and on reassignment, a truncated energy-code edition, an energy rule that applied to the wrong
+permit types, duplicate mismatch findings, a zero-page PDF marked ready, and applicant withdrawal blocked during review.
+If this file and the tree disagree, the tree wins.
 
 Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.3:
 
 | Check | Result |
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| `vitest run` | 265 tests in 29 files, all passing (259 before Phase 14, plus 6 evidence-box tests) |
+| `vitest run` | 275 tests in 31 files, all passing (265 before Phase 16, plus 6 population tests, 2 field-extraction tests, a mismatch-dedupe regression, and a withdrawal regression) |
 | `playwright test` | 20 tests passing against a fresh isolated seed and a production build (1.2 min) |
 | `node scripts/verify-release.mjs` (`bun run verify:release`) | exit 0: 9 executed gates passed, 0 failed, including the local deterministic evaluation (47/47); 7 checks reported as blocked or unavailable, not passed |
+| `bun run simulate:municipality -- --applications 100 --seed 20261210` | 100 permits, 97 completed, 3 withdrawn, 24 correction notices, 367 document versions, 5 recovered processing failures, 22 expected rejections, 0 integrity violations, 2,301 audit events verified, 16.4 applications/s, exit 0 |
+| `bun run simulate:municipality -- --applications 2000 --seed 20261210` | 2,000 permits, 1,940 completed, 60 withdrawn, 480 correction notices, 7,340 document versions, 100 recovered processing failures, 440 expected rejections, 0 integrity violations, 41,832 audit events verified, 9.2 applications/s, exit 0 |
 | `bun run benchmark:drawing` | 8 synthetic pages: 21/21 length dimensions, 6/6 references, 8/8 sheet-identity labels (7 sheets identified), 9/9 ratio/slope lines ignored, 1 inferred title; precision and recall 1.00 against hand-written labels |
 | `next build` (production) | exit 0, no warnings; `/staff/permits/[permitId]/review` 12 kB / 185 kB first load; `/portal/help` 1.87 kB / 153 kB |
-| Seed | 2 fictional municipalities, 128 permits, 30 documents / 31 versions, 204 findings, 0 findings without a regulation section |
+| Seed | 2 fictional municipalities, 128 permits, 32 documents / 33 versions, 194 findings, 0 findings without a regulation section |
 
 The Playwright lifecycle begins with an empty draft in the applicant wizard: it uploads a real PDF, runs the pre-check,
 submits, and takes that application through staff intake, acceptance, department review, human approval with a reason,
@@ -70,9 +77,9 @@ not an exhaustive audit of every endpoint.
 | **3. Document intelligence** | Functional | Private local storage; immutable versions; checksums; PDF text and bounding-box extraction; processing jobs; PDF.js viewer; revision comparison; explicit text-layer drawing model (sheets, dimensions, indexes, stated references) in the review workbench | OCR, vector geometry, vision, scale calibration, revision-aware drawing comparison, malware scanning, S3 verification |
 | **4. AI and regulations** | Functional with synthetic data | Knowledge schema/FTS; 26 regulations; 16 deterministic rules; citation and evidence gates; idempotent review runs; dispositions; assistant; evaluation harness | Measured accuracy on authorised data; external-provider verification; rule authoring/publishing UI |
 | **5. Review cycle** | Browser-verified for draft-to-issuance, correction-to-issuance, and four failure paths | Applicant wizard, upload, pre-check and submission; staff intake through approval and issuance; correction notices/items/responses; applicant resubmission; re-review; applicant inspection request; drawing panel with explicit-dimension selection and announcement; invalid upload, unsigned declaration, forbidden approval, and pending-findings block in the browser | Broader failure-path coverage; carrying one record from draft through correction; mobile/AT review |
-| **6. Operations** | Partial | Dashboard KPIs/charts/queues/activity/CSV; notifications; inspections; admin settings/audit | Forecasting, simulation, support grants, production monitoring |
+| **6. Operations** | Partial | Dashboard KPIs/charts/queues/activity/CSV; notifications; inspections; admin settings/audit | Forecasting and ROI scenario simulation, support grants, production monitoring |
 | **7. Advanced** | Partial | Workflow engine, builder, templates; agent/evaluation screens; adapter interfaces | Live integrations, webhooks, developer API, platform billing |
-| **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 265 unit tests; 20 Playwright tests including a route-wide quality sweep; a synthetic drawing benchmark; one release verification command; production build | Independent accessibility and security assessment, load test, public deployment of the application (Pages hosts the static showcase and the browser-local demonstration only) |
+| **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 275 unit tests; 20 Playwright tests including a route-wide quality sweep; a deterministic 2,000-application lifecycle simulation with stored-invariant checks; a synthetic drawing benchmark; one release verification command; production build | Independent accessibility and security assessment, load test, public deployment of the application (Pages hosts the static showcase and the browser-local demonstration only) |
 
 ---
 
@@ -108,13 +115,15 @@ Nothing in either tenant represents a real jurisdiction, person, property, docum
 | Failure paths (Playwright) | `tests/e2e/failure-paths.spec.ts` | Invalid upload is rejected without a stored document; an unsigned declaration is blocked in the UI and by the API; a plan reviewer cannot approve a permit through the UI or a direct transition; approval is disabled and rejected while findings await a reviewer disposition |
 | Uncertainty panel (Playwright) | `tests/e2e/review-uncertainty.spec.ts` | A finding's own deep link opens the review page with `?finding=`, and the evidence-conditions panel renders the recorded abstention, its single outstanding condition and what would resolve it |
 | Drawing model (Playwright) | `tests/e2e/drawing-intelligence.spec.ts` | The review workbench opens the Drawing tab on the two-page seeded site-plan revision, shows sheet identity and an explicit dimension, selects the dimension and sees its page and label announcement, follows a stated reference to page 2 and back, checks the highlight against the stored box on the canvas, rotates the page and checks the highlight stays inside the canvas. The drawing route returns 404 across a tenant boundary. A scanned sheet and an unresolved reference are not in the browser fixture |
+| Lifecycle simulation (CLI) | `scripts/simulate-municipality.ts` | A deterministic synthetic population of 100 or 2,000 applications runs through the real application, document, review, correction, inspection, and workflow services in an isolated database. After each application it checks status history, timestamps, citation and evidence ownership, review-run links, corrections, document versions and checksums, task and assignment state, workflow links, and the tenant audit chain. Both recorded runs had 0 integrity violations and 0 unexpected failures. It is synthetic, in-process, and single-writer; it is not a load test and is not part of `verify:release` |
 | Product quality (Playwright) | `tests/e2e/product-quality.spec.ts` | A read-only sweep of the staff workspace (including one workflow, inspection, and service-request detail), the applicant portal (including each application sub-page), and the public pages. It fails on console errors, uncaught exceptions, same-origin 4xx/5xx assets or requests, an unexpected redirect, or document overflow at desktop width. A second pass checks applicant pages and key staff pages at 390×844. A link on every portal page pointed at a missing `/portal/help`; the page now exists. The sweep found the staff dashboard card overflow and `Card` now sets `min-w-0`. This is not a visual, screen-reader, or cross-browser review |
 
 The E2E runner (`scripts/e2e-server.mjs`) deletes `data/e2e/`, reseeds a fresh SQLite database, and serves a
 production `next start` build on loopback port 3210. Tests do not touch the normal demo database.
 
 Not covered: every API endpoint, other upload failures (size limits, unsupported extensions), expired sessions, job
-retries, audit-chain verification, screen-reader and keyboard operation, visual comparison, performance, and load. The
+retries, screen-reader and keyboard operation, visual comparison, concurrency, and load. The lifecycle simulation now
+verifies the audit chain and cross-record state on synthetic data. The
 quality sweep uses Chromium only and does not click destructive or mutating controls. `.github/workflows/ci.yml` now runs
 typecheck, unit tests, and the static-site check on every change; Playwright is not wired into it, so the browser suites
 remain reproducible locally but are not enforced. `bun run verify:release` runs the same gates locally and prints the
@@ -128,9 +137,9 @@ The application has the public marketing pages, auth pages, full staff workspace
 under `/portal`, public 311 intake and tracking, and a platform-operator console. Route details and the conservative
 capability matrix are maintained in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md).
 
-Do not infer a capability from navigation alone. Business licensing, public records, forecasting/simulation/ROI,
-property explorer, developer API keys/webhooks, MFA/SSO, malware scanning, retention enforcement, and formal
-accessibility/security certification remain absent or unverified.
+Do not infer a capability from navigation alone. Business licensing, public records, forecasting and ROI scenario
+simulation (the lifecycle simulator is test tooling), property explorer, developer API keys/webhooks, MFA/SSO, malware
+scanning, retention enforcement, and formal accessibility/security certification remain absent or unverified.
 
 ---
 
@@ -158,6 +167,10 @@ accessibility/security certification remain absent or unverified.
 10. The browser quality sweep asserts observable defects on the demo data and desktop Chromium. It does not prove the
     absence of defects, cover every control or mutation, run other browsers, or replace an accessibility or security
     assessment. Release verification is a local gate, not a deployment check or a production certification.
+11. The lifecycle simulation is synthetic and in-process. It constructs sessions from membership rows, so it bypasses
+    HTTP cookies, origin checks, and rate limits; it uses one SQLite writer and no concurrency. Its throughput numbers
+    (16.4/s at 100 applications, 9.2/s at 2,000 on one local process) are developer measurements, not municipal
+    capacity, and a 2,000-application run is too slow for the release gate.
 
 **What can truthfully be said today:** CivicLayer is a working demonstration of an evidence-first review architecture
 with two isolated synthetic tenants, guarded human decisions, traceable findings, draft-to-issuance and

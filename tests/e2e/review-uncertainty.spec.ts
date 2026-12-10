@@ -11,16 +11,17 @@ import { CEDARBROOK_STAFF, useSession } from "./support";
  */
 test("a finding deep link renders its recorded evidence conditions", async ({ page }) => {
   await useSession(page, CEDARBROOK_STAFF);
-  await page.goto("/staff/permits/permit_011?tab=findings");
-  await expect(page.getByRole("heading", { name: /BLD-2026-0011/ })).toBeVisible();
+  await page.goto("/staff/permits/permit_012?tab=findings");
+  await expect(page.getByRole("heading", { name: /BLD-2026-0012/ })).toBeVisible();
 
-  // An information-request finding: it cites no document region, so the pipeline
-  // abstains instead of asserting anything about the application.
+  // An information-request finding: the required floor plan is absent, so the
+  // pipeline abstains instead of asserting anything about the application. The
+  // earlier energy fixture now has its document and no longer abstains.
   await page
-    .getByRole("link", { name: /Energy code documentation submitted/ })
+    .getByRole("link", { name: /Floor plan submitted/ })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/staff\/permits\/permit_011\/review\?finding=fnd_[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/staff\/permits\/permit_012\/review\?finding=fnd_[0-9a-f-]+$/);
 
   const panel = page.getByRole("region", { name: "Evidence conditions" });
   await expect(panel).toBeVisible();

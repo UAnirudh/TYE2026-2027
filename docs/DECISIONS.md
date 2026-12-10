@@ -420,3 +420,29 @@ unrotated page, which is the documented contract. It is not image registration a
 box. Zoom and fit-width continue to place the highlight by fraction of the rendered canvas.
 
 **Status.** Accepted; implemented.
+
+---
+
+## ADR-023 — Drive a deterministic synthetic population through the real services
+
+**Context.** Unit and browser tests cover selected paths. They do not show whether the lifecycle stays consistent across
+hundreds of applications, mixed document problems, reassignment, repeated corrections, failed extraction, and
+withdrawal. A separate service-shaped test harness would duplicate logic and could pass while the product failed.
+
+**Decision.** Add `apps/web/lib/simulation/population.ts`, `integrity.ts`, and `runner.ts`, with the CLI
+`scripts/simulate-municipality.ts`. The population generator is pure and seeded, so 100 and 2,000 applications get the
+same proportions. The runner creates an isolated SQLite database and storage directory, seeds the fictional Cedarbrook
+configuration, and calls the real services: `createApplication`, the shared document ingestion path, `transitionPermit`,
+`runPermitReview`, finding disposition, correction notice/response/resolution, inspection request/result, and the
+workflow executor. It constructs the session context that the auth layer resolves from the membership row, so the HTTP
+cookie layer is not exercised. After every application it checks stored invariants: status-history continuity,
+timestamps, citation and evidence links, review-run links, disposition records, correction item and notice state,
+document version chains and checksums, task ownership, assignment membership, workflow ownership, and the tenant audit
+chain.
+
+**Consequences.** Defects become reproducible at scale and their fix is covered by a unit regression where the behaviour
+is pure. The simulation is synthetic and local: it does not measure real municipal data, HTTP performance, concurrency,
+or SQLite behaviour under parallel writers. It is not a release gate because 2,000 applications take minutes; the
+release command stays fast. Passing the simulation does not prove the absence of defects.
+
+**Status.** Accepted; implemented.

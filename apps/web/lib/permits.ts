@@ -138,7 +138,11 @@ export async function transitionPermit(input: {
   requestId?: string;
 }): Promise<TransitionResult> {
   const permit = loadPermitOrThrow(input.permitId);
-  ensurePermitAccess(input.session, permit, true);
+  // Whether a record may be written depends on the transition, not on one
+  // blanket status list. The state machine already limits each trigger to its
+  // own source statuses and roles, so an applicant can withdraw from SUBMITTED
+  // even though they cannot upload a new document at that stage.
+  ensurePermitAccess(input.session, permit, false);
 
   const current = permit.status;
   const definition = findTransition(current, input.trigger as TransitionTrigger);
@@ -226,14 +230,17 @@ export async function transitionPermit(input: {
         [permit.id],
       )?.at;
       const since = actionAt ?? "1970-01-01";
+      // Timestamps have millisecond resolution. An action recorded in the same
+      // millisecond as the request must count, so compare inclusively; otherwise
+      // a fast applicant resubmission is rejected for "no response".
       const response = count(
         `SELECT COUNT(*) AS c FROM correction_responses r JOIN correction_notices n ON n.id = r.notice_id
-         WHERE n.permit_id = ? AND r.submitted_at > ?`,
+         WHERE n.permit_id = ? AND r.submitted_at >= ?`,
         [permit.id, since],
       );
       const newUploads = count(
         `SELECT COUNT(*) AS c FROM document_versions v JOIN documents d ON d.id = v.document_id
-         WHERE d.permit_id = ? AND v.uploaded_at > ?`,
+         WHERE d.permit_id = ? AND v.uploaded_at >= ?`,
         [permit.id, since],
       );
       if (response === 0 && newUploads === 0) {
@@ -305,6 +312,14 @@ export async function transitionPermit(input: {
         permit.id,
       ],
     );
+    // A decision or a terminal state ends the review work. Leaving the task open
+    // would keep a closed application in every reviewer's queue.
+    if (["APPROVED", "DENIED", "WITHDRAWN", "COMPLETED", "EXPIRED"].includes(definition.to)) {
+      run("UPDATE review_tasks SET status = 'completed', completed_at = ? WHERE permit_id = ? AND status = 'open'", [
+        now,
+        permit.id,
+      ]);
+    }
     run(
       `INSERT INTO permit_status_history (id, permit_id, from_status, to_status, trigger, actor_user_id, actor_role, reason, metadata_json, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
@@ -423,20 +438,27 @@ export async function assignPermit(input: {
       [reviewer.id, permit.municipality_id],
     )?.department_id ?? null;
     tx(() => {
+      const now = nowIso();
       run("UPDATE permits SET assigned_reviewer_id = ?, assigned_department_id = COALESCE(?, assigned_department_id), updated_at = ? WHERE id = ?", [
         reviewer.id,
         departmentId,
-        nowIso(),
+        now,
         permit.id,
       ]);
       run(
         "INSERT INTO permit_assignments (id, permit_id, user_id, department_id, role, assigned_by, assigned_at) VALUES (?, ?, ?, ?, 'reviewer', ?, ?)",
-        [uid("asm"), permit.id, reviewer.id, departmentId, input.session.user.id, nowIso()],
+        [uid("asm"), permit.id, reviewer.id, departmentId, input.session.user.id, now],
       );
+      // Hand off, do not duplicate: the previous open task is closed so it stops
+      // appearing in the former reviewer's queue.
+      run("UPDATE review_tasks SET status = 'completed', completed_at = ? WHERE permit_id = ? AND status = 'open'", [
+        now,
+        permit.id,
+      ]);
       run(
         `INSERT INTO review_tasks (id, permit_id, department_id, assignee_id, title, kind, status, due_at, created_at, notes)
          VALUES (?, ?, ?, ?, 'Plan review', 'review', 'open', ?, ?, ?)`,
-        [uid("task"), permit.id, departmentId, reviewer.id, permit.target_review_at, nowIso(), input.note ?? null],
+        [uid("task"), permit.id, departmentId, reviewer.id, permit.target_review_at, now, input.note ?? null],
       );
     });
     notify({

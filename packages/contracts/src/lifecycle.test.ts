@@ -71,6 +71,18 @@ describe("permit lifecycle", () => {
     }
   });
 
+  it("lets an applicant withdraw while the application is under review", () => {
+    // Regression: the state machine allowed withdrawal before acceptance and
+    // after corrections, but not during departmental or final review.
+    for (const status of ["SUBMITTED", "INTAKE_REVIEW", "ACCEPTED", "DEPARTMENT_REVIEW", "RESUBMITTED", "FINAL_REVIEW"] as const) {
+      const transition = findTransition(status, "applicant.withdraw");
+      expect(transition?.to).toBe("WITHDRAWN");
+      expect(transition?.roles).toContain("applicant");
+    }
+    expect(findTransition("ISSUED", "applicant.withdraw")).toBeUndefined();
+    expect(findTransition("APPROVED", "applicant.withdraw")).toBeUndefined();
+  });
+
   it("finds a transition only from a valid source status", () => {
     expect(findTransition("DRAFT", "applicant.submit")?.to).toBe("SUBMITTED");
     expect(findTransition("ISSUED", "applicant.submit")).toBeUndefined();

@@ -702,7 +702,9 @@ export async function runPermitReview(
     }
 
     // Declared values must agree with the drawings. A mismatch is a finding even
-    // when both values are individually plausible.
+    // when both values are individually plausible. The same field can appear on
+    // more than one sheet, so at most one mismatch per field is recorded.
+    const mismatchFields = new Set<string>();
     for (const field of fields) {
       if (!["proposed_building_area_sqft", "building_height_ft", "lot_area_sqft", "front_setback_ft"].includes(field.field_key)) {
         continue;
@@ -775,6 +777,8 @@ export async function runPermitReview(
         extraAllowedText: [String(declared), String(extracted), declaredRaw],
         contradictions: [mismatchDescription],
       });
+      if (mismatchFields.has(field.field_key)) continue;
+      mismatchFields.add(field.field_key);
       const mismatchDetermination = assessDetermination({
         verification: mismatchVerification,
         applicability: null,

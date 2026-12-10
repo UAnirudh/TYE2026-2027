@@ -29,7 +29,7 @@ export class ConsoleEmailAdapter implements EmailAdapter {
       if (parent === root) break;
       root = parent;
     }
-    this.outbox = outbox ?? path.join(root, "data", "outbox");
+    this.outbox = outbox ?? process.env.EMAIL_OUTBOX_DIR ?? path.join(root, "data", "outbox");
   }
 
   async send(message: EmailMessage): Promise<{ ok: boolean; message: string }> {

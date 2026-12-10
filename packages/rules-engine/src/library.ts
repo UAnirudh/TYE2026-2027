@@ -85,6 +85,10 @@ export function buildRuleLibrary(limits: RuleLimits = DEFAULT_LIMITS): Complianc
       citationHint: "Cedarbrook Municipal Code 16.24.010",
       version: 1,
       logic: {
+        // A deck or other unconditioned structure has no energy compliance form.
+        appliesWhen: [
+          { fact: "project.permit_type_code", op: "in", value: ["SFR", "RALT", "ADU", "COM"] },
+        ],
         requires: ["docs.has_energy_documentation"],
         all: [{ fact: "docs.has_energy_documentation", op: "eq", value: true }],
         outcomeWhenPass: "satisfied",

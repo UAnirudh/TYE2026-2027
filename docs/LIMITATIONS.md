@@ -4,7 +4,7 @@ This is the honest inventory of what CivicLayer does **not** do. It exists so th
 municipal buyer — mistakes the demonstration for a production permitting system. See
 [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) for what is present.
 
-**Snapshot: 2026-12-09.** The tree is changing; re-check before relying on a limitation being resolved.
+**Snapshot: 2026-12-10.** The tree is changing; re-check before relying on a limitation being resolved.
 
 ---
 
@@ -22,7 +22,7 @@ municipal buyer — mistakes the demonstration for a production permitting syste
 | Admin | Departments, permit types, forms, regulations, integrations, audit, and settings pages are present but were not verified in this pass. Several are read-mostly. |
 | Marketing | All ten requested routes exist, but content and forms were not verified against every requirement in this pass. |
 | Platform console | `/platform` exists for aggregate operations. Support grants are a permission constant, not a time-limited feature. |
-| Analytics | Dashboard, `/staff/analytics`, and CSV export exist. No p90, measured backtesting, scenario simulator, or ROI reporting. |
+| Analytics | Dashboard, `/staff/analytics`, and CSV export exist. No p90, measured backtesting, planning/scenario simulator, or ROI reporting. The lifecycle simulator (section 7) is test tooling, not a planning or ROI model. |
 | PDF.js / MapLibre | PDF.js powers the staff viewer and comparison overlay. MapLibre remains a dependency only; there is no map. |
 | TanStack Table/Query, React Hook Form | Dependencies only; no tables, query client, or RHF forms in the current tree. |
 | Dark mode / i18n | Not implemented. |
@@ -134,7 +134,7 @@ No integration may be described as live, certified, or tested.
 
 | Area | Limitation |
 | --- | --- |
-| Unit tests | 265 Vitest tests in 29 files. No exhaustive integration, accessibility, or load tests. |
+| Unit tests | 275 Vitest tests in 31 files. No exhaustive integration, accessibility, or load tests. |
 | Integration tests | Partial: HTTP probes recorded in `docs/phase2/TEST_RESULTS.md`; not a committed integration suite. |
 | Authorization tests | Playwright covers cross-tenant staff and applicant API/page access in both directions. |
 | Cross-tenant tests | Two Playwright tests against a second fictional tenant. Coverage is targeted, not every endpoint. |
@@ -145,7 +145,8 @@ No integration may be described as live, certified, or tested.
 | Drawing accuracy | An 8-page synthetic benchmark reports 21/21 length dimensions, 6/6 references, 8/8 sheet-identity labels (7 sheets identified), 9/9 ratio/slope lines ignored, and 1 inferred title. The pages and labels are written by the repository authors, so this is parser regression coverage, not real-world drawing accuracy. |
 | Accessibility tests | No automated accessibility audit. The browser sweep checks overflow and console errors at two viewport widths only; keyboard operation and screen-reader output were not reviewed. |
 | End-to-end tests | Twenty Playwright tests against a production build and fresh seed: cross-tenant isolation, a draft → upload → pre-check → submission → intake → approval → issuance application, correction → response → approval → issuance → inspection request on a seeded candidate, four failure paths (invalid upload, unsigned declaration, role-forbidden approval, approval blocked by pending findings), the completeness panel, the standalone evaluator, an applicant readiness API call, the readiness panel inside the wizard, the Documents-step panel that names four missing documents before the required-document gate, a drawing panel that shows a sheet identity and an explicit dimension, follows a stated reference across two pages, checks the stored highlight box before and after rotation, and returns 404 across a tenant boundary, and a read-only quality sweep of the staff, applicant, and public routes with a phone-width overflow pass. One record is not carried from draft through correction, other failure modes are not covered, the sweep is Chromium-only, and it does not click mutating controls. |
-| Performance | No measurements. PDF parsing is synchronous and CPU-bound; the job loop is sequential. |
+| Lifecycle simulation | A deterministic synthetic population runs through the real services: 100 applications at 16.4/s and 2,000 at 9.2/s on one local Node process, with 0 integrity violations and exit 0. It builds sessions directly instead of using HTTP cookies, skips rate limits, uses one SQLite writer, and does not measure concurrency, real documents, or municipal throughput. A 2,000-application run takes minutes and is not part of `verify:release`. |
+| Performance | No production measurements. The simulator's 16.4/s (100 applications) and 9.2/s (2,000) are single-process developer measurements, not a load test. PDF parsing is synchronous and CPU-bound; the job loop is sequential. |
 | Browser/device review | Automated Chromium sweeps at 1280px and 390px check console errors, failed requests, and horizontal overflow. No manual visual review, other browsers, or assistive-technology review. |
 
 Do not report a test as passed unless you ran it and saw it pass. The E2E suite is not wired into CI and requires a
@@ -164,7 +165,7 @@ prior production build.
 | Observability | No metrics, tracing, or OpenTelemetry despite the brief. |
 | Health checks | `dbHealth()` exists but no endpoint. |
 | Runbooks | Local troubleshooting only; no production runbook. |
-| Data seeding | Demo-only; deterministic but not a realistic volume test. |
+| Data seeding | Demo-only and deterministic. The lifecycle simulator can run 2,000 synthetic applications, but it does not use real municipal data or represent a realistic workload. |
 | Documentation | Research and architecture docs are new; status must be refreshed as the tree changes. Some code comments reference files that do not exist (Postgres migration, fixtures, `docs/security/SECURITY.md`). |
 
 ---

@@ -143,7 +143,9 @@ const SPECS: FieldSpec[] = [
   {
     key: "energy_code_edition",
     label: "Energy code edition",
-    patterns: [/((?:19|20)[0-9]{2})\s+(CEDARBROOK|WASHINGTON\s+STATE)?\s*ENERGY\s*CODE/i],
+    // Capture the whole edition string, not only the year. The rule compares the
+    // extracted text with the adopted edition, and a bare year can never match.
+    patterns: [/((?:19|20)[0-9]{2}\s+(?:(?:CEDARBROOK|WASHINGTON\s+STATE)\s+)?ENERGY\s*CODE)/i],
     unit: "text",
     normalize: (raw) => raw.replace(/\s+/g, " ").trim(),
   },

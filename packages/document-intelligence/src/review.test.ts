@@ -216,6 +216,35 @@ describe("runPermitReview orchestration", () => {
     expect(outcome.checksSkipped.find((entry) => entry.ruleKey === RULE)?.reason).toMatch(/pass\/fail messages/i);
   });
 
+  it("records at most one mismatch finding per declared field", async () => {
+    // Regression: the same declared value can appear on more than one sheet, so
+    // the pipeline produced one identical finding per sheet instead of one per
+    // field. Only the first mismatch for a field key may survive.
+    addDocument("floor_plan", "dver_floor", "cccccccc");
+    run(
+      `INSERT INTO application_answers (id, permit_id, field_key, value, created_at, updated_at)
+       VALUES ('ans_area', ?, 'proposed_building_area_sqft', '2000', ?, ?)`,
+      [PERMIT, NOW, NOW],
+    );
+    for (const [id, version, value] of [
+      ["fld_site", "dver_site", "3000"],
+      ["fld_floor", "dver_floor", "3200"],
+    ] as const) {
+      run(
+        `INSERT INTO extracted_fields (id, municipality_id, permit_id, document_version_id, page_no, field_key, label,
+           normalized_value, unit, method, evidence_excerpt, verification_status, created_at)
+         VALUES (?, ?, ?, ?, 1, 'proposed_building_area_sqft', 'Proposed building area', ?, 'sqft', 'text_rule',
+           'PROPOSED BUILDING AREA', 'unverified', ?)`,
+        [id, MUNI, PERMIT, version, value, NOW],
+      );
+    }
+
+    const outcome = await runPermitReview(PERMIT);
+    const mismatches = outcome.findings.filter((finding) => finding.title === "Application value differs from the drawings");
+    expect(mismatches).toHaveLength(1);
+    expect(count("SELECT COUNT(*) AS c FROM findings WHERE title = 'Application value differs from the drawings'")).toBe(1);
+  });
+
   it("fails the run record and rethrows when the permit does not exist", async () => {
     await expect(runPermitReview("pmt_missing")).rejects.toThrow(/Permit not found/i);
   });

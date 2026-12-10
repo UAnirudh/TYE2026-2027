@@ -279,7 +279,7 @@ export const SEED_PERMIT_TYPES: SeedPermitType[] = [
     requiresZoning: false,
     slaDays: 12,
     feeCents: 46500,
-    requiredDocuments: ["site_plan", "floor_plan"],
+    requiredDocuments: ["site_plan", "floor_plan", "energy_documentation"],
     form: [
       ...COMMON_FORM,
       { key: "stories", label: "Number of stories", type: "number", required: true, unit: "stories" },

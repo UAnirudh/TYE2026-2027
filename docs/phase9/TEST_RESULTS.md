@@ -163,3 +163,30 @@ Defects found and fixed: every portal page linked to a missing `/portal/help` pa
 
 Not run: Firefox, WebKit, screen readers, visual diffing, a hosted deployment, external evaluation, load testing, or a
 real plan set. The 20 browser tests are not wired into CI while Actions minutes are blocked.
+
+## Phase 16 continuation — 2026-12-10
+
+Commands actually run, on Windows 11 ARM64 with Node 24.22.3:
+
+| Command | Result |
+| --- | --- |
+| `node ./node_modules/typescript/bin/tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
+| `./node_modules/.bin/eslint .` | exit 0 |
+| `node ./node_modules/vitest/vitest.mjs run` | 275 passed in 31 files; 6 population tests, 2 energy-edition extraction tests, 1 mismatch-dedupe regression, 1 withdrawal regression |
+| `bun run simulate:municipality -- --applications 100 --seed 20261210` | 100 permits, 97 completed, 3 withdrawn, 0 integrity violations, 2,301 audit events verified, 16.4/s, exit 0 |
+| `bun run simulate:municipality -- --applications 2000 --seed 20261210` | 2,000 permits, 1,940 completed, 60 withdrawn, 0 integrity violations, 41,832 audit events verified, 9.2/s, exit 0 |
+| `node scripts/verify-release.mjs` | exit 0; 9 gates passed, 0 failed, including 20 browser tests; 7 blocked or unavailable |
+
+The 100- and 2,000-application runs use fresh isolated databases under `data/simulations/`; they never open the demo
+database. Each application is checked after completion for status-history continuity, timestamps, citation and evidence
+ownership, review-run links, correction state, document version and checksum chains, task and assignment state,
+workflow links, and the tenant audit chain.
+
+Defects found from the runs and fixed: review tasks stayed open after a terminal decision and after reassignment; the
+energy-code edition captured only a bare year; the energy rule applied to permit types with no energy form and the RALT
+checklist omitted energy documentation; the same declared/drawing mismatch produced one finding per sheet; a zero-page
+PDF was marked ready; and an applicant could not withdraw during review. The seeded RALT permit now has its energy
+document, so the browser uncertainty fixture moved to the missing-floor-plan finding on `permit_012`.
+
+Not run: concurrent writers, HTTP-layer load, expired sessions, job-retry exhaustion, external AI, or real municipal
+records. The browser suite remains local only while Actions minutes are blocked.

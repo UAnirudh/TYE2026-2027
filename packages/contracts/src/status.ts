@@ -295,12 +295,18 @@ export const TRANSITIONS: readonly TransitionDefinition[] = [
   },
   {
     trigger: "applicant.withdraw",
+    // Withdrawal stays available while the application is under review. Only a
+    // decision (APPROVED/DENIED) or a terminal state closes the option.
     from: [
       "DRAFT",
       "SUBMITTED",
       "INTAKE_REVIEW",
       "INCOMPLETE",
+      "ACCEPTED",
+      "DEPARTMENT_REVIEW",
       "CORRECTIONS_REQUIRED",
+      "RESUBMITTED",
+      "FINAL_REVIEW",
       "ON_HOLD",
     ],
     to: "WITHDRAWN",

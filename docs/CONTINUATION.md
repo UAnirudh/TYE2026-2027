@@ -5,7 +5,8 @@ commands that reproduce the state. The dated snapshot in [`IMPLEMENTATION_STATUS
 authority; this file explains how to continue from it.
 
 **Snapshot: 2026-12-10.** Working tree at the end of the Phase 17 assessment-verification slice. Latest verified
-commit: `b261f47`. Read this with `IMPLEMENTATION_STATUS.md`; the tree wins over both.
+commit: `5ebfa88` (the slice commit; the small note that records it here follows it). Read this with
+`IMPLEMENTATION_STATUS.md`; the tree wins over both.
 
 ---
 

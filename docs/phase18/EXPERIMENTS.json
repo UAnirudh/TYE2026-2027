@@ -1,0 +1,75 @@
+{
+  "registry_version": "2026-12-10.experiments-v1",
+  "generated_at": "2026-12-10",
+  "experiments": [
+    {
+      "experiment_id": "EXP-2026-12-10-INTERVAL-REASONING",
+      "research_question": "Does bounded interval reasoning over verified measurements decide numeric requirements that three-valued point logic cannot, without making unsupported claims?",
+      "hypothesis": "Classifying a requirement over the whole verified interval settles cases that abstain today, and abstains on intervals that cross the threshold, so every answer it gives is supported.",
+      "baseline": "Two existing behaviours: abstain when the value is missing or unverified, and treat one extracted point estimate as the value. No external model is involved.",
+      "candidate_method": "compareInterval: conservative bound test over a verified interval with an evidence pointer; entirely-true and entirely-false decide, overlap abstains.",
+      "dataset_version": "synthetic-interval-corpus-2026-12-10 (648 cases from 4 operators x 6 thresholds x 3 widths x 9 offsets)",
+      "model_version": "No model. Deterministic interval arithmetic.",
+      "evaluation_metrics": [
+        "candidate answer rate",
+        "wrong candidate answers",
+        "soundness violations against dense interval samples",
+        "unsupported point-estimate claims"
+      ],
+      "actual_results": {
+        "cases": 648,
+        "candidate_answered": 504,
+        "candidate_answer_rate": 0.7778,
+        "candidate_abstained": 144,
+        "candidate_wrong_answers": 0,
+        "candidate_accuracy_among_answered": 1,
+        "soundness_violations": 0,
+        "sample_points_per_case": 41,
+        "decisions": {
+          "entirely_false": 252,
+          "entirely_true": 252,
+          "overlaps_threshold": 144
+        },
+        "by_operator": {
+          "gt": {
+            "cases": 162,
+            "answered": 126,
+            "answer_rate": 0.7778,
+            "point_unsupported": 36
+          },
+          "gte": {
+            "cases": 162,
+            "answered": 126,
+            "answer_rate": 0.7778,
+            "point_unsupported": 36
+          },
+          "lt": {
+            "cases": 162,
+            "answered": 126,
+            "answer_rate": 0.7778,
+            "point_unsupported": 36
+          },
+          "lte": {
+            "cases": 162,
+            "answered": 126,
+            "answer_rate": 0.7778,
+            "point_unsupported": 36
+          }
+        },
+        "abstain_baseline_answered": 0,
+        "point_baseline_answered": 648,
+        "point_baseline_unsupported_claims": 144,
+        "point_baseline_unsupported_rate": 0.2222,
+        "coverage_gain_over_abstain": 504
+      },
+      "limitations": [
+        "Synthetic cases over the supported numeric operators only; no municipal drawings or measurements.",
+        "The interval is assumed verified and correctly bounded. Bound extraction accuracy is not tested here.",
+        "The classifier is conservative: an exclusive bound equal to the threshold abstains rather than decides.",
+        "Abstaining on overlap is a product choice, not a legal interpretation."
+      ],
+      "reproduction_command": "bun run experiment:intervals",
+      "implementation_decision": "Keep the module available to the review path and the rule-migration review. Do not use it to decide a requirement without verified bounds and a person's review of unsupported cases."
+    }
+  ]
+}

@@ -6,6 +6,8 @@ export * from "./hash";
 export * from "./assessment";
 export * from "./temporal";
 export * from "./equivalence";
+export * from "./intervals";
+export * from "./counterexample";
 export * from "./clarification";
 export * from "./units";
 export * from "./library";

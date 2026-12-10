@@ -489,3 +489,37 @@ reported, never resolved by inferred legal precedence. The experiment compares t
 existing evidence gate, not with an LLM: no external model is authorised in this repository.
 
 **Status.** Accepted; implemented for rule-based findings.
+
+---
+
+## ADR-025 — Reason over verified bounds, and show a counterexample for a rule change
+
+**Context.** A drawing dimension is often known only within a stated tolerance or a plausible reading range, while the
+rule evaluator works on one point value or abstains. Phase 18 asks for abstract interpretation over incomplete
+regulatory facts and for a counterexample generator that explains a rule change. Both must stay away from legal
+conclusions and must not invent precision.
+
+**Decision.** Add two pure modules to `packages/rules-engine`.
+
+`intervals.ts` classifies a numeric requirement (`gt`, `gte`, `lt`, `lte`) over a verified interval as
+`entirely_true`, `entirely_false`, `overlaps_threshold`, `insufficient_information`, or `invalid_interval`. For these
+monotone operators the truth set is convex, so testing both bounds decides the interval; an exclusive bound equal to the
+threshold stays conservative and abstains. Only a `verified` interval with at least one evidence pointer may decide a
+requirement. An interval that crosses the threshold reports the verified fact that would settle it. Conjunction and
+disjunction combine decisions without ever turning unknown into a decision. `intervalFromFact` accepts only a verified,
+numeric, page-located document fact, so an unverified or unlocated value cannot become a bound.
+
+`counterexample.ts` turns the bounded `compareRuleLogic` result into a readable synthetic case. It prefers a numeric
+boundary case, but only when both rule versions actually ran the numeric check; otherwise it formats the first
+canonical witness. It returns `equivalent` or `undecided` honestly, states its limitations on every result, and never
+publishes a rule.
+
+**Consequences.** The interval classifier answers cases that abstain today and abstains where the evidence does not
+settle the question. The reproducible experiment (`bun run experiment:intervals`) measured 504 of 648 synthetic cases
+answered (77.8%), 0 wrong answers, 0 soundness violations against 41 sampled points per case, and 144 of 648 cases
+(22.2%) where a midpoint point estimate would assert more than the interval supports. Those are synthetic numbers, not
+municipal measurements. Neither module is wired into the review pipeline yet, so no assessment or decision changes
+because of them. The bound must come from verified evidence; an inferred or unsourced interval only produces a request
+for a person, never a finding. The counterexample is a review aid for an administrator, not an automatic migration.
+
+**Status.** Accepted; implemented as pure modules and one experiment. Not yet exposed in a product screen.

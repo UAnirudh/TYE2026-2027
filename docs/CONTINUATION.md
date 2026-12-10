@@ -37,9 +37,10 @@ Recorded on 2026-12-10 on Windows 11 ARM64 with Node 24.22.3:
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
 | ESLint | exit 0 |
-| `vitest run` | 337 tests in 36 files, all passing |
+| `vitest run` | 361 tests in 39 files, all passing |
 | `verify:release` | exit 0: 10 gates passed, 0 failed, including 21 browser tests, the assessment experiment, 47/47 local evaluation, and the static site; 7 external checks reported as not verified |
 | `bun run experiment:assessment` | 112 synthetic records (20 valid, 92 defective): candidate detected 100% with 0 false alarms; the existing evidence gate detected 32.6%; exit 0 |
+| `bun run experiment:intervals` | 648 synthetic interval cases: 504 answered (77.8%), 0 wrong, 0 soundness violations against 41 samples per case; a midpoint point estimate would be unsupported in 144 cases (22.2%); exit 0 |
 | 100-application simulation | 100 permits, 97 completed, 3 withdrawn, 1,927 sealed assessment records with 0 invalid, 0 integrity violations, 12.79/s (latest run; 14.12/s earlier), exit 0 |
 | 2,000-application simulation | 2,000 permits, 1,940 completed, 60 withdrawn, 35,421 sealed assessment records with 0 invalid, 41,832 audit events verified, 0 integrity violations, 6.69/s (297 s), exit 0 |
 
@@ -49,7 +50,16 @@ experiment is not an LLM comparison: no external model is authorised.
 Latest slice: sealed rule-based assessments with independent re-execution; a staff-only read route; malformed records
 fail closed; strict ISO dates; applicability and dependencies re-derived; a failed record blocks confirmation or
 modification but not dismissal; one shared citation-window rule for the review gate, the record, and the experiment.
+`apps/web/lib/review-workflow.test.ts` covers that guard through the real review service: a tampered sealed record
+returns 409 `assessment_failed` for `confirmed` and `modified`, leaves the finding pending with no decision row, and
+dismissal still succeeds.
 The 112-case experiment tests the verifier's checks on a corpus from the same rule builder, not extraction accuracy.
+
+Phase 18 slice (pure modules, not yet in a product screen): `packages/rules-engine/src/intervals.ts` classifies a numeric
+requirement over a verified interval as entirely true, entirely false, overlapping, insufficient, or invalid, and
+`counterexample.ts` renders a synthetic case that separates two rule versions, preferring a numeric boundary. The
+648-case interval experiment writes `docs/phase18/EXPERIMENTS.json`. Neither module can make or change a legal decision;
+an unverified bound only requests a person.
 
 ## 3. Where the important behaviour lives
 
@@ -109,7 +119,9 @@ both the route and the simulator.
 
 ## 6. Next work, in order
 
-1. Surface temporal conflicts and stale citations in the reviewer panel and an administration view, using the tested pure
+1. Wire the interval module into the review path: accept a verified bound from evidence, ask a person when the bound
+   crosses the threshold, and record the interval in the sealed assessment.
+2. Surface temporal conflicts and stale citations in the reviewer panel and an administration view, using the tested pure
    module. Preserve historical assessments; never resolve a conflict automatically.
 2. Add a rule-migration view that compares stored rule versions with `compareRuleLogic` and records the result with the
    change. A person still approves the publication.

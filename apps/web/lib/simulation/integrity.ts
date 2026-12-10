@@ -169,6 +169,38 @@ export async function checkPermitIntegrity(permitId: string): Promise<IntegrityV
     add("findings.review_run", `Finding ${finding.id} is not linked to a completed review run for this permit.`);
   }
 
+  /* ------------------------- sealed assessment records ------------------- */
+  const missingAssessments = all<{ id: string; title: string }>(
+    `SELECT f.id, f.title FROM findings f
+     LEFT JOIN assessment_records a ON a.finding_id = f.id
+     WHERE f.permit_id = ? AND f.superseded_at IS NULL AND f.rule_key IS NOT NULL AND a.id IS NULL`,
+    [permitId],
+  );
+  for (const finding of missingAssessments) {
+    add("assessments.missing", `Rule-based finding "${finding.title}" has no sealed assessment record.`);
+  }
+
+  const invalidAssessments = all<{ id: string; rule_key: string }>(
+    "SELECT id, rule_key FROM assessment_records WHERE permit_id = ? AND validation_status != 'valid'",
+    [permitId],
+  );
+  for (const assessment of invalidAssessments) {
+    add(
+      "assessments.invalid",
+      `Assessment record ${assessment.id} for ${assessment.rule_key} failed its own verification.`,
+    );
+  }
+
+  const foreignAssessments = all<{ id: string }>(
+    `SELECT a.id FROM assessment_records a
+     JOIN findings f ON f.id = a.finding_id
+     WHERE a.permit_id = ? AND (f.permit_id != a.permit_id OR f.municipality_id != a.municipality_id)`,
+    [permitId],
+  );
+  for (const assessment of foreignAssessments) {
+    add("assessments.foreign", `Assessment record ${assessment.id} is not linked to a finding on this application.`);
+  }
+
   /* ------------------------------ corrections ---------------------------- */
   const notices = all<{ id: string; notice_number: string; status: string; response_count: number; item_count: number; open_items: number }>(
     `SELECT cn.id, cn.notice_number, cn.status,

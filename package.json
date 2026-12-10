@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "benchmark:drawing": "tsx scripts/drawing-benchmark.ts",
+    "experiment:assessment": "tsx scripts/experiments/assessment-verification.ts",
     "simulate:municipality": "node --require ./scripts/simulation/patch-server-only.cjs --import tsx scripts/simulate-municipality.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "tsx scripts/reset-demo.ts",

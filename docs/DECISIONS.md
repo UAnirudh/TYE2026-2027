@@ -446,3 +446,39 @@ or SQLite behaviour under parallel writers. It is not a release gate because 2,0
 release command stays fast. Passing the simulation does not prove the absence of defects.
 
 **Status.** Accepted; implemented.
+
+---
+
+## ADR-024 — Seal each rule-based finding as a re-verifiable assessment record
+
+**Context.** Phase 17 asks for proof-carrying assessments and a neuro-symbolic split between understanding and
+verification. Before this decision, a finding stored its conclusion, citation, and evidence pointer, but not the
+complete input that produced it: the rule definition at evaluation time, the typed facts with provenance, and the
+applicability result. A later rule edit, a changed fact, or tampering could leave a stored recommendation unsupported
+without any reader being able to tell. The existing evidence gate checks citations and excerpts; it cannot re-execute the
+rule.
+
+**Decision.** Add a sealed assessment record for every rule-based finding. The record freezes the rule logic and version,
+the typed facts and their provenance, the applicability assessment, the citation snapshot with a hash of its text, the
+evidence pointer, the unresolved dependencies, and a `pending` disposition. `verifyAssessment` re-executes the frozen rule
+from the stored facts and checks the outcome, message, conditions, citation completeness and status, in-force dates, fact
+closure, applicability consistency, evidence-pointer completeness, and disposition legality. `verifySealedAssessment`
+also recomputes a SHA-256 content hash. The read model rechecks the links the pure verifier cannot see: permit and tenant,
+the current section text, the document version, and the page. The reviewer panel shows `Verified` or `Failed` with the
+failures and a minimal clarification plan. A record is never described as compliance, a legal proof, or a decision.
+
+Three pure modules support the same layer: temporal resolution (which approved version was in force, with overlaps,
+missing dates, gaps, and stale citations reported to a person), bounded rule equivalence (a canonical threshold partition
+over the supported operators; `contains` and oversized domains return `undecided`), and minimal clarification planning
+(the smallest practical fact set, exact within a budget and otherwise a reported greedy cover).
+
+**Consequences.** Stored findings gain a new table and a small write cost; the 100-application run fell from 16.4 to
+13.96 applications/s, which is a developer measurement, not a capacity figure. The hash detects accidental or simple
+tampering in the same database; it is not a signature, and an administrator who can rewrite the database can rewrite the
+hash too, as with the audit chain. A cross-document contradiction finding has no rule to re-execute, so it deliberately
+has no assessment record. The equivalence check is sound only for the supported expression language and is evidence for a
+human reviewing a rule migration, never a reason to replace an approved rule automatically. Temporal conflicts are
+reported, never resolved by inferred legal precedence. The experiment compares the new verifier with the repository's
+existing evidence gate, not with an LLM: no external model is authorised in this repository.
+
+**Status.** Accepted; implemented for rule-based findings.

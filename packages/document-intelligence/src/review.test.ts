@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { all, count, run, useInMemoryDb } from "@civiclayer/database";
+import { verifySealedAssessment, type AssessmentContent } from "@civiclayer/rules-engine";
 import { runPermitReview } from "./review";
 
 /**
@@ -126,6 +127,26 @@ describe("runPermitReview orchestration", () => {
     expect(count("SELECT COUNT(*) AS c FROM findings WHERE superseded_at IS NULL")).toBe(1);
   });
 
+  it("stores a sealed assessment record that verifies independently", async () => {
+    await runPermitReview(PERMIT);
+    const rows = all<{ content_json: string; assessment_hash: string; validation_status: string }>(
+      "SELECT content_json, assessment_hash, validation_status FROM assessment_records",
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.validation_status).toBe("valid");
+    const content = JSON.parse(rows[0]?.content_json ?? "{}") as AssessmentContent;
+    const verification = verifySealedAssessment({ content, hash: rows[0]?.assessment_hash ?? "" });
+    expect(verification.valid).toBe(true);
+    expect(content.permitId).toBe(PERMIT);
+    expect(content.evaluation.outcome).toBe("missing_information");
+    // The presence fact is supplied (false), so the request is an assessment,
+    // not an abstention from a missing input.
+    expect(content.facts.find((fact) => fact.key === "docs.has_energy_documentation")?.value).toBe(false);
+    expect(content.dependencies.map((entry) => entry.kind).sort()).toEqual(["regulation_version", "rule_version"]);
+    expect(content.dependencies.every((entry) => entry.resolved)).toBe(true);
+  });
+
   it("returns the cached run instead of duplicating findings for identical inputs", async () => {
     const first = await runPermitReview(PERMIT);
     const second = await runPermitReview(PERMIT);
@@ -135,6 +156,7 @@ describe("runPermitReview orchestration", () => {
     expect(second.findings.map((finding) => finding.id)).toEqual(first.findings.map((finding) => finding.id));
     expect(count("SELECT COUNT(*) AS c FROM review_runs")).toBe(1);
     expect(count("SELECT COUNT(*) AS c FROM findings")).toBe(1);
+    expect(count("SELECT COUNT(*) AS c FROM assessment_records")).toBe(1);
   });
 
   it("supersedes pending findings when a new document changes the inputs", async () => {
@@ -154,6 +176,8 @@ describe("runPermitReview orchestration", () => {
       [first.findings[0]?.id ?? ""],
     );
     expect(superseded[0]?.superseded_at).not.toBeNull();
+    // Historical assessments are preserved; a re-run adds a new record.
+    expect(count("SELECT COUNT(*) AS c FROM assessment_records")).toBe(2);
 
     const active = findings().filter((finding) => finding.superseded_at === null);
     expect(active).toHaveLength(1);

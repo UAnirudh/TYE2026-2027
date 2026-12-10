@@ -13,7 +13,7 @@
  *   to be written and executed, not derived from this file.
  */
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export const SCHEMA_SQL = /* sql */ `
 PRAGMA foreign_keys = ON;
@@ -563,6 +563,25 @@ CREATE TABLE IF NOT EXISTS finding_evidence (
   kind TEXT NOT NULL DEFAULT 'text',
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS assessment_records (
+  id TEXT PRIMARY KEY,
+  municipality_id TEXT NOT NULL,
+  permit_id TEXT NOT NULL REFERENCES permits(id) ON DELETE CASCADE,
+  finding_id TEXT NOT NULL REFERENCES findings(id) ON DELETE CASCADE,
+  review_run_id TEXT,
+  rule_key TEXT NOT NULL,
+  rule_version INTEGER NOT NULL,
+  regulation_section_id TEXT,
+  assessment_hash TEXT NOT NULL,
+  content_json TEXT NOT NULL,
+  validation_status TEXT NOT NULL,
+  validation_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(finding_id)
+);
+CREATE INDEX IF NOT EXISTS idx_assessments_permit ON assessment_records(permit_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_assessments_run ON assessment_records(review_run_id);
 
 CREATE TABLE IF NOT EXISTS reviewer_decisions (
   id TEXT PRIMARY KEY,

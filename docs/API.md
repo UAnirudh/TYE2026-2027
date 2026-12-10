@@ -459,7 +459,63 @@ native.
 
 ---
 
-## 8. Not implemented (roadmap, not current API)
+## 8. Sealed assessment records
+
+### `GET /permits/:id/assessments`
+
+Requires `finding.read` and record-level access to the permit. Returns the sealed assessment records the review pipeline
+created for rule-based findings on this application, each re-verified on read. Another tenant's permit returns 404. The
+route is read-only: it does not change a finding, a permit, or a disposition.
+
+```json
+{
+  "summary": { "total": 4, "verified": 4, "failed": 0, "superseded": 1, "withoutRecord": 1, "activeFindings": 5 },
+  "assessments": [
+    {
+      "id": "asm_…",
+      "findingId": "fnd_…",
+      "ruleKey": "ZONE-FRONT-SETBACK",
+      "ruleName": "Front setback",
+      "ruleVersion": 1,
+      "outcome": "potential_noncompliance",
+      "citation": "CMC 18.14.030 18.14.030(A)",
+      "disposition": "pending",
+      "superseded": false,
+      "integrity": "verified",
+      "failures": [],
+      "limitations": ["…"],
+      "factCount": 3,
+      "unresolvedDependencies": 0,
+      "createdAt": "2026-12-10T…"
+    }
+  ],
+  "clarification": {
+    "groups": [{ "audience": "applicant", "facts": [{ "key": "doc.front_setback_ft", "label": "Front setback" }], "requirements": [{ "key": "ZONE-FRONT-SETBACK", "label": "Front setback" }], "message": "Provide Front setback. This resolves 1 check." }],
+    "unresolved": [],
+    "selectedFactKeys": ["doc.front_setback_ft"],
+    "naiveRequestCount": 2,
+    "requestCount": 1,
+    "factCount": 1,
+    "sharedFactKeys": ["doc.front_setback_ft"],
+    "exact": true,
+    "notes": ["…"]
+  },
+  "limitations": ["…"]
+}
+```
+
+`integrity: "verified"` means the frozen rule, facts, citation snapshot, evidence pointer, tenant, and integrity hash
+agree when the record is checked again. It is **not** a compliance result. `failed` records list each failure and must not
+be relied on until a reviewer resolves them. `withoutRecord` counts active findings that have no sealed record; a
+cross-document contradiction is deliberately one of them because it has no rule to re-execute. The clarification plan is
+advisory: staff approve any official request.
+
+**Limitation:** the endpoint authenticates with the browser session cookie. There is no API key or machine credential.
+The integrity hash is not a signature.
+
+---
+
+## 9. Not implemented (roadmap, not current API)
 
 Do not assume these exist because the product brief lists them:
 
@@ -477,7 +533,7 @@ returned by `GET /permits/:id`; there is no separate findings collection route.
 
 ---
 
-## 9. Versioning and compatibility
+## 10. Versioning and compatibility
 
 - The path is versioned (`/api/v1`). There is no deprecation policy yet.
 - JSON field names are camelCase at the API boundary and snake_case in the database; route handlers map explicitly.
@@ -488,7 +544,7 @@ returned by `GET /permits/:id`; there is no separate findings collection route.
 
 ---
 
-## 9. Testing the API locally
+## 11. Testing the API locally
 
 Use a cookie jar so the session persists:
 

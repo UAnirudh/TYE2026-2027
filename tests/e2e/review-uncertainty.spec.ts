@@ -36,4 +36,11 @@ test("a finding deep link renders its recorded evidence conditions", async ({ pa
   await expect(panel.locator("ul").first()).toContainText("Cited document region is located");
   await expect(panel.getByText("Would resolve it", { exact: true })).toBeVisible();
   await expect(panel.locator("ul").nth(1).getByRole("listitem")).toHaveCount(1);
+
+  // The sealed assessment record is shown below the workbench and re-verifies.
+  await expect(page.getByRole("heading", { name: "Assessment records" })).toBeVisible();
+  await expect(page.getByText(/^[1-9]\d* of [1-9]\d* verified$/)).toBeVisible();
+  await expect(
+    page.getByRole("row", { name: /Floor plan submitted/ }).first().getByText("Verified", { exact: true }),
+  ).toBeVisible();
 });

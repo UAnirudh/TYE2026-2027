@@ -1,6 +1,6 @@
 # Implementation status
 
-**Snapshot: 2026-12-10, after the Phase 16 lifecycle-simulation slice.** Phase 9 is not complete; its record is
+**Snapshot: 2026-12-10, after the Phase 17 assessment-verification slice.** Phase 9 is not complete; its record is
 [`phase9/IMPLEMENTATION_STATUS.md`](phase9/IMPLEMENTATION_STATUS.md). This is the short, current tracker. The detailed Phase 2
 record is in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md); test commands are in
 [`phase2/TEST_RESULTS.md`](phase2/TEST_RESULTS.md). Phase 3 — the public GitHub Pages showcase, its browser-local
@@ -37,6 +37,16 @@ calls the real services in an isolated database, stored-invariant checks after e
 100 and 2,000 applications completed with 0 integrity violations. They exposed and fixed six defects: review tasks left
 open on a decision and on reassignment, a truncated energy-code edition, an energy rule that applied to the wrong
 permit types, duplicate mismatch findings, a zero-page PDF marked ready, and applicant withdrawal blocked during review.
+Phase 17 starts the neuro-symbolic reasoning layer. Every rule-based finding now stores a sealed assessment record: the
+frozen rule and version, typed facts with provenance, applicability, citation snapshot and text hash, evidence pointer,
+unresolved dependencies, and a pending disposition. An independent verifier re-executes the rule and checks the record;
+the read model rechecks the permit, tenant, current section text, document version, and page. A reviewer panel shows
+`Verified` or `Failed` and a minimal clarification plan. Three pure modules support the layer: temporal applicability and
+conflict detection, bounded rule equivalence (undecidable cases reported), and minimal clarification planning. The
+100-application run stored 1,927 records with 0 invalid; the 2,000-application run stored 35,421 with 0 invalid and 0
+integrity violations. The reproducible 112-case experiment detected 100% of labelled defects with 0 false alarms, against
+32.6% for the existing citation-and-evidence gate. It compares against that gate, not an LLM: no external model is
+authorised. A verified record is not a compliance result, a legal decision, or a formal proof.
 If this file and the tree disagree, the tree wins.
 
 Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.3:
@@ -44,14 +54,19 @@ Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.
 | Check | Result |
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| `vitest run` | 275 tests in 31 files, all passing (265 before Phase 16, plus 6 population tests, 2 field-extraction tests, a mismatch-dedupe regression, and a withdrawal regression) |
-| `playwright test` | 20 tests passing against a fresh isolated seed and a production build (1.2 min) |
-| `node scripts/verify-release.mjs` (`bun run verify:release`) | exit 0: 9 executed gates passed, 0 failed, including the local deterministic evaluation (47/47); 7 checks reported as blocked or unavailable, not passed |
-| `bun run simulate:municipality -- --applications 100 --seed 20261210` | 100 permits, 97 completed, 3 withdrawn, 24 correction notices, 367 document versions, 5 recovered processing failures, 22 expected rejections, 0 integrity violations, 2,301 audit events verified, 16.4 applications/s, exit 0 |
-| `bun run simulate:municipality -- --applications 2000 --seed 20261210` | 2,000 permits, 1,940 completed, 60 withdrawn, 480 correction notices, 7,340 document versions, 100 recovered processing failures, 440 expected rejections, 0 integrity violations, 41,832 audit events verified, 9.2 applications/s, exit 0 |
+| `vitest run` | 330 tests in 36 files, all passing (275 before Phase 17, plus 10 hash, 12 assessment, 14 temporal, 10 equivalence, 8 clarification tests, and one orchestrator assertion for the stored record) |
+| `playwright test` | 20 tests passing against a fresh isolated seed and a production build (1.3 min), including the assessment-panel assertion on a deep-linked finding |
+| `node scripts/verify-release.mjs` (`bun run verify:release`) | exit 0: 10 executed gates passed, 0 failed, including 20 browser tests, the assessment experiment, and the local deterministic evaluation (47/47); 7 checks reported as blocked or unavailable, not passed |
+| `bun run simulate:municipality -- --applications 100 --seed 20261210` | 100 permits, 97 completed, 3 withdrawn, 24 correction notices, 367 document versions, 5 recovered processing failures, 22 expected rejections, 1,927 sealed assessment records (0 invalid), 0 integrity violations, 2,301 audit events verified, 14.12 applications/s, exit 0 |
+| `bun run simulate:municipality -- --applications 2000 --seed 20261210` | 2,000 permits, 1,940 completed, 60 withdrawn, 480 correction notices, 7,340 document versions, 100 recovered processing failures, 440 expected rejections, 35,421 sealed assessment records (0 invalid), 0 integrity violations, 41,832 audit events verified, 6.69 applications/s (297 s), exit 0 |
+| `bun run experiment:assessment` | 112 synthetic assessment records (20 valid, 92 defective across 10 classes): candidate detected every labelled defect (100%) with 0 false alarms; the existing citation-and-evidence gate detected 32.6% (62 missed); verifier latency 0.0057 ms/record in one local process. Not an LLM comparison and not a capacity figure |
 | `bun run benchmark:drawing` | 8 synthetic pages: 21/21 length dimensions, 6/6 references, 8/8 sheet-identity labels (7 sheets identified), 9/9 ratio/slope lines ignored, 1 inferred title; precision and recall 1.00 against hand-written labels |
 | `next build` (production) | exit 0, no warnings; `/staff/permits/[permitId]/review` 12 kB / 185 kB first load; `/portal/help` 1.87 kB / 153 kB |
 | Seed | 2 fictional municipalities, 128 permits, 32 documents / 33 versions, 194 findings, 0 findings without a regulation section |
+
+The review-uncertainty browser test now also asserts the assessment panel, a positive verified count, and a `Verified` row for
+the deep-linked finding. The experiment is a release gate because it is deterministic and takes under a second; the
+2,000-application simulation is not.
 
 The Playwright lifecycle begins with an empty draft in the applicant wizard: it uploads a real PDF, runs the pre-check,
 submits, and takes that application through staff intake, acceptance, department review, human approval with a reason,
@@ -80,6 +95,7 @@ not an exhaustive audit of every endpoint.
 | **6. Operations** | Partial | Dashboard KPIs/charts/queues/activity/CSV; notifications; inspections; admin settings/audit | Forecasting and ROI scenario simulation, support grants, production monitoring |
 | **7. Advanced** | Partial | Workflow engine, builder, templates; agent/evaluation screens; adapter interfaces | Live integrations, webhooks, developer API, platform billing |
 | **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 275 unit tests; 20 Playwright tests including a route-wide quality sweep; a deterministic 2,000-application lifecycle simulation with stored-invariant checks; a synthetic drawing benchmark; one release verification command; production build | Independent accessibility and security assessment, load test, public deployment of the application (Pages hosts the static showcase and the browser-local demonstration only) |
+| **9. Phase 17 reasoning** | Partial | Sealed assessment records with independent re-execution for rule-based findings, a reviewer integrity panel, a minimal clarification plan, and pure temporal, equivalence, and clarification modules; a 112-case reproducible experiment | No temporal or equivalence UI, no rule-migration workflow, no external-model comparison, no authorised data; contradiction findings have no record |
 
 ---
 
@@ -169,8 +185,14 @@ scanning, retention enforcement, and formal accessibility/security certification
     assessment. Release verification is a local gate, not a deployment check or a production certification.
 11. The lifecycle simulation is synthetic and in-process. It constructs sessions from membership rows, so it bypasses
     HTTP cookies, origin checks, and rate limits; it uses one SQLite writer and no concurrency. Its throughput numbers
-    (16.4/s at 100 applications, 9.2/s at 2,000 on one local process) are developer measurements, not municipal
+    (14.12/s at 100 applications, 6.69/s at 2,000 on one local process) are developer measurements, not municipal
     capacity, and a 2,000-application run is too slow for the release gate.
+12. Sealed assessment records cover rule-based findings only. Cross-document contradiction findings have no record
+    because there is no rule to re-execute. A verified record is an integrity statement, not a compliance result, a legal
+    decision, or a formal proof; the hash is not a signature. The experiment uses 112 synthetic records and compares
+    against the repository's existing evidence gate, not an external LLM. Temporal conflict detection, rule equivalence,
+    and clarification planning are pure, unit-tested modules; the first two have no API or admin screen yet, and none
+    may replace, publish, or request anything without a person.
 
 **What can truthfully be said today:** CivicLayer is a working demonstration of an evidence-first review architecture
 with two isolated synthetic tenants, guarded human decisions, traceable findings, draft-to-issuance and

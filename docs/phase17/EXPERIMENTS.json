@@ -1,0 +1,96 @@
+{
+  "registry_version": "2026-12-10.experiments-v1",
+  "generated_at": "2026-12-10",
+  "experiments": [
+    {
+      "experiment_id": "EXP-2026-12-10-ASSESSMENT-VERIFICATION",
+      "research_question": "Does independent verification of a sealed assessment record catch unsupported conclusions that the existing citation and evidence gate cannot see?",
+      "hypothesis": "The existing evidence gate catches a missing, unapproved, or out-of-force citation but cannot detect a changed fact, a re-executed rule that no longer agrees, an applicability contradiction, an unauthorised disposition, or content tampering. The sealed record plus its verifier should catch those classes without rejecting valid records.",
+      "baseline": "The checks the review pipeline performs before storing a finding: its inline citation gate (complete, approved, in force) plus verifyEvidence (excerpt, coordinates, regulation, number support).",
+      "candidate_method": "Sealed assessment record plus verifyAssessment: integrity hash, frozen-rule re-execution, fact closure, applicability consistency, evidence-pointer completeness, and disposition legality.",
+      "dataset_version": "synthetic-assessment-corpus-2026-12-10 (112 cases: 20 valid, 92 defective across 10 classes)",
+      "model_version": "No neural model. Deterministic rule evaluator; sha256 integrity digest.",
+      "evaluation_metrics": [
+        "defect detection rate by class",
+        "false alarm rate on valid records",
+        "missed defects",
+        "latency per record in milliseconds"
+      ],
+      "actual_results": {
+        "cases": 112,
+        "valid_cases": 20,
+        "defective_cases": 92,
+        "baseline_detection_rate": 0.3261,
+        "candidate_detection_rate": 1,
+        "baseline_missed": 62,
+        "candidate_missed": 0,
+        "baseline_false_alarm_rate": 0,
+        "candidate_false_alarm_rate": 0,
+        "per_defect_class": {
+          "ai_legal_disposition": {
+            "total": 10,
+            "baseline_detected": 0,
+            "candidate_detected": 10
+          },
+          "altered_fact_after_evaluation": {
+            "total": 6,
+            "baseline_detected": 0,
+            "candidate_detected": 6
+          },
+          "applicability_contradiction": {
+            "total": 10,
+            "baseline_detected": 0,
+            "candidate_detected": 10
+          },
+          "citation_not_in_force": {
+            "total": 10,
+            "baseline_detected": 10,
+            "candidate_detected": 10
+          },
+          "edited_conclusion_text": {
+            "total": 10,
+            "baseline_detected": 0,
+            "candidate_detected": 10
+          },
+          "evidence_pointer_removed": {
+            "total": 6,
+            "baseline_detected": 0,
+            "candidate_detected": 6
+          },
+          "fabricated_citation": {
+            "total": 10,
+            "baseline_detected": 10,
+            "candidate_detected": 10
+          },
+          "hash_tamper_only": {
+            "total": 10,
+            "baseline_detected": 0,
+            "candidate_detected": 10
+          },
+          "missing_required_fact": {
+            "total": 10,
+            "baseline_detected": 0,
+            "candidate_detected": 10
+          },
+          "unapproved_citation": {
+            "total": 10,
+            "baseline_detected": 10,
+            "candidate_detected": 10
+          }
+        },
+        "latency": {
+          "baseline_ms": 0.0052,
+          "candidate_ms": 0.0057
+        }
+      },
+      "limitations": [
+        "Synthetic records built from the shipped rule library, not municipal data or a real model.",
+        "The baseline is the repository's evidence gate, not an LLM-only system. No external model is authorised, so no LLM comparison is claimed.",
+        "Latency is a single-process local measurement and not a capacity figure.",
+        "The integrity hash detects accidental or simple tampering in the same database; it is not a signature."
+      ],
+      "reproduction_command": "bun run experiment:assessment",
+      "implementation_decision": "Integrate the sealed record into the review pipeline and show its verification result in the reviewer panel. The experiment supports keeping the record; it does not justify any automatic legal decision."
+    }
+  ]
+}

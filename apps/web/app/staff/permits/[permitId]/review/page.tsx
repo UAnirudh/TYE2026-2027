@@ -8,7 +8,9 @@ import { requireStaff } from "@/lib/auth";
 import { ensurePermitAccess, loadPermitOrThrow } from "@/lib/permits";
 import { coverageLabel, reviewCoverage } from "@/lib/review-coverage";
 import { ReviewWorkbench } from "@/components/review/review-workbench";
+import { AssessmentIntegrityPanel } from "@/components/review/assessment-integrity-panel";
 import { parseFindingUncertainty } from "@/lib/finding-uncertainty";
+import { loadAssessmentReport } from "@/lib/assessments";
 
 export const metadata: Metadata = { title: "Review workbench" };
 export const dynamic = "force-dynamic";
@@ -84,6 +86,7 @@ export default async function ReviewWorkbenchPage({
     [permit.id],
   );
   const coverage = reviewCoverage(permit.id);
+  const assessmentReport = loadAssessmentReport(permit.id, permit.municipality_id);
   const requirements = one<{ required_documents_json: string }>("SELECT required_documents_json FROM permit_types WHERE id = ?", [
     permit.permit_type_id,
   ]);
@@ -164,6 +167,8 @@ export default async function ReviewWorkbenchPage({
         initialFindingId={query.finding ?? null}
         initialDocumentId={query.document ?? null}
       />
+
+      <AssessmentIntegrityPanel permitId={permit.id} report={assessmentReport} />
     </div>
   );
 }

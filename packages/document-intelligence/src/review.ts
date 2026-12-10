@@ -9,10 +9,13 @@ import type {
 } from "@civiclayer/contracts";
 import {
   DEFAULT_LIMITS,
+  buildAssessment,
   evaluateRule,
+  verifySealedAssessment,
   type ComplianceRule,
   type FactMap,
   type RuleEvaluation,
+  type SealedAssessment,
 } from "@civiclayer/rules-engine";
 import { getAiProvider } from "./ai/provider";
 import { verifyEvidence } from "./evidence-verification";
@@ -225,7 +228,7 @@ function severityFromRule(value: string): Severity {
  * gate). Cached runs are keyed on this value, so a code change can never keep
  * serving findings produced by an older pipeline.
  */
-export const REVIEW_PIPELINE_VERSION = "2026-12-08.reasoning-v5";
+export const REVIEW_PIPELINE_VERSION = "2026-12-10.reasoning-v6";
 
 export async function runPermitReview(
   permitId: string,
@@ -528,7 +531,7 @@ export async function runPermitReview(
     }
 
     const checksSkipped: { ruleKey: string; reason: string }[] = [];
-    const evaluations: { rule: RuleRow; evaluation: RuleEvaluation }[] = [];
+    const evaluations: { rule: RuleRow; definition: ComplianceRule; evaluation: RuleEvaluation }[] = [];
 
     for (const rule of rules) {
       const logic = parseRuleLogic(rule.logic_json);
@@ -551,13 +554,15 @@ export async function runPermitReview(
         logic,
         version: rule.version,
       };
-      evaluations.push({ rule, evaluation: evaluateRule(complianceRule, facts) });
+      evaluations.push({ rule, definition: complianceRule, evaluation: evaluateRule(complianceRule, facts) });
     }
 
     const submittedAt = permit.submitted_at ?? permit.created_at;
     const findingsToInsert: {
       id: string;
       rule: RuleRow | null;
+      /** The rule that produced the finding; null for a cross-document contradiction. */
+      ruleKey: string | null;
       evaluation: RuleEvaluation | null;
       title: string;
       explanation: string;
@@ -570,9 +575,10 @@ export async function runPermitReview(
       expected: Record<string, unknown>;
       reviewerNote?: string;
       uncertainty: DeterminationAssessment;
+      assessment: SealedAssessment | null;
     }[] = [];
 
-    for (const { rule, evaluation } of evaluations) {
+    for (const { rule, definition, evaluation } of evaluations) {
       if (evaluation.outcome === "not_applicable") continue;
 
       // Citation gate: a finding without an approved, effective citation is not
@@ -679,9 +685,36 @@ export async function runPermitReview(
         isActionable,
       });
 
+      // A proof-carrying record freezes the rule, facts, citation snapshot, and
+      // evidence pointer that produced this recommendation. Its own verifier
+      // re-executes the rule later; the record is not a legal decision.
+      const assessment = buildAssessment({
+        permitId,
+        municipalityId: permit.municipality_id,
+        submittedAt,
+        project: { classification: permit.type_code, jurisdiction: permit.city },
+        rule: definition,
+        citation: {
+          regulationId: rule.regulation_id,
+          sectionId: rule.regulation_section_id ?? "",
+          codeRef: rule.code_ref ?? "",
+          sectionNo: rule.section_no ?? "",
+          status: rule.regulation_status ?? "unknown",
+          effectiveFrom: rule.effective_from,
+          effectiveTo: rule.effective_to,
+          sectionText: rule.section_text ?? "",
+        },
+        applicability: evaluation.applicability ?? null,
+        facts,
+        evaluation,
+        exceptions: { considered: [], applied: [] },
+        limitations,
+      });
+
       findingsToInsert.push({
         id: uid("fnd"),
         rule,
+        ruleKey: rule.key,
         evaluation,
         title: evaluation.ruleName,
         explanation,
@@ -698,6 +731,7 @@ export async function runPermitReview(
         ),
         reviewerNote: evaluation.reviewerNote,
         uncertainty: determination,
+        assessment,
       });
     }
 
@@ -791,6 +825,7 @@ export async function runPermitReview(
         // Cross-document consistency is an administrative filing requirement;
         // attach the approved section so the finding is citable in a notice.
         rule: citation ?? null,
+        ruleKey: null,
         evaluation: null,
         title: "Application value differs from the drawings",
         explanation: mismatchText,
@@ -805,6 +840,10 @@ export async function runPermitReview(
           ? `See ${citation.code_ref} ${citation.section_no} for the filing requirement.`
           : undefined,
         uncertainty: mismatchDetermination,
+        // A contradiction between two sources is not a rule assessment. It has
+        // no frozen rule to re-execute, so it is deliberately left without an
+        // assessment record and is labelled as such in the review panel.
+        assessment: null,
       });
     }
 
@@ -861,7 +900,7 @@ export async function runPermitReview(
             json(finding.extracted),
             json(finding.expected),
             finding.verification,
-            finding.rule?.key ?? null,
+            finding.ruleKey,
             info.textModel,
             finding.uncertainty.label,
             json(finding.uncertainty),
@@ -879,6 +918,29 @@ export async function runPermitReview(
               evidence.pageNo,
               evidence.excerpt,
               evidence.bbox ? json(evidence.bbox) : null,
+              now,
+            ],
+          );
+        }
+        if (finding.assessment) {
+          const verification = verifySealedAssessment(finding.assessment);
+          run(
+            `INSERT INTO assessment_records (id, municipality_id, permit_id, finding_id, review_run_id, rule_key, rule_version,
+               regulation_section_id, assessment_hash, content_json, validation_status, validation_json, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              uid("asm"),
+              permit.municipality_id,
+              permitId,
+              finding.id,
+              runId,
+              finding.assessment.content.rule.key,
+              finding.assessment.content.rule.version,
+              finding.assessment.content.citation.sectionId || null,
+              finding.assessment.hash,
+              json(finding.assessment.content),
+              verification.valid ? "valid" : "invalid",
+              json(verification),
               now,
             ],
           );
@@ -957,8 +1019,8 @@ export async function runPermitReview(
         severity: finding.severity,
         outcome: finding.outcome,
         verificationStatus: finding.verification,
-        ruleKey: finding.rule?.key ?? null,
-        requirementKey: finding.rule?.key ?? null,
+        ruleKey: finding.ruleKey,
+        requirementKey: finding.ruleKey,
         regulationSectionId: finding.rule?.regulation_section_id ?? null,
         codeRef: finding.rule?.code_ref ?? null,
         sectionNo: finding.rule?.section_no ?? null,

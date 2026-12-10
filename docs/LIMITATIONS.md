@@ -47,6 +47,8 @@ municipal buyer — mistakes the demonstration for a production permitting syste
 | Field extraction | Conservative; emits only values with evidence. Coverage varies by drawing format. |
 | Evaluation | Synthetic labelled cases for the deterministic rule engine and an 8-page synthetic drawing benchmark (21 dimensions, 6 references). No production dataset, no reviewer-agreement study, no real-world drawing accuracy claim. |
 | Assistant | Answers only from retrieved approved text; may abstain often in local mode. Prompt-injection detection is heuristic. No action execution. |
+| Assessment records | Rule-based findings are sealed with their rule, facts, citation snapshot, and evidence pointer, and re-verified on read. A verified record is an integrity statement, not a compliance result or a legal proof. Cross-document contradiction findings have no record because there is no rule to re-execute. The integrity hash is not a signature. The comparison experiment uses 112 synthetic records and the repository's own evidence gate; no external model or municipal data is involved. |
+| Temporal and equivalence reasoning | Pure modules with unit tests. They resolve a version, report overlaps, gaps, missing dates, stale citations, and affected active reviews, and compare two supported rule expressions over a bounded domain. They are not exposed in the admin UI, do not choose legal precedence, return `undecided` for substring matching or oversized domains, and never publish a rule change. The demo regulation metadata is synthetic. |
 | Document upload | Authenticated upload, download, and page routes exist. Uploads rely on signature checks and private storage; there is no malware scan, OCR, or archive inspection. |
 
 ---

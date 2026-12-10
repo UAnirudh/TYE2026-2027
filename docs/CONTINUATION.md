@@ -4,8 +4,8 @@ This file is the short handover for the next person or agent. It records what is
 commands that reproduce the state. The dated snapshot in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) is the
 authority; this file explains how to continue from it.
 
-**Snapshot: 2026-12-10.** Working tree at the end of the lifecycle-simulation slice. The latest work is not committed
-unless the log shows otherwise.
+**Snapshot: 2026-12-10.** Working tree at the end of the Phase 17 assessment-verification slice. Latest verified
+commit: `b261f47`. Read this with `IMPLEMENTATION_STATUS.md`; the tree wins over both.
 
 ---
 
@@ -36,12 +36,14 @@ Recorded on 2026-12-10 on Windows 11 ARM64 with Node 24.22.3:
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
 | ESLint | exit 0 |
-| `vitest run` | 275 tests in 31 files, all passing |
-| `verify:release` | exit 0: 9 gates passed, 0 failed, including 20 browser tests, the drawing benchmark, 47/47 local evaluation, and the static site; 7 external checks reported as not verified |
-| 100-application simulation | 100 permits, 97 completed, 3 withdrawn, 0 integrity violations, exit 0 |
-| 2,000-application simulation | 2,000 permits, 1,940 completed, 60 withdrawn, 41,832 audit events verified, 0 integrity violations, exit 0 |
+| `vitest run` | 330 tests in 36 files, all passing |
+| `verify:release` | exit 0: 10 gates passed, 0 failed, including 20 browser tests, the assessment experiment, 47/47 local evaluation, and the static site; 7 external checks reported as not verified |
+| `bun run experiment:assessment` | 112 synthetic records (20 valid, 92 defective): candidate detected 100% with 0 false alarms; the existing evidence gate detected 32.6%; exit 0 |
+| 100-application simulation | 100 permits, 97 completed, 3 withdrawn, 1,927 sealed assessment records with 0 invalid, 0 integrity violations, 14.12/s, exit 0 |
+| 2,000-application simulation | 2,000 permits, 1,940 completed, 60 withdrawn, 35,421 sealed assessment records with 0 invalid, 41,832 audit events verified, 0 integrity violations, 6.69/s (297 s), exit 0 |
 
-The simulations are synthetic and local. They are not a municipal load test and not part of `verify:release`.
+The simulations are synthetic and local. They are not a municipal load test and not part of `verify:release`. The
+experiment is not an LLM comparison: no external model is authorised.
 
 ## 3. Where the important behaviour lives
 
@@ -51,6 +53,9 @@ The simulations are synthetic and local. They are not a municipal load test and 
 | Review pipeline, citation and evidence gates | `packages/document-intelligence/src/review.ts`, `evidence-verification.ts` |
 | Document ingestion (shared by HTTP and simulation) | `apps/web/lib/uploads.ts`, `packages/document-intelligence/src/process.ts` |
 | Corrections, findings, inspections (shared services) | `apps/web/lib/review-workflow.ts` |
+| Sealed assessment records and independent verification | `packages/rules-engine/src/assessment.ts`, `apps/web/lib/assessments.ts` |
+| Temporal applicability, rule equivalence, clarification plans | `packages/rules-engine/src/temporal.ts`, `equivalence.ts`, `clarification.ts` |
+| Reviewer integrity panel | `apps/web/components/review/assessment-integrity-panel.tsx` |
 | Synthetic population and invariants | `apps/web/lib/simulation/population.ts`, `integrity.ts` |
 | Lifecycle driver and CLI | `apps/web/lib/simulation/runner.ts`, `scripts/simulate-municipality.ts` |
 | Release gates | `scripts/verify-release.mjs` |
@@ -68,6 +73,10 @@ both the route and the simulator.
 6. `data/civiclayer.db`, storage, and the outbox are user data. Simulations must use their own directory.
 7. `server-only` guards domain modules. Node scripts import them through `scripts/simulation/patch-server-only.cjs`;
    do not remove the guard from the modules.
+8. A sealed assessment verifies inputs and integrity. It is not a compliance result, a legal proof, or a decision. A
+   failed record must stay visible as failed; never relabel it or hide it to make a screen look clean.
+9. Temporal conflicts, missing dates, and rule-equivalence uncertainty are reported to a person. The system does not
+   infer legal precedence or replace an approved rule. Clarification plans are advisory; staff approve requests.
 
 ## 5. Traps found the hard way
 
@@ -83,16 +92,26 @@ both the route and the simulator.
 - The review pipeline caches by an input hash. A second identical run returns the first run, so a test that expects a
   new run must change an input (for example, add a document version).
 - Timestamps have millisecond precision. Fast resubmission can tie, so resubmission checks use `>=`, not `>`.
+- Schema version 6 adds `assessment_records`. `CREATE TABLE IF NOT EXISTS` runs on every open, so an existing demo
+  database gains the table. Findings written before pipeline v6 have no record; reseed rather than backfill a guess.
+- The assessment digest uses a pure TypeScript SHA-256 because the applicant wizard imports the rules package. Do not
+  replace it with `node:crypto` in that package; keep the Node cross-check in `hash.test.ts`.
+- The experiment writes `docs/phase17/EXPERIMENTS.json` by default. Release verification passes a temporary path so it
+  never edits the repository.
 
 ## 6. Next work, in order
 
-1. Carry one application from draft through correction to issuance in the browser. The current suite uses two.
-2. Add failure paths: expired session, job retry exhaustion, and an integration failure visible to staff.
-3. Measure the simulator at 2,000 applications after any change to the review or correction path. Keep it deterministic;
-   a new scenario belongs in `population.ts` with a unit test.
-4. Add an index or query fix only when a measured run shows the cost. The 2,000-application run is a measurement, not a
+1. Surface temporal conflicts and stale citations in the reviewer panel and an administration view, using the tested pure
+   module. Preserve historical assessments; never resolve a conflict automatically.
+2. Add a rule-migration view that compares stored rule versions with `compareRuleLogic` and records the result with the
+   change. A person still approves the publication.
+3. Carry one application from draft through correction to issuance in the browser. The current suite uses two.
+4. Add failure paths: expired session, job retry exhaustion, and an integration failure visible to staff.
+5. Measure reviewer task time and duplicate clarification requests on a synthetic workload; the current numbers are unit
+   counts, not usability measurements.
+6. Add an index or query fix only when a measured run shows the cost. The 2,000-application run is a measurement, not a
    benchmark.
-5. Obtain authorised municipal data before making accuracy claims. The synthetic benchmarks do not substitute.
+7. Obtain authorised municipal data and an authorised model provider before making accuracy or LLM-comparison claims.
 
 ## 7. Blocked, not forgotten
 

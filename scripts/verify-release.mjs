@@ -139,13 +139,23 @@ run("drawing benchmark", [
 // not leave generated files in the repository.
 const evaluationDir = mkdtempSync(path.join(tmpdir(), "civiclayer-evaluation-"));
 try {
-  run("AI evaluation (local)", [
+  const experimentPath = path.join(evaluationDir, "experiments.json");
+  const experimentOk = run("assessment experiment", [
     "--import",
     "tsx",
-    path.join(root, "scripts", "evaluate.ts"),
-    "--out-dir",
-    evaluationDir,
+    path.join(root, "scripts", "experiments", "assessment-verification.ts"),
+    "--registry",
+    experimentPath,
   ]);
+  if (!experimentOk) record("AI evaluation (local)", "SKIP", "the assessment experiment failed");
+  else
+    run("AI evaluation (local)", [
+      "--import",
+      "tsx",
+      path.join(root, "scripts", "evaluate.ts"),
+      "--out-dir",
+      evaluationDir,
+    ]);
 } finally {
   rmSync(evaluationDir, { recursive: true, force: true });
 }

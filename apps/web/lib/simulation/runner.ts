@@ -92,6 +92,7 @@ export interface SimulationReport {
     expectedRejections: number;
     integrityViolations: number;
   };
+  assessments: { total: number; invalid: number };
   violationsByCode: Record<string, number>;
   violations: IntegrityViolation[];
   failures: SimulationFailure[];
@@ -784,6 +785,12 @@ export async function runSimulation(options: SimulationOptions): Promise<Simulat
     violationsByCode[entry.code] = (violationsByCode[entry.code] ?? 0) + 1;
   }
   context.totals.integrityViolations = context.violations.length;
+  const assessments = one<{ total: number; invalid: number | null }>(
+    `SELECT COUNT(*) AS total,
+            SUM(CASE WHEN validation_status != 'valid' THEN 1 ELSE 0 END) AS invalid
+     FROM assessment_records WHERE municipality_id = ?`,
+    [DEMO_MUNICIPALITY_ID],
+  );
   const durationMs = Date.now() - started;
 
   const report: SimulationReport = {
@@ -800,6 +807,7 @@ export async function runSimulation(options: SimulationOptions): Promise<Simulat
     seedResult: { permits: seedResult.permits, documents: seedResult.documents, findings: seedResult.findings },
     outcomes: context.outcomes,
     totals: context.totals,
+    assessments: { total: assessments?.total ?? 0, invalid: assessments?.invalid ?? 0 },
     violationsByCode,
     violations: context.violations.slice(0, 500),
     failures: context.failures.slice(0, 200),

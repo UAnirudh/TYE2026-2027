@@ -2,7 +2,7 @@
   "registry_version": "1.0",
   "generated_at": "2026-12-10",
   "baseline_commit": "e7827af",
-  "phase": "Phase 7 Milestone 1 — product verification, extended by Phase 8, the Phase 9 completeness slice, the Phase 12 applicant-readiness slice, the Phase 13 explicit drawing-model slice, the Phase 14 product-quality slice, and the Phase 16 lifecycle-simulation slice",
+  "phase": "Phase 7 Milestone 1 — product verification, extended by Phase 8, the Phase 9 completeness slice, the Phase 12 applicant-readiness slice, the Phase 13 explicit drawing-model slice, the Phase 14 product-quality slice, the Phase 16 lifecycle-simulation slice, and the Phase 17 assessment-verification slice",
   "scope": "Capabilities present in this repository at the baseline commit, classified from source inspection and the checks run on 2026-12-10. No capability is staging-verified or production-validated: there is no hosted deployment, no authorised municipal data, and no external model provider.",
   "status_legend": {
     "verified": "Exercised by an automated test or scripted check that ran against this working tree, with the command recorded.",
@@ -41,7 +41,10 @@
     { "command": "vitest run", "date": "2026-12-10", "result": "275 passed in 31 files, including 6 population-generator tests, 2 energy-edition extraction tests, a duplicate-mismatch regression, and a withdrawal-during-review regression", "exit_code": 0 },
     { "command": "node --require ./scripts/simulation/patch-server-only.cjs --import tsx scripts/simulate-municipality.ts --applications 100 --seed 20261210", "date": "2026-12-10", "result": "100 permits, 97 completed, 3 withdrawn, 24 correction notices, 367 document versions, 5 recovered processing failures, 22 expected rejections, 0 integrity violations, 2,301 audit events verified, 16.4 applications/s, exit 0", "exit_code": 0 },
     { "command": "node --require ./scripts/simulation/patch-server-only.cjs --import tsx scripts/simulate-municipality.ts --applications 2000 --seed 20261210", "date": "2026-12-10", "result": "2,000 permits, 1,940 completed, 60 withdrawn, 480 correction notices, 7,340 document versions, 100 recovered processing failures, 440 expected rejections, 0 integrity violations, 41,832 audit events verified, 9.2 applications/s, exit 0", "exit_code": 0 },
-    { "command": "node scripts/verify-release.mjs", "date": "2026-12-10", "result": "exit 0: 9 gates passed (environment, lint, typecheck, 275 unit tests, production build, 20 browser tests, drawing benchmark, 47/47 local evaluation, static showcase), 0 failed, 0 executed gates skipped; 7 checks reported as not verified (5 blocked, 2 unavailable)", "exit_code": 0 }
+    { "command": "node scripts/verify-release.mjs", "date": "2026-12-10", "result": "exit 0: 9 gates passed (environment, lint, typecheck, 275 unit tests, production build, 20 browser tests, drawing benchmark, 47/47 local evaluation, static showcase), 0 failed, 0 executed gates skipped; 7 checks reported as not verified (5 blocked, 2 unavailable)", "exit_code": 0 },
+    { "command": "vitest run", "date": "2026-12-10", "result": "330 passed in 36 files, adding 10 hash, 12 assessment, 14 temporal, 10 equivalence, and 8 clarification tests plus a stored-assessment orchestrator assertion", "exit_code": 0 },
+    { "command": "bun run experiment:assessment", "date": "2026-12-10", "result": "112 synthetic records (20 valid, 92 defective): candidate 100% detection, 0 false alarms; existing evidence gate 32.6% (62 missed); exit 0", "exit_code": 0 },
+    { "command": "node scripts/verify-release.mjs", "date": "2026-12-10", "result": "exit 0: 10 gates passed (environment, lint, typecheck, 330 unit tests, production build, 20 browser tests, drawing benchmark, assessment experiment, 47/47 local evaluation, static showcase), 0 failed, 0 executed gates skipped; 7 checks reported as not verified (5 blocked, 2 unavailable)", "exit_code": 0 }
   ],
   "capabilities": [
     {
@@ -758,6 +761,70 @@
       "security_implications": "Uses an isolated database, storage directory, and outbox under data/simulations; it never reads or writes data/civiclayer.db. It calls the same tenant-scoped services as HTTP with synthetic applicant and staff identities.",
       "customer_value": "Finds cross-record state defects that single-path tests miss and turns them into deterministic regressions.",
       "remaining_work": ["Carry one application from draft through correction to issuance in the browser", "Add expired-session, retry-exhaustion, and integration-failure scenarios", "Re-measure after any review or correction change"]
+    },
+    {
+      "id": "CAP-REASON-01",
+      "name": "Sealed assessment records with independent verification",
+      "implementation_status": "verified",
+      "source_files": ["packages/rules-engine/src/assessment.ts", "packages/rules-engine/src/hash.ts", "packages/document-intelligence/src/review.ts", "packages/database/src/schema.ts", "apps/web/lib/assessments.ts", "apps/web/app/api/v1/permits/[id]/assessments/route.ts", "apps/web/components/review/assessment-integrity-panel.tsx"],
+      "test_coverage": {
+        "automated": ["12 assessment-record tests and 10 hash tests in the rules-engine suite", "review-orchestrator assertions that a sealed record is stored, cached runs do not duplicate it, and re-runs preserve it", "the review-uncertainty browser test asserts the panel and a verified record for a seeded finding", "100-application lifecycle run: 0 integrity violations, including the new assessment completeness and validity checks", "experiment: 112 synthetic records, candidate detection 100%, 0 false alarms on 20 valid records; baseline evidence gate detected 32.6%"],
+        "gaps": "Synthetic data only. Rule-based findings only; cross-document contradictions have no record. The 112-case experiment compares against the repository's evidence gate, not an external LLM. The integrity hash is not a signature. Verification is not a legal proof or a compliance result."
+      },
+      "last_successful_verification": { "date": "2026-12-10", "method": "Unit and orchestrator tests, one browser assertion, a 100-application isolated simulation, and the reproducible assessment experiment", "command": "bun run experiment:assessment && bun run simulate:municipality -- --applications 100 --seed 20261210" },
+      "external_dependencies": [],
+      "known_defects": ["Historical findings created before pipeline v6 have no record; only synthetic databases are affected", "The read model is not exercised on authorised municipal documents"],
+      "security_implications": "The route requires finding.read and re-checks permit access; all queries are tenant-scoped. The record is read-only and cannot change a disposition. The hash detects accidental or simple tampering in the same database; it is not a signature.",
+      "customer_value": "Lets a reviewer see whether the rule, facts, citation, and evidence behind a recommendation still agree, instead of trusting a stored conclusion.",
+      "remaining_work": ["Surface temporal conflict badges in the reviewer panel", "Add a rule-migration comparison view that uses the equivalence module", "Measure reviewer task time with and without the record"]
+    },
+    {
+      "id": "CAP-REASON-02",
+      "name": "Temporal regulatory applicability and conflict detection",
+      "implementation_status": "verified",
+      "source_files": ["packages/rules-engine/src/temporal.ts", "packages/rules-engine/src/temporal.test.ts"],
+      "test_coverage": {
+        "automated": ["14 tests: before/after an update, overlapping transition, missing dates, draft-only code, invalid date, gap, invalid range, duplicate version, dangling supersession, cycle, backdated import, changes between dates, stale rule citations, affected and undated reviews"],
+        "gaps": "Pure module only. No database service, API, or admin screen uses it yet. The demo version metadata is synthetic. It reports legal conflicts and never resolves precedence. Transition rules are represented only as effective windows; there is no separate transition-policy record."
+      },
+      "last_successful_verification": { "date": "2026-12-10", "method": "Vitest unit suite on synthetic version timelines", "command": "vitest run packages/rules-engine/src/temporal.test.ts" },
+      "external_dependencies": [],
+      "known_defects": ["Gap and overlap warnings are not shown to an administrator"],
+      "security_implications": "Pure functions over caller-supplied records; no database access, model call, or legal determination.",
+      "customer_value": "Answers which approved requirement version applied at submission and finds stale citations before they affect a review.",
+      "remaining_work": ["Add a tenant-scoped query service and an administration screen", "Persist approved transition policies when a real jurisdiction supplies them", "Show affected active reviews to a manager"]
+    },
+    {
+      "id": "CAP-REASON-03",
+      "name": "Bounded regulatory rule equivalence analysis",
+      "implementation_status": "verified",
+      "source_files": ["packages/rules-engine/src/equivalence.ts", "packages/rules-engine/src/equivalence.test.ts"],
+      "test_coverage": {
+        "automated": ["10 tests: identical, boundary gte/gt, lte/lt, all/any, in/one_of, requires difference, eq/exists, substring undecided, case-budget undecided, requirement identity"],
+        "gaps": "Supported operators only. Substring matching and oversized domains return undecided. No database rule loader or migration UI. It never replaces or publishes a rule."
+      },
+      "last_successful_verification": { "date": "2026-12-10", "method": "Vitest unit suite over canonical threshold partitions", "command": "vitest run packages/rules-engine/src/equivalence.test.ts" },
+      "external_dependencies": [],
+      "known_defects": ["Sound for the supported expression language but not a formal proof for legal text"],
+      "security_implications": "Pure computation; no write path and no model call.",
+      "customer_value": "Detects an accidental behavioural change when an approved rule is migrated to a new code edition.",
+      "remaining_work": ["Compare stored rule versions side by side in an admin view", "Add a migration test that records the comparison result with the rule change"]
+    },
+    {
+      "id": "CAP-REASON-04",
+      "name": "Minimal clarification planning",
+      "implementation_status": "verified",
+      "source_files": ["packages/rules-engine/src/clarification.ts", "packages/rules-engine/src/clarification.test.ts", "apps/web/lib/assessments.ts", "apps/web/components/review/assessment-integrity-panel.tsx"],
+      "test_coverage": {
+        "automated": ["8 tests: shared fact, shorter alternative path, merged groups, unresolved interpretation, duplicate fact, budget fallback, mixed audience, staff-approval note", "the review panel renders the plan derived from stored records"],
+        "gaps": "Advisory only. It does not send a request and has no applicant-side preview. Exactness is bounded by a search budget; the fallback says so. Requirement labels come from stored configuration."
+      },
+      "last_successful_verification": { "date": "2026-12-10", "method": "Vitest unit suite and the review browser test that renders the panel", "command": "vitest run packages/rules-engine/src/clarification.test.ts" },
+      "external_dependencies": [],
+      "known_defects": ["No measurement of reviewer or applicant interaction counts yet"],
+      "security_implications": "Pure plan over declared facts. Staff approve official communications; the module cannot contact an applicant.",
+      "customer_value": "Groups several abstentions into one request for the same missing measurement instead of issuing duplicates.",
+      "remaining_work": ["Measure duplicate requests and reviewer interactions on a synthetic workload", "Add an applicant-facing preview after staff approval"]
     }
   ]
 }

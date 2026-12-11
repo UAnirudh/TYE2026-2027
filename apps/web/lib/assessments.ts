@@ -6,6 +6,7 @@ import {
   sha256Hex,
   verifyAssessment,
   type AssessmentContent,
+  type AssessmentFactRecord,
   type AssessmentFailure,
   type AssessmentVerification,
   type ClarificationNeed,
@@ -23,6 +24,16 @@ import {
 
 export type AssessmentIntegrity = "verified" | "failed";
 
+/** A measurement the documents recorded as a range, with both readings. */
+export interface BoundedFactView {
+  key: string;
+  label: string;
+  unit: string | null;
+  low: number;
+  high: number;
+  evidence: string[];
+}
+
 export interface StoredAssessmentView {
   id: string;
   findingId: string;
@@ -37,6 +48,8 @@ export interface StoredAssessmentView {
   failures: AssessmentFailure[];
   limitations: string[];
   factCount: number;
+  /** Bounded facts in this record, so a reviewer can see both readings. */
+  boundedFacts: BoundedFactView[];
   unresolvedDependencies: number;
   createdAt: string;
 }
@@ -98,6 +111,81 @@ function parseContent(raw: string): AssessmentContent | null {
   } catch {
     return null;
   }
+}
+
+type PointerFact = Pick<
+  AssessmentFactRecord,
+  "key" | "label" | "source" | "documentVersionId" | "pageNo" | "evidence"
+>;
+
+/**
+ * Check every document link a fact claims: the primary version and page, and
+ * each additional pointer from a multi-sheet range. A missing page or a version
+ * owned by another application is a failed record, not a footnote.
+ */
+export function evidencePointerFailures(
+  facts: PointerFact[],
+  versionIds: Set<string>,
+  pageKeys: Set<string>,
+): AssessmentFailure[] {
+  const failures: AssessmentFailure[] = [];
+  const seen = new Set<string>();
+  const add = (code: string, message: string): void => {
+    const id = `${code}:${message}`;
+    if (seen.has(id)) return;
+    seen.add(id);
+    failures.push({ code, message });
+  };
+  const checkPage = (label: string, versionId: string, pageNo: number, code: string): void => {
+    if (!pageKeys.has(`${versionId}:${pageNo}`)) {
+      add(code, `The cited page ${pageNo} for "${label}" no longer exists in that version.`);
+    }
+  };
+
+  for (const fact of facts) {
+    if (fact.source === "document" && fact.documentVersionId) {
+      if (!versionIds.has(fact.documentVersionId)) {
+        add("evidence_not_owned", `The evidence version for "${fact.label}" is not a document of this application.`);
+      } else if (fact.pageNo !== null) {
+        checkPage(fact.label, fact.documentVersionId, fact.pageNo, "evidence_page_missing");
+      }
+    }
+    for (const pointer of fact.evidence) {
+      const split = pointer.lastIndexOf(":");
+      const versionId = split > 0 ? pointer.slice(0, split) : "";
+      const pageNo = split > 0 ? Number(pointer.slice(split + 1)) : Number.NaN;
+      if (!versionId || !Number.isInteger(pageNo) || pageNo <= 0) {
+        add("evidence_pointer_invalid", `The evidence pointer "${pointer}" for "${fact.label}" is malformed.`);
+        continue;
+      }
+      if (!versionIds.has(versionId)) {
+        add(
+          "evidence_pointer_not_owned",
+          `An evidence pointer for "${fact.label}" names a document that is not part of this application.`,
+        );
+        continue;
+      }
+      checkPage(fact.label, versionId, pageNo, "evidence_pointer_page_missing");
+    }
+  }
+  return failures;
+}
+
+function boundedFactsOf(facts: AssessmentFactRecord[]): BoundedFactView[] {
+  return facts.flatMap((fact) =>
+    fact.bounds
+      ? [
+          {
+            key: fact.key,
+            label: fact.label,
+            unit: fact.unit,
+            low: fact.bounds.low,
+            high: fact.bounds.high,
+            evidence: [...fact.evidence],
+          },
+        ]
+      : [],
+  );
 }
 
 export function loadAssessmentReport(permitId: string, municipalityId: string): AssessmentReport {
@@ -162,6 +250,7 @@ export function loadAssessmentReport(permitId: string, municipalityId: string): 
         failures: [{ code: "record_unreadable", message: "The stored assessment content is not valid JSON." }],
         limitations: [],
         factCount: 0,
+        boundedFacts: [],
         unresolvedDependencies: 0,
         createdAt: row.created_at,
       });
@@ -237,23 +326,7 @@ export function loadAssessmentReport(permitId: string, municipalityId: string): 
         message: "The pipeline recorded this assessment as failing its own verification at creation time.",
       });
     }
-    for (const fact of content.facts) {
-      if (!fact.documentVersionId) continue;
-      if (fact.source !== "document") continue;
-      if (!versionIds.has(fact.documentVersionId)) {
-        external.push({
-          code: "evidence_not_owned",
-          message: `The evidence version for "${fact.label}" is not a document of this application.`,
-        });
-        continue;
-      }
-      if (fact.pageNo !== null && !pageKeys.has(`${fact.documentVersionId}:${fact.pageNo}`)) {
-        external.push({
-          code: "evidence_page_missing",
-          message: `The cited page ${fact.pageNo} for "${fact.label}" no longer exists in that version.`,
-        });
-      }
-    }
+    external.push(...evidencePointerFailures(content.facts, versionIds, pageKeys));
 
     const failures = mergeFailures(verification.failures, external);
     const integrity: AssessmentIntegrity = failures.length === 0 ? "verified" : "failed";
@@ -272,6 +345,7 @@ export function loadAssessmentReport(permitId: string, municipalityId: string): 
       failures,
       limitations: [...new Set([...verification.limitations, ...content.limitations, ...externalLimitations])],
       factCount: content.facts.length,
+      boundedFacts: boundedFactsOf(content.facts),
       unresolvedDependencies: content.dependencies.filter((dependency) => !dependency.resolved).length,
       createdAt: row.created_at,
     });

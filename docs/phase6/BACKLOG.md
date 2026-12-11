@@ -51,6 +51,19 @@ in Phase 5 and is covered by `packages/rules-engine/src/evaluate.test.ts`.
   build; `playwright test` reports 8 passed.
 - **Status:** done.
 
+### CL6-014 — Show recorded ranges and check every range pointer
+
+- **Problem:** the pipeline stored a range when sheets disagreed, but the reviewer panel showed only
+  a fact count. The read model checked only each fact's primary version and page, not the additional
+  pointers a range carries.
+- **Acceptance:** the panel shows the range, unit, reading count, and every `version:page` pointer as
+  text; a pointer to another application, a missing page, or a malformed value fails the record; a
+  different-unit pair never forms a range.
+- **Verification:** `assessment-integrity-panel.test.tsx` (3), `assessments.test.ts` (6),
+  `review.test.ts` (unit-mismatch case); a 504-case `experiment:bounds` with 0 wrong refinements; full
+  suite, typecheck, lint, production build.
+- **Status:** done.
+
 ### CL6-003 — Unit-test the review orchestrator
 
 - **Problem:** `packages/document-intelligence/src/review.ts` is the least-tested, highest-consequence
@@ -58,8 +71,10 @@ in Phase 5 and is covered by `packages/rules-engine/src/evaluate.test.ts`.
 - **Acceptance:** a test that runs `runPermitReview` against a seeded in-memory database, asserts the
   cache path is idempotent, asserts a superseded pending finding is not resurrected, and asserts a
   confirmed finding survives a re-run.
-- **Verification:** new test file; must fail if the pipeline version is not part of the cache key.
-- **Status:** open.
+- **Verification:** `packages/document-intelligence/src/review.test.ts` now covers the cache path, a
+  superseded pending finding, a confirmed finding, the citation gate, malformed rules, one mismatch per
+  field, and the verified-range cases. The cache key includes the pipeline version.
+- **Status:** done.
 
 ### CL6-004 — Warn when a provision contains more than one threshold
 

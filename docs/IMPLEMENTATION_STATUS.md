@@ -1,6 +1,6 @@
 # Implementation status
 
-**Snapshot: 2026-12-10, after wiring interval reasoning into the review pipeline.** Phase 9 is not complete; its record is
+**Snapshot: 2026-12-10, after surfacing recorded ranges to reviewers.** Phase 9 is not complete; its record is
 [`phase9/IMPLEMENTATION_STATUS.md`](phase9/IMPLEMENTATION_STATUS.md). This is the short, current tracker. The detailed Phase 2
 record is in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md); test commands are in
 [`phase2/TEST_RESULTS.md`](phase2/TEST_RESULTS.md). Phase 3 — the public GitHub Pages showcase, its browser-local
@@ -54,21 +54,24 @@ field is read on more than one sheet in one unit, with one evidence pointer per 
 when every reading has a document version and a page. Rules are evaluated with `evaluateRuleWithIntervals`: a range that
 crosses a numeric threshold turns a decided outcome into `unable_to_determine`, while a range wholly on one side leaves
 the point outcome unchanged. The sealed assessment stores the bounds and pointers and re-executes the same logic. The
-bound is never invented from a tolerance, a scale, or drawing geometry. The reviewer panel was not changed, and the
-counterexample module remains a pure synthetic aid with no product screen. Two pipeline tests cover a straddling range
-and a wholly-below range. No measured frequency of conflicting real drawings exists.
+bound is never invented from a tolerance, a scale, or drawing geometry. The reviewer panel now lists each recorded
+range, the number of readings, and every evidence pointer, and the read model rejects a pointer to another application or
+a missing page. The counterexample module remains a pure synthetic aid with no product screen. Pipeline tests cover a
+straddling range, a wholly-below range, and different units that must not form a range. No measured frequency of
+conflicting real drawings exists.
 
 Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.3:
 
 | Check | Result |
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| `vitest run` | 370 tests in 39 files, all passing (275 before Phase 17, plus 10 hash, 18 assessment, 15 temporal, 10 equivalence, 8 clarification tests, one orchestrator assertion for the stored record, 4 disposition-guard tests through the real review service, 22 interval, 5 counterexample, and 2 interval-wiring pipeline tests) |
+| `vitest run` | 380 tests in 41 files, all passing (370 before this slice, plus 6 evidence-pointer tests, 3 recorded-range component tests, and 1 range/unit pipeline test) |
 | `playwright test` | 20 tests passing against a fresh isolated seed and a production build (1.3 min), including the assessment-panel assertion on a deep-linked finding |
 | `node scripts/verify-release.mjs` (`bun run verify:release`) | exit 0: 10 executed gates passed, 0 failed, including 21 browser tests, the assessment experiment, and the local deterministic evaluation (47/47); 7 checks reported as blocked or unavailable, not passed |
 | `bun run simulate:municipality -- --applications 100 --seed 20261210` | 100 permits, 97 completed, 3 withdrawn, 24 correction notices, 367 document versions, 5 recovered processing failures, 22 expected rejections, 1,927 sealed assessment records (0 invalid), 0 integrity violations, 2,301 audit events verified, 12.79 applications/s (14.12 in an earlier run), exit 0 |
 | `bun run simulate:municipality -- --applications 2000 --seed 20261210` | 2,000 permits, 1,940 completed, 60 withdrawn, 480 correction notices, 7,340 document versions, 100 recovered processing failures, 440 expected rejections, 35,421 sealed assessment records (0 invalid), 0 integrity violations, 41,832 audit events verified, 6.69 applications/s (297 s), exit 0 |
 | `bun run experiment:assessment` | 112 synthetic assessment records (20 valid, 92 defective across 10 classes): candidate detected every labelled defect (100%) with 0 false alarms; the existing citation-and-evidence gate detected 32.6% (62 missed); verifier latency 0.0057 ms/record in one local process. Not an LLM comparison and not a capacity figure |
+| `bun run experiment:bounds` | 504 synthetic two-reading cases: the readings disagreed in 168 (33.3%); the range abstained on all 168 and kept the point outcome on the other 336; 0 wrong refinements, 0 abstentions when readings agreed, exit 0. A wiring measurement, not extraction accuracy |
 | `bun run benchmark:drawing` | 8 synthetic pages: 21/21 length dimensions, 6/6 references, 8/8 sheet-identity labels (7 sheets identified), 9/9 ratio/slope lines ignored, 1 inferred title; precision and recall 1.00 against hand-written labels |
 | `next build` (production) | exit 0, no warnings; `/staff/permits/[permitId]/review` 12 kB / 185 kB first load; `/portal/help` 1.87 kB / 153 kB |
 | Seed | 2 fictional municipalities, 128 permits, 32 documents / 33 versions, 194 findings, 0 findings without a regulation section |
@@ -105,7 +108,7 @@ not an exhaustive audit of every endpoint.
 | **7. Advanced** | Partial | Workflow engine, builder, templates; agent/evaluation screens; adapter interfaces | Live integrations, webhooks, developer API, platform billing |
 | **8. Quality and demo** | Partial | Reproducible fictional seed with two municipalities; 361 unit tests; 21 Playwright tests including a route-wide quality sweep; a deterministic 2,000-application lifecycle simulation with stored-invariant checks; a synthetic drawing benchmark; one release verification command; production build | Independent accessibility and security assessment, load test, public deployment of the application (Pages hosts the static showcase and the browser-local demonstration only) |
 | **9. Phase 17 reasoning** | Partial | Sealed assessment records with independent re-execution for rule-based findings, a reviewer integrity panel, a minimal clarification plan, and pure temporal, equivalence, and clarification modules; a 112-case reproducible experiment | No temporal or equivalence UI, no rule-migration workflow, no external-model comparison, no authorised data; contradiction findings have no record |
-| **10. Phase 18 reasoning** | Partial | Bounded-interval reasoning over verified measurements (entirely true, entirely false, overlap, insufficient, invalid) wired into the review pipeline and sealed-assessment verification; a bound comes only from located readings of the same numeric field on more than one sheet in one unit; a rule-change counterexample generator; a 648-case reproducible experiment with a 41-point soundness sample | No reviewer view of the two readings, no bound-extraction accuracy or real-conflict frequency measurement, four numeric operators only, no municipal data; the counterexample module is not exposed |
+| **10. Phase 18 reasoning** | Partial | Bounded-interval reasoning over verified measurements (entirely true, entirely false, overlap, insufficient, invalid) wired into the review pipeline and sealed-assessment verification; a bound comes only from located readings of the same numeric field on more than one sheet in one unit; a rule-change counterexample generator; a 648-case reproducible experiment with a 41-point soundness sample | No side-by-side page image or excerpt for the two readings, no bound-extraction accuracy or real-conflict frequency measurement, four numeric operators only, no municipal data; the counterexample module is not exposed |
 
 ---
 

@@ -352,6 +352,49 @@ describe("runPermitReview orchestration", () => {
     expect(finding?.outcome).toBe("potential_noncompliance");
   });
 
+  it("does not form a range when the sheets state different units", async () => {
+    // Two readings in different units are not one measurement. The pipeline
+    // must not invent a bound by comparing them.
+    run(
+      `UPDATE compliance_rules SET logic_json = ? WHERE id = 'rule_test'`,
+      [
+        JSON.stringify({
+          requires: ["doc.front_setback_ft"],
+          all: [{ fact: "doc.front_setback_ft", op: "gte", value: 5, label: "Front setback" }],
+          outcomeWhenPass: "satisfied",
+          outcomeWhenFail: "potential_noncompliance",
+          passMessage: "The front setback meets the minimum.",
+          failMessage: "The front setback is below the minimum.",
+        }),
+      ],
+    );
+    addDocument("floor_plan", "dver_floor", "cccccccc");
+    for (const [id, version, value, unit] of [
+      ["fld_setback_site", "dver_site", "4", "ft"],
+      ["fld_setback_floor", "dver_floor", "6", "sqft"],
+    ] as const) {
+      run(
+        `INSERT INTO extracted_fields (id, municipality_id, permit_id, document_version_id, page_no, field_key, label,
+           normalized_value, unit, method, evidence_excerpt, verification_status, created_at)
+         VALUES (?, ?, ?, ?, 1, 'front_setback_ft', 'Front setback', ?, ?, 'text_rule',
+           'FRONT SETBACK', 'unverified', ?)`,
+        [id, MUNI, PERMIT, version, value, unit, NOW],
+      );
+    }
+
+    const outcome = await runPermitReview(PERMIT);
+    const finding = outcome.findings.find((entry) => entry.ruleKey === RULE);
+    expect(finding).toBeDefined();
+    const record = all<{ content_json: string }>(
+      "SELECT content_json FROM assessment_records WHERE finding_id = ?",
+      [finding?.id ?? ""],
+    );
+    const content = JSON.parse(record[0]?.content_json ?? "{}") as AssessmentContent;
+    const fact = content.facts.find((entry) => entry.key === "doc.front_setback_ft");
+    expect(fact?.bounds).toBeNull();
+    expect(fact?.evidence).toEqual([]);
+  });
+
   it("fails the run record and rethrows when the permit does not exist", async () => {
     await expect(runPermitReview("pmt_missing")).rejects.toThrow(/Permit not found/i);
   });

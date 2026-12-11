@@ -536,5 +536,29 @@ for a person, never a finding. The pipeline version is `2026-12-10.reasoning-v7`
 not reused. The counterexample module remains a pure review aid with no product screen, not an automatic migration.
 
 **Status.** Accepted; interval reasoning and bound recording are implemented and wired into the review pipeline and
-sealed-assessment verification. The reviewer panel was not changed to display the stored range, and the counterexample
-module is not exposed.
+sealed-assessment verification. The reviewer panel displays the stored range and pointers; the counterexample module is
+not exposed.
+
+---
+
+## ADR-026 — Show every recorded reading, and fail a record on a broken pointer
+
+**Context.** The pipeline started storing a range when two located sheets disagree, but the reviewer panel showed only a
+fact count. A reviewer could read the abstention message without seeing the two values behind it. The read model also
+checked only each fact's primary document version and page, not the additional pointers that a range carries.
+
+**Decision.** Show each bounded fact in the assessment panel as the range, its unit, the number of located readings, and
+a collapsible list of every `version:page` pointer, with text that says whether the range crosses the threshold. Keep the
+information as text, not colour. Extend the read model to validate every pointer against the application's document
+versions and stored pages. A pointer to another application, a missing version, a missing page, or a malformed string
+fails the record. The panel still does not show a page image or excerpt for the two readings, and the sealed record is
+unchanged by this display work.
+
+**Consequences.** Reviewers can now see why a check abstained and where each reading came from. A range whose evidence
+has been partially deleted fails closed instead of appearing verified with one surviving reading. The panel adds one
+collapsible list per bounded fact; it does not prove the readings are correct, and it is not a legal conclusion. The
+new 504-case experiment of the wired refinement reports that 168 of 504 synthetic two-reading cases disagreed (33.3%)
+and the range abstained on all of them with no wrong refinements. That is a synthetic wiring measurement, not extraction
+or municipal accuracy.
+
+**Status.** Accepted; implemented and unit-tested. The panel was not reviewed in a browser in this slice.

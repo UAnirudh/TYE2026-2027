@@ -4,9 +4,9 @@ This file is the short handover for the next person or agent. It records what is
 commands that reproduce the state. The dated snapshot in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) is the
 authority; this file explains how to continue from it.
 
-**Snapshot: 2026-12-10.** Working tree after wiring interval reasoning into the review pipeline. Latest verified code
-commit before this slice: `ea4a24d` (the pure bounds and counterexample modules). This note describes the wiring change.
-Read this with `IMPLEMENTATION_STATUS.md`; the tree wins over both.
+**Snapshot: 2026-12-11.** Working tree after surfacing recorded ranges to reviewers. Latest verified code commit
+before this slice: `d5d0c81` (the interval wiring). This note describes the range display and pointer checks. Read this
+with `IMPLEMENTATION_STATUS.md`; the tree wins over both.
 
 ---
 
@@ -37,10 +37,11 @@ Recorded on 2026-12-10 on Windows 11 ARM64 with Node 24.22.3:
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
 | ESLint | exit 0 |
-| `vitest run` | 370 tests in 39 files, all passing |
+| `vitest run` | 380 tests in 41 files, all passing |
 | `verify:release` | exit 0: 10 gates passed, 0 failed, including 21 browser tests, the assessment experiment, 47/47 local evaluation, and the static site; 7 external checks reported as not verified |
 | `bun run experiment:assessment` | 112 synthetic records (20 valid, 92 defective): candidate detected 100% with 0 false alarms; the existing evidence gate detected 32.6%; exit 0 |
 | `bun run experiment:intervals` | 648 synthetic interval cases: 504 answered (77.8%), 0 wrong, 0 soundness violations against 41 samples per case; a midpoint point estimate would be unsupported in 144 cases (22.2%); exit 0 |
+| `bun run experiment:bounds` | 504 synthetic two-reading cases: 168 disagreements (33.3%); the range abstained on all 168 and kept the point outcome on the other 336; 0 wrong refinements; exit 0 |
 | 100-application simulation | 100 permits, 97 completed, 3 withdrawn, 1,927 sealed assessment records with 0 invalid, 0 integrity violations, 12.79/s (latest run; 14.12/s earlier), exit 0 |
 | 2,000-application simulation | 2,000 permits, 1,940 completed, 60 withdrawn, 35,421 sealed assessment records with 0 invalid, 41,832 audit events verified, 0 integrity violations, 6.69/s (297 s), exit 0 |
 
@@ -61,10 +62,12 @@ interval as entirely true, entirely false, overlapping, insufficient, or invalid
 one sheet in one unit, records it with one evidence pointer per reading, and evaluates rules through
 `evaluateRuleWithIntervals`. The sealed assessment stores the bounds and pointers, and `verifyAssessment` re-executes the
 same interval-aware rule. A range that crosses a threshold turns a decided outcome into `unable_to_determine`; a range
-wholly on one side leaves the point outcome unchanged. Two pipeline tests cover both cases. `counterexample.ts` remains a
-pure module with no product screen. The 648-case interval experiment writes `docs/phase18/EXPERIMENTS.json`. Neither
-module can make or change a legal decision; an unverified bound only requests a person, and the reviewer panel does not
-yet show the two readings.
+wholly on one side leaves the point outcome unchanged. Pipeline tests cover both cases and a different-unit case that
+must not form a range. The review panel now lists the recorded range, the reading count, and every evidence pointer; the
+read model rejects a pointer to another application or a missing page. `counterexample.ts` remains a pure module with no
+product screen. The 648-case interval experiment writes `docs/phase18/EXPERIMENTS.json`; the 504-case refinement
+experiment writes `docs/phase19/EXPERIMENTS.json`. Neither module can make or change a legal decision; an unverified bound
+only requests a person, and the panel gives no side-by-side image of the two readings.
 
 ## 3. Where the important behaviour lives
 
@@ -126,11 +129,13 @@ both the route and the simulator.
   intended, not a flake.
 - `REVIEW_PIPELINE_VERSION` is `2026-12-10.reasoning-v7`. The review cache is keyed on it, so an old cached run is not
   reused after this change.
+- A range stores one evidence pointer per reading. The read model checks every pointer, so deleting a page or changing a
+  version fails the whole record instead of silently keeping the range.
 
 ## 6. Next work, in order
 
-1. Show the recorded range and its evidence pointers in the reviewer panel, including the contributing sheets. The
-   pipeline and sealed record already carry them; the panel was not changed.
+1. Render the review plan before a review runs (CL6-005): ready and blocked checks, missing documents, and unsupported
+   areas. The plan and its tests exist; no screen uses them yet.
 2. Surface temporal conflicts and stale citations in the reviewer panel and an administration view, using the tested pure
    module. Preserve historical assessments; never resolve a conflict automatically.
 2. Add a rule-migration view that compares stored rule versions with `compareRuleLogic` and records the result with the

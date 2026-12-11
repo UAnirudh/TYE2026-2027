@@ -1,0 +1,67 @@
+{
+  "registry_version": "2026-12-11.experiments-v1",
+  "generated_at": "2026-12-11",
+  "experiments": [
+    {
+      "experiment_id": "EXP-2026-12-11-BOUND-REFINEMENT",
+      "research_question": "When two located sheets state different values for one numeric field, does evaluating the verified range abstain exactly where a single sheet would assert an unsupported outcome?",
+      "hypothesis": "The range abstains only when the readings disagree about the requirement, and it never changes a decision when both readings agree.",
+      "baseline": "The point evaluator run on each reading separately. No external model is involved.",
+      "candidate_method": "evaluateRuleWithIntervals over a verified fact with bounds and one evidence pointer per reading.",
+      "dataset_version": "synthetic-bound-corpus-2026-12-11 (504 cases from 4 operators x 6 thresholds x 3 widths x 7 offsets)",
+      "model_version": "No model. Deterministic rule and interval arithmetic.",
+      "evaluation_metrics": [
+        "cases where the two readings disagree",
+        "range abstentions",
+        "range outcomes that keep the point outcome",
+        "wrong refinements (decision changed while readings agree)"
+      ],
+      "actual_results": {
+        "cases": 504,
+        "readings_disagree": 168,
+        "readings_disagree_rate": 0.3333,
+        "range_abstained": 168,
+        "range_abstained_rate": 0.3333,
+        "range_kept_outcome": 336,
+        "single_sheet_unsupported_decisions": 168,
+        "wrong_refinements": 0,
+        "abstained_when_readings_agree": 0,
+        "disagreement_not_abstained": 0,
+        "by_operator": {
+          "gt": {
+            "cases": 126,
+            "readings_disagree": 42,
+            "range_abstained": 42,
+            "kept_outcome": 84
+          },
+          "gte": {
+            "cases": 126,
+            "readings_disagree": 42,
+            "range_abstained": 42,
+            "kept_outcome": 84
+          },
+          "lt": {
+            "cases": 126,
+            "readings_disagree": 42,
+            "range_abstained": 42,
+            "kept_outcome": 84
+          },
+          "lte": {
+            "cases": 126,
+            "readings_disagree": 42,
+            "range_abstained": 42,
+            "kept_outcome": 84
+          }
+        }
+      },
+      "limitations": [
+        "Synthetic two-reading cases over the four supported numeric operators; no municipal drawings.",
+        "The readings are assumed verified, located, and in one unit. Extraction and unit accuracy are not tested.",
+        "Only one condition per rule is exercised; conjunctions are covered by unit tests, not this corpus.",
+        "Abstaining on a crossing range is a product choice, not a legal interpretation."
+      ],
+      "reproduction_command": "bun run experiment:bounds",
+      "implementation_decision": "Keep the wiring: a range may turn a decisive point outcome into an abstention only when the readings disagree."
+    }
+  ]
+}

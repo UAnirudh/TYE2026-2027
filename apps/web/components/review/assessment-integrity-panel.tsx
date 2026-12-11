@@ -1,6 +1,48 @@
 import Link from "next/link";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@civiclayer/ui";
-import type { AssessmentReport } from "@/lib/assessments";
+import type { AssessmentReport, BoundedFactView } from "@/lib/assessments";
+
+function formatRange(fact: BoundedFactView): string {
+  return `${fact.low}\u2013${fact.high}${fact.unit ? ` ${fact.unit}` : ""}`;
+}
+
+/**
+ * The measurement values a record keeps when sheets disagree. Both readings are
+ * shown as text, with their pointers, so a reviewer never sees only one sheet.
+ */
+export function RecordedRanges({ facts, abstained }: { facts: BoundedFactView[]; abstained: boolean }) {
+  if (facts.length === 0) return null;
+  return (
+    <div className="mt-2 space-y-1 text-xs text-ink-muted">
+      <p className="font-medium text-ink">Recorded range from more than one sheet</p>
+      <ul className="space-y-2">
+        {facts.map((fact) => (
+          <li key={fact.key}>
+            <span className="text-ink">{fact.label}:</span> {formatRange(fact)} from {fact.evidence.length} located
+            reading{fact.evidence.length === 1 ? "" : "s"}.
+            {fact.evidence.length > 0 ? (
+              <details className="mt-0.5">
+                <summary className="cursor-pointer">Show evidence pointers</summary>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                  {fact.evidence.map((pointer) => (
+                    <li key={pointer}>
+                      <code>{pointer}</code>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {abstained ? (
+        <p>This check abstains because the range crosses its threshold. A person must confirm the exact value.</p>
+      ) : (
+        <p>The range stays on one side of the threshold, so the recorded outcome still holds.</p>
+      )}
+    </div>
+  );
+}
 
 /**
  * Read-only summary of the proof-carrying assessment records on one review.
@@ -104,6 +146,10 @@ export function AssessmentIntegrityPanel({
                               ? ` · ${assessment.unresolvedDependencies} unresolved dependenc${assessment.unresolvedDependencies === 1 ? "y" : "ies"}`
                               : ""}
                           </span>
+                          <RecordedRanges
+                            facts={assessment.boundedFacts}
+                            abstained={assessment.outcome === "unable_to_determine"}
+                          />
                           {assessment.limitations.length > 0 ? (
                             <details className="text-xs text-ink-muted">
                               <summary className="cursor-pointer">

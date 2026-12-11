@@ -40,8 +40,13 @@ test("a finding deep link renders its recorded evidence conditions", async ({ pa
   // The sealed assessment record is shown below the workbench and re-verifies.
   await expect(page.getByRole("heading", { name: "Assessment records" })).toBeVisible();
   await expect(page.getByText(/^[1-9]\d* of [1-9]\d* verified$/)).toBeVisible();
+  // The pre-review plan also has a "Floor plan submitted" row, so scope the
+  // record assertion to the sealed-assessment table instead of the first match.
+  const records = page.getByRole("table", {
+    name: "Sealed assessment records for this application, with their independent verification result",
+  });
   await expect(
-    page.getByRole("row", { name: /Floor plan submitted/ }).first().getByText("Record verified", { exact: true }),
+    records.getByRole("row", { name: /Floor plan submitted/ }).getByText("Record verified", { exact: true }),
   ).toBeVisible();
 });
 

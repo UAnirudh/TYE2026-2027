@@ -8,6 +8,7 @@
   "exports": { ".": "./src/index.ts" },
   "dependencies": {
     "@civiclayer/contracts": "0.1.0",
+    "@civiclayer/document-intelligence": "0.1.0",
     "@civiclayer/regulatory-compiler": "0.1.0",
     "@civiclayer/rules-engine": "0.1.0",
     "@civiclayer/workflow-engine": "0.1.0"

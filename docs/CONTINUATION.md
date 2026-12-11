@@ -4,9 +4,10 @@ This file is the short handover for the next person or agent. It records what is
 commands that reproduce the state. The dated snapshot in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) is the
 authority; this file explains how to continue from it.
 
-**Snapshot: 2026-12-11.** Working tree after rendering the pre-review plan. Latest verified code commit before this
-slice: `271a3a4` (recorded ranges and pointer checks). This note describes the plan panel and the browser check. Read
-this with `IMPLEMENTATION_STATUS.md`; the tree wins over both.
+**Snapshot: 2026-12-11, Phase 20 start.** Working tree after the Golden Dataset and intelligence gate. Latest verified
+code commit before this slice: `dc81a9a` (plan-loader tenant and malformed-rule tests). This note describes the benchmark
+contract and what it does not measure. Read this with `IMPLEMENTATION_STATUS.md` and `BENCHMARK_SCORECARD.md`; the tree
+wins over all of them.
 
 ---
 
@@ -37,11 +38,12 @@ Recorded on 2026-12-10 on Windows 11 ARM64 with Node 24.22.3:
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
 | ESLint | exit 0 |
-| `vitest run` | 385 tests in 43 files, all passing |
-| `verify:release` | exit 0: 10 gates passed, 0 failed, including 21 browser tests, the assessment experiment, 47/47 local evaluation, and the static site; 7 external checks reported as not verified |
+| `vitest run` | 389 tests in 44 files, all passing |
+| `verify:release` | exit 0: 11 gates passed, 0 failed, including 22 browser tests, the assessment experiment, 47/47 deterministic evaluation, 45/45 Golden Dataset, and the static site; 7 external checks reported as not verified |
 | `bun run experiment:assessment` | 112 synthetic records (20 valid, 92 defective): candidate detected 100% with 0 false alarms; the existing evidence gate detected 32.6%; exit 0 |
 | `bun run experiment:intervals` | 648 synthetic interval cases: 504 answered (77.8%), 0 wrong, 0 soundness violations against 41 samples per case; a midpoint point estimate would be unsupported in 144 cases (22.2%); exit 0 |
 | `bun run experiment:bounds` | 504 synthetic two-reading cases: 168 disagreements (33.3%); the range abstained on all 168 and kept the point outcome on the other 336; 0 wrong refinements; exit 0 |
+| `bun run benchmark:intelligence` | Golden Dataset `2026-12-11.golden-v1`: 45/45 (18 development, 10 validation, 10 regression, 7 held-out); existing deterministic suites 47/47; gate passed; 0.26 ms mean golden case latency; 75.2 MB resident at end |
 | 100-application simulation | 100 permits, 97 completed, 3 withdrawn, 1,927 sealed assessment records with 0 invalid, 0 integrity violations, 12.79/s (latest run; 14.12/s earlier), exit 0 |
 | 2,000-application simulation | 2,000 permits, 1,940 completed, 60 withdrawn, 35,421 sealed assessment records with 0 invalid, 41,832 audit events verified, 0 integrity violations, 6.69/s (297 s), exit 0 |
 
@@ -134,22 +136,28 @@ both the route and the simulator.
   version fails the whole record instead of silently keeping the range.
 - The review plan marks a check ready when its required facts are stored or derivable. It does not run the rule. Never
   read "Ready" as a passed check.
+- The Golden Dataset gate requires every case and every split to pass. A change to an expected value is a product change:
+  state why. The held-out split is authored in this repository, so it is not independent evidence.
+- `@civiclayer/document-intelligence` exposes `./classify` and `./drawing/dimensions` subpaths so the evaluation package
+  can measure those modules without importing the `server-only` review pipeline.
 
 ## 6. Next work, in order
 
-1. Surface temporal conflicts and stale citations in the reviewer panel and an administration view. Use the tested
-   pure module; never resolve a conflict automatically.
-2. Surface temporal conflicts and stale citations in the reviewer panel and an administration view, using the tested pure
+1. Run `bun run benchmark:intelligence` before and after any change to classification, dimension parsing, evidence
+   location, or a rule. Add a case for every defect found. Never delete a failing case to get a green run.
+2. Extend the Golden Dataset to sealed-assessment verification, interval reasoning, and retrieval, so the highest-risk
+   components are measured by the same gate.
+3. Surface temporal conflicts and stale citations in the reviewer panel and an administration view, using the tested pure
    module. Preserve historical assessments; never resolve a conflict automatically.
-2. Add a rule-migration view that compares stored rule versions with `compareRuleLogic` and records the result with the
+4. Add a rule-migration view that compares stored rule versions with `compareRuleLogic` and records the result with the
    change. A person still approves the publication.
-3. Carry one application from draft through correction to issuance in the browser. The current suite uses two.
-4. Add failure paths: expired session, job retry exhaustion, and an integration failure visible to staff.
-5. Measure reviewer task time and duplicate clarification requests on a synthetic workload; the current numbers are unit
+5. Carry one application from draft through correction to issuance in the browser. The current suite uses two.
+6. Add failure paths: expired session, job retry exhaustion, and an integration failure visible to staff.
+7. Measure reviewer task time and duplicate clarification requests on a synthetic workload; the current numbers are unit
    counts, not usability measurements.
-6. Add an index or query fix only when a measured run shows the cost. The 2,000-application run is a measurement, not a
+8. Add an index or query fix only when a measured run shows the cost. The 2,000-application run is a measurement, not a
    benchmark.
-7. Obtain authorised municipal data and an authorised model provider before making accuracy or LLM-comparison claims.
+9. Obtain authorised municipal data and an authorised model provider before making accuracy or LLM-comparison claims.
 
 ## 7. Blocked, not forgotten
 

@@ -49,6 +49,9 @@ in Phase 5 and is covered by `packages/rules-engine/src/evaluate.test.ts`.
   panel is absent.
 - **Verification:** `tests/e2e/review-uncertainty.spec.ts` passes against a fresh seed and production
   build; `playwright test` reports 8 passed.
+- **Follow-up (2026-12-11):** the pre-review plan added a second "Floor plan submitted" row, so the
+  unscoped record locator matched the plan table and failed. The assertion now scopes to the sealed
+  assessment table by its accessible name. Reproduced in the release run, repaired, and re-run green.
 - **Status:** done.
 
 ### CL6-014 — Show recorded ranges and check every range pointer
@@ -96,6 +99,18 @@ in Phase 5 and is covered by `packages/rules-engine/src/evaluate.test.ts`.
   blocked cell, the summary, and the "not a result" statement. `apps/web/lib/review-plan.test.ts`
   (2 database tests) proves another tenant's permit returns null and that malformed enabled rules are
   reported as unsupported, not ready. Also checked by hand on the isolated seed at 1280px.
+- **Status:** done.
+
+### CL6-015 — Golden Dataset and split-aware intelligence gate
+
+- **Problem:** the deterministic benchmark had no split discipline and no document-intelligence cases, so a regression
+  in classification, dimension parsing, or evidence location could not be separated from an aggregate pass count.
+- **Acceptance:** a versioned synthetic dataset with development, validation, regression, and held-out splits; a runner
+  that exercises the shipped components and records versions, sample sizes, per-case latency, and memory; a gate that
+  fails on any split or component regression; a test proving a wrong expectation fails the gate.
+- **Verification:** `packages/evaluation/src/golden/run.test.ts` (4), `bun run benchmark:intelligence` exits 0 on 45/45
+  golden cases and 47/47 deterministic fixtures, and `verify:release` runs the benchmark. A sabotaged expected value
+  fails both the split and component checks.
 - **Status:** done.
 
 ## P2 — differentiation

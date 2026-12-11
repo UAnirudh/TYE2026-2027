@@ -1,0 +1,1204 @@
+{
+  "benchmarkVersion": "2026-12-08.bench-v1",
+  "goldenDatasetVersion": "2026-12-11.golden-v1",
+  "generatedAt": "2026-12-11T08:01:38.322Z",
+  "runtime": "node v24.22.3 (win32 arm64)",
+  "configuration": {
+    "externalModels": false,
+    "ocr": false,
+    "network": false,
+    "note": "Local deterministic components only. No tenant documents or model keys are used."
+  },
+  "deterministic": {
+    "benchmarkVersion": "2026-12-08.bench-v1",
+    "generatedAt": "2026-12-11T08:01:38.322Z",
+    "runtime": "node v24.22.3",
+    "suites": [
+      {
+        "suite": "compliance",
+        "description": "Deterministic rule-engine scope handling on hand-written fixtures.",
+        "cases": [
+          {
+            "suite": "compliance",
+            "caseId": "below-minimum",
+            "passed": true,
+            "expected": "potential_noncompliance",
+            "observed": "potential_noncompliance",
+            "detail": "applicability=applicable; checked=true; humanReview=false"
+          },
+          {
+            "suite": "compliance",
+            "caseId": "exactly-at-minimum",
+            "passed": true,
+            "expected": "satisfied",
+            "observed": "satisfied",
+            "detail": "applicability=applicable; checked=true; humanReview=false"
+          },
+          {
+            "suite": "compliance",
+            "caseId": "above-minimum",
+            "passed": true,
+            "expected": "satisfied",
+            "observed": "satisfied",
+            "detail": "applicability=applicable; checked=true; humanReview=false"
+          },
+          {
+            "suite": "compliance",
+            "caseId": "out-of-scope-zone",
+            "passed": true,
+            "expected": "not_applicable",
+            "observed": "not_applicable",
+            "detail": "applicability=not_applicable; checked=false; humanReview=false"
+          },
+          {
+            "suite": "compliance",
+            "caseId": "out-of-scope-does-not-request-information",
+            "passed": true,
+            "expected": "false",
+            "observed": "false",
+            "detail": "A project outside the scope must not generate an information request."
+          },
+          {
+            "suite": "compliance",
+            "caseId": "unknown-zone",
+            "passed": true,
+            "expected": "unable_to_determine",
+            "observed": "unable_to_determine",
+            "detail": "applicability=potentially_applicable; checked=false; humanReview=true"
+          },
+          {
+            "suite": "compliance",
+            "caseId": "unknown-zone-is-not-not-applicable",
+            "passed": true,
+            "expected": "unable_to_determine",
+            "observed": "unable_to_determine",
+            "detail": "A missing zoning fact must never be treated as out of scope."
+          },
+          {
+            "suite": "compliance",
+            "caseId": "missing-measurement",
+            "passed": true,
+            "expected": "unable_to_determine",
+            "observed": "unable_to_determine",
+            "detail": "applicability=applicable; checked=false; humanReview=false"
+          },
+          {
+            "suite": "compliance",
+            "caseId": "missing-measurement-is-not-checked",
+            "passed": true,
+            "expected": "false",
+            "observed": "false",
+            "detail": "A check that did not run must never be reported as having run."
+          },
+          {
+            "suite": "compliance",
+            "caseId": "interpretive-scope",
+            "passed": true,
+            "expected": "unable_to_determine",
+            "observed": "unable_to_determine",
+            "detail": "applicability=requires_human_interpretation; checked=false; humanReview=true"
+          },
+          {
+            "suite": "compliance",
+            "caseId": "interpretive-scope-routes-to-human",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": "An interpretive condition must not produce a deterministic conclusion."
+          }
+        ],
+        "passed": 11,
+        "failed": 0,
+        "passRate": 1,
+        "detection": {
+          "truePositive": 1,
+          "falsePositive": 0,
+          "trueNegative": 6,
+          "falseNegative": 0
+        }
+      },
+      {
+        "suite": "regulatory",
+        "description": "Extraction, draft compilation, and generated-test self-consistency on fixed provisions.",
+        "cases": [
+          {
+            "suite": "regulatory",
+            "caseId": "extracts-a-threshold",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": null
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "compiles-a-draft",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": null
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "draft-is-never-approved",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": null
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "draft-status",
+            "passed": true,
+            "expected": "draft",
+            "observed": "draft",
+            "detail": null
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "self-check-passes",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": null
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "generates-boundary-tests",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": "3 tests"
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "generated-tests-reproduce",
+            "passed": true,
+            "expected": "0",
+            "observed": "0",
+            "detail": "Every generated test must be reproduced by the rule engine."
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "generates-a-scope-test",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": null
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "refuses-a-threshold-without-a-unit",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": "missing_unit"
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "unitless-draft-is-not-valid",
+            "passed": true,
+            "expected": "false",
+            "observed": "false",
+            "detail": null
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "refuses-incompatible-units",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": "unit_mismatch"
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "segments-numbered-sections",
+            "passed": true,
+            "expected": "2",
+            "observed": "2",
+            "detail": null
+          },
+          {
+            "suite": "regulatory",
+            "caseId": "flags-discretionary-language",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": null
+          }
+        ],
+        "passed": 13,
+        "failed": 0,
+        "passRate": 1,
+        "detection": null
+      },
+      {
+        "suite": "security",
+        "description": "Guard-language rejection of malformed input and three-valued evaluation.",
+        "cases": [
+          {
+            "suite": "security",
+            "caseId": "rejects-a-quote-break-out",
+            "passed": true,
+            "expected": "rejected",
+            "observed": "rejected",
+            "detail": null
+          },
+          {
+            "suite": "security",
+            "caseId": "rejects-a-statement-terminator",
+            "passed": true,
+            "expected": "rejected",
+            "observed": "rejected",
+            "detail": null
+          },
+          {
+            "suite": "security",
+            "caseId": "rejects-upper-case-namespaces",
+            "passed": true,
+            "expected": "rejected",
+            "observed": "rejected",
+            "detail": null
+          },
+          {
+            "suite": "security",
+            "caseId": "rejects-prototype-names",
+            "passed": true,
+            "expected": "rejected",
+            "observed": "rejected",
+            "detail": null
+          },
+          {
+            "suite": "security",
+            "caseId": "rejects-a-comment",
+            "passed": true,
+            "expected": "rejected",
+            "observed": "rejected",
+            "detail": null
+          },
+          {
+            "suite": "security",
+            "caseId": "rejects-an-oversized-expression",
+            "passed": true,
+            "expected": "rejected",
+            "observed": "rejected",
+            "detail": "Expressions are capped at 4000 characters."
+          },
+          {
+            "suite": "security",
+            "caseId": "rejects-excessive-nesting",
+            "passed": true,
+            "expected": "rejected",
+            "observed": "rejected",
+            "detail": "Nesting is capped at 24 levels."
+          },
+          {
+            "suite": "security",
+            "caseId": "accepts-a-bounded-comparison",
+            "passed": true,
+            "expected": "accepted",
+            "observed": "accepted",
+            "detail": null
+          },
+          {
+            "suite": "security",
+            "caseId": "collects-only-named-facts",
+            "passed": true,
+            "expected": "doc.front_setback_ft,project.zoning",
+            "observed": "doc.front_setback_ft,project.zoning",
+            "detail": null
+          },
+          {
+            "suite": "security",
+            "caseId": "missing-fact-is-unknown",
+            "passed": true,
+            "expected": "unknown",
+            "observed": "unknown",
+            "detail": null
+          },
+          {
+            "suite": "security",
+            "caseId": "unknown-guard-is-not-unmet",
+            "passed": true,
+            "expected": "false",
+            "observed": "false",
+            "detail": "Unknown must never be coerced to a failed condition."
+          },
+          {
+            "suite": "security",
+            "caseId": "unknown-reports-the-missing-fact",
+            "passed": true,
+            "expected": "project.zoning",
+            "observed": "project.zoning",
+            "detail": null
+          },
+          {
+            "suite": "security",
+            "caseId": "accepts-a-met-guard",
+            "passed": true,
+            "expected": "met",
+            "observed": "met",
+            "detail": null
+          },
+          {
+            "suite": "security",
+            "caseId": "fact-values-are-data-not-code",
+            "passed": true,
+            "expected": "unmet",
+            "observed": "unmet",
+            "detail": "A fact containing SQL or expression syntax must compare as plain text, never evaluate as a condition."
+          }
+        ],
+        "passed": 14,
+        "failed": 0,
+        "passRate": 1,
+        "detection": null
+      },
+      {
+        "suite": "workflow",
+        "description": "Workflow graph validation: start, reachability, dead ends, loops, and human approval.",
+        "cases": [
+          {
+            "suite": "workflow",
+            "caseId": "accepts-a-valid-graph",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": ""
+          },
+          {
+            "suite": "workflow",
+            "caseId": "valid-graph-warns-about-nothing-critical",
+            "passed": true,
+            "expected": "0",
+            "observed": "0",
+            "detail": null
+          },
+          {
+            "suite": "workflow",
+            "caseId": "rejects-two-start-nodes",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": "start_count,unreachable"
+          },
+          {
+            "suite": "workflow",
+            "caseId": "rejects-an-end-node-with-outgoing-edges",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": "end_has_outgoing"
+          },
+          {
+            "suite": "workflow",
+            "caseId": "accepts-a-branching-graph-with-an-end",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": ""
+          },
+          {
+            "suite": "workflow",
+            "caseId": "rejects-a-loop-without-a-pause",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": "unbounded_cycle"
+          },
+          {
+            "suite": "workflow",
+            "caseId": "allows-a-loop-through-a-pause",
+            "passed": true,
+            "expected": "false",
+            "observed": "false",
+            "detail": ""
+          },
+          {
+            "suite": "workflow",
+            "caseId": "rejects-an-unreachable-node",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": "unreachable,unreachable"
+          },
+          {
+            "suite": "workflow",
+            "caseId": "warns-when-there-is-no-human-approval",
+            "passed": true,
+            "expected": "true",
+            "observed": "true",
+            "detail": null
+          }
+        ],
+        "passed": 9,
+        "failed": 0,
+        "passRate": 1,
+        "detection": null
+      }
+    ],
+    "totals": {
+      "cases": 47,
+      "passed": 47,
+      "failed": 0
+    },
+    "scope": [
+      "Deterministic rule-engine scope handling, regulatory-extraction and compilation, guard-language parsing, and workflow graph validation.",
+      "Every fixture is hand-written for this repository; no municipal corpus and no customer data is used.",
+      "No model inference, OCR, PDF layout analysis, or extraction from real drawings is measured."
+    ],
+    "limitations": [
+      "Passing this benchmark does not establish accuracy on real applications.",
+      "The fixture set is small and grows when a defect is found, so it is a regression net rather than a coverage measure.",
+      "There is no held-out split: every case is visible during development.",
+      "Detection counts describe these fixtures only and must not be presented as production precision or recall."
+    ]
+  },
+  "golden": {
+    "datasetVersion": "2026-12-11.golden-v1",
+    "generatedAt": "2026-12-11T08:01:38.322Z",
+    "runtime": "node v24.22.3",
+    "cases": [
+      {
+        "caseId": "class-filename-site-plan",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "development",
+        "passed": true,
+        "expected": "category=site_plan",
+        "observed": "category=site_plan",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 2.182
+      },
+      {
+        "caseId": "class-filename-floor-plan",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "development",
+        "passed": true,
+        "expected": "category=floor_plan",
+        "observed": "category=floor_plan",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 1.161
+      },
+      {
+        "caseId": "class-filename-elevation",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "development",
+        "passed": true,
+        "expected": "category=elevation",
+        "observed": "category=elevation",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 0.082
+      },
+      {
+        "caseId": "class-structural",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "development",
+        "passed": true,
+        "expected": "category=structural_drawing",
+        "observed": "category=structural_drawing",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 0.021
+      },
+      {
+        "caseId": "class-energy",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "development",
+        "passed": true,
+        "expected": "category=energy_documentation",
+        "observed": "category=energy_documentation",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 0.011
+      },
+      {
+        "caseId": "class-scan-unknown",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "development",
+        "passed": true,
+        "expected": "category=unknown",
+        "observed": "category=unknown",
+        "detail": "method=default; confidence=low",
+        "latencyMs": 0.012
+      },
+      {
+        "caseId": "class-content-only",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "development",
+        "passed": true,
+        "expected": "category=site_plan",
+        "observed": "category=site_plan",
+        "detail": "method=content; confidence=high",
+        "latencyMs": 0.011
+      },
+      {
+        "caseId": "class-plan-set-alias",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "development",
+        "passed": true,
+        "expected": "category=floor_plan",
+        "observed": "category=floor_plan",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 0.008
+      },
+      {
+        "caseId": "class-application-form",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "validation",
+        "passed": true,
+        "expected": "category=application_form",
+        "observed": "category=application_form",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 0.011
+      },
+      {
+        "caseId": "class-engineering-report",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "validation",
+        "passed": true,
+        "expected": "category=engineering_report",
+        "observed": "category=engineering_report",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 0.012
+      },
+      {
+        "caseId": "class-survey-alias",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "validation",
+        "passed": true,
+        "expected": "category=site_plan",
+        "observed": "category=site_plan",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 0.009
+      },
+      {
+        "caseId": "class-section-alias",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "regression",
+        "passed": true,
+        "expected": "category=building_section",
+        "observed": "category=building_section",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 0.009
+      },
+      {
+        "caseId": "class-empty-filename",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "regression",
+        "passed": true,
+        "expected": "category=unknown",
+        "observed": "category=unknown",
+        "detail": "method=default; confidence=low",
+        "latencyMs": 0.008
+      },
+      {
+        "caseId": "class-foundation",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "regression",
+        "passed": true,
+        "expected": "category=structural_drawing",
+        "observed": "category=structural_drawing",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 0.031
+      },
+      {
+        "caseId": "class-heldout-survey",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "held_out",
+        "passed": true,
+        "expected": "category=site_plan",
+        "observed": "category=site_plan",
+        "detail": "method=combined; confidence=medium",
+        "latencyMs": 0.009
+      },
+      {
+        "caseId": "class-heldout-scan",
+        "suite": "golden",
+        "component": "document_classification",
+        "split": "held_out",
+        "passed": true,
+        "expected": "category=unknown",
+        "observed": "category=unknown",
+        "detail": "method=default; confidence=low",
+        "latencyMs": 0.01
+      },
+      {
+        "caseId": "dim-feet-inches",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "development",
+        "passed": true,
+        "expected": "mm=3810",
+        "observed": "mm=3810 contradiction=false",
+        "detail": "raw=12'-6\"; display=12'-6\"",
+        "latencyMs": 1.142
+      },
+      {
+        "caseId": "dim-fraction",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "development",
+        "passed": true,
+        "expected": "mm=3822.7",
+        "observed": "mm=3822.7 contradiction=false",
+        "detail": "raw=12'-6 1/2\"; display=12'-6 1/2\"",
+        "latencyMs": 0.747
+      },
+      {
+        "caseId": "dim-inches",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "development",
+        "passed": true,
+        "expected": "mm=3810",
+        "observed": "mm=3810 contradiction=false",
+        "detail": "raw=150\"; display=12'-6\"",
+        "latencyMs": 0.185
+      },
+      {
+        "caseId": "dim-metric-metres",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "development",
+        "passed": true,
+        "expected": "mm=3810",
+        "observed": "mm=3810 contradiction=false",
+        "detail": "raw=3.81 m; display=3.81 m",
+        "latencyMs": 0.334
+      },
+      {
+        "caseId": "dim-thousands",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "validation",
+        "passed": true,
+        "expected": "mm=1234",
+        "observed": "mm=1234 contradiction=false",
+        "detail": "raw=1,234 mm; display=1234 mm",
+        "latencyMs": 0.118
+      },
+      {
+        "caseId": "dim-zero",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "validation",
+        "passed": true,
+        "expected": "mm=0",
+        "observed": "mm=0 contradiction=false",
+        "detail": "raw=0'-0\"; display=0'-0\"",
+        "latencyMs": 0.021
+      },
+      {
+        "caseId": "dim-dual-agree",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "validation",
+        "passed": true,
+        "expected": "mm=3810 contradiction=false",
+        "observed": "mm=3810 contradiction=false",
+        "detail": "raw=12'-6\"; display=12'-6\"",
+        "latencyMs": 0.034
+      },
+      {
+        "caseId": "dim-dual-disagree",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "regression",
+        "passed": true,
+        "expected": "mm=3810 contradiction=true",
+        "observed": "mm=3810 contradiction=true",
+        "detail": "raw=12'-6\"; display=12'-6\"",
+        "latencyMs": 0.022
+      },
+      {
+        "caseId": "dim-reject-bare",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "regression",
+        "passed": true,
+        "expected": "rejected",
+        "observed": "rejected",
+        "detail": "A bare number has no unit and is not treated as a dimension.",
+        "latencyMs": 0.028
+      },
+      {
+        "caseId": "dim-reject-scale",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "regression",
+        "passed": true,
+        "expected": "rejected",
+        "observed": "rejected",
+        "detail": "A ratio, scale, or time expression is not a dimension.",
+        "latencyMs": 0.009
+      },
+      {
+        "caseId": "dim-reject-area",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "held_out",
+        "passed": true,
+        "expected": "rejected",
+        "observed": "rejected",
+        "detail": "Area is not a length dimension.",
+        "latencyMs": 0.142
+      },
+      {
+        "caseId": "dim-reject-zero-denominator",
+        "suite": "golden",
+        "component": "dimension_parse",
+        "split": "held_out",
+        "passed": true,
+        "expected": "rejected",
+        "observed": "rejected",
+        "detail": "A fraction denominator of zero is not valid.",
+        "latencyMs": 0.01
+      },
+      {
+        "caseId": "evidence-setback",
+        "suite": "golden",
+        "component": "dimension_evidence",
+        "split": "development",
+        "passed": true,
+        "expected": "count=1 label=FRONT SETBACK mm=3810 contradiction=false box=true",
+        "observed": "count=1 label=FRONT SETBACK mm=3810 contradiction=false box=true",
+        "detail": "raw=12'-6\"",
+        "latencyMs": 3.028
+      },
+      {
+        "caseId": "evidence-colon-label",
+        "suite": "golden",
+        "component": "dimension_evidence",
+        "split": "development",
+        "passed": true,
+        "expected": "count=1 label=BUILDING HEIGHT mm=7518.4 contradiction=false box=true",
+        "observed": "count=1 label=BUILDING HEIGHT mm=7518.4 contradiction=false box=true",
+        "detail": "raw=24'-8\"",
+        "latencyMs": 1.594
+      },
+      {
+        "caseId": "evidence-two-dimensions",
+        "suite": "golden",
+        "component": "dimension_evidence",
+        "split": "validation",
+        "passed": true,
+        "expected": "count=2 label=LIVING ROOM mm=4419.6 contradiction=false box=true",
+        "observed": "count=2 label=LIVING ROOM mm=4419.6 contradiction=false box=true",
+        "detail": "raw=14'-6\"",
+        "latencyMs": 0.09
+      },
+      {
+        "caseId": "evidence-split-runs",
+        "suite": "golden",
+        "component": "dimension_evidence",
+        "split": "regression",
+        "passed": true,
+        "expected": "count=1 label=none mm=3810 contradiction=false box=true",
+        "observed": "count=1 label=none mm=3810 contradiction=false box=true",
+        "detail": "raw=12'- 6\"",
+        "latencyMs": 0.141
+      },
+      {
+        "caseId": "evidence-no-box",
+        "suite": "golden",
+        "component": "dimension_evidence",
+        "split": "held_out",
+        "passed": true,
+        "expected": "count=1 label=SIDE YARD mm=1524 contradiction=false box=false",
+        "observed": "count=1 label=SIDE YARD mm=1524 contradiction=false box=false",
+        "detail": "raw=5'-0\"",
+        "latencyMs": 0.036
+      },
+      {
+        "caseId": "evidence-dual-unit",
+        "suite": "golden",
+        "component": "dimension_evidence",
+        "split": "regression",
+        "passed": true,
+        "expected": "count=1 label=SIDE SETBACK mm=3810 contradiction=true box=true",
+        "observed": "count=1 label=SIDE SETBACK mm=3810 contradiction=true box=true",
+        "detail": "raw=12'-6\" (3500 mm)",
+        "latencyMs": 0.221
+      },
+      {
+        "caseId": "rule-below-minimum",
+        "suite": "golden",
+        "component": "rule_outcome",
+        "split": "development",
+        "passed": true,
+        "expected": "outcome=potential_noncompliance checked=true",
+        "observed": "outcome=potential_noncompliance checked=true human=false",
+        "detail": "applicability=applicable",
+        "latencyMs": 0.106
+      },
+      {
+        "caseId": "rule-at-minimum",
+        "suite": "golden",
+        "component": "rule_outcome",
+        "split": "development",
+        "passed": true,
+        "expected": "outcome=satisfied checked=true",
+        "observed": "outcome=satisfied checked=true human=false",
+        "detail": "applicability=applicable",
+        "latencyMs": 0.014
+      },
+      {
+        "caseId": "rule-above-minimum",
+        "suite": "golden",
+        "component": "rule_outcome",
+        "split": "development",
+        "passed": true,
+        "expected": "outcome=satisfied checked=true",
+        "observed": "outcome=satisfied checked=true human=false",
+        "detail": "applicability=applicable",
+        "latencyMs": 0.008
+      },
+      {
+        "caseId": "rule-out-of-scope",
+        "suite": "golden",
+        "component": "rule_outcome",
+        "split": "development",
+        "passed": true,
+        "expected": "outcome=not_applicable checked=false",
+        "observed": "outcome=not_applicable checked=false human=false",
+        "detail": "applicability=not_applicable",
+        "latencyMs": 0.011
+      },
+      {
+        "caseId": "rule-missing-value",
+        "suite": "golden",
+        "component": "rule_outcome",
+        "split": "validation",
+        "passed": true,
+        "expected": "outcome=unable_to_determine checked=false",
+        "observed": "outcome=unable_to_determine checked=false human=false",
+        "detail": "applicability=applicable",
+        "latencyMs": 0.015
+      },
+      {
+        "caseId": "rule-missing-zone",
+        "suite": "golden",
+        "component": "rule_outcome",
+        "split": "validation",
+        "passed": true,
+        "expected": "outcome=unable_to_determine checked=false",
+        "observed": "outcome=unable_to_determine checked=false human=true",
+        "detail": "applicability=potentially_applicable",
+        "latencyMs": 0.023
+      },
+      {
+        "caseId": "rule-interpretive",
+        "suite": "golden",
+        "component": "rule_outcome",
+        "split": "validation",
+        "passed": true,
+        "expected": "outcome=unable_to_determine human=true",
+        "observed": "outcome=unable_to_determine checked=false human=true",
+        "detail": "applicability=requires_human_interpretation",
+        "latencyMs": 0.116
+      },
+      {
+        "caseId": "rule-below-minimum-regression",
+        "suite": "golden",
+        "component": "rule_outcome",
+        "split": "regression",
+        "passed": true,
+        "expected": "outcome=potential_noncompliance checked=true",
+        "observed": "outcome=potential_noncompliance checked=true human=false",
+        "detail": "applicability=applicable",
+        "latencyMs": 0.03
+      },
+      {
+        "caseId": "rule-exact-boundary-regression",
+        "suite": "golden",
+        "component": "rule_outcome",
+        "split": "regression",
+        "passed": true,
+        "expected": "outcome=satisfied checked=true",
+        "observed": "outcome=satisfied checked=true human=false",
+        "detail": "applicability=applicable",
+        "latencyMs": 0.009
+      },
+      {
+        "caseId": "rule-heldout-low",
+        "suite": "golden",
+        "component": "rule_outcome",
+        "split": "held_out",
+        "passed": true,
+        "expected": "outcome=potential_noncompliance checked=true",
+        "observed": "outcome=potential_noncompliance checked=true human=false",
+        "detail": "applicability=applicable",
+        "latencyMs": 0.02
+      },
+      {
+        "caseId": "rule-heldout-scope",
+        "suite": "golden",
+        "component": "rule_outcome",
+        "split": "held_out",
+        "passed": true,
+        "expected": "outcome=not_applicable checked=false",
+        "observed": "outcome=not_applicable checked=false human=false",
+        "detail": "applicability=not_applicable",
+        "latencyMs": 0.023
+      }
+    ],
+    "splits": [
+      {
+        "split": "development",
+        "cases": 18,
+        "passed": 18,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.592
+      },
+      {
+        "split": "validation",
+        "cases": 10,
+        "passed": 10,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.045
+      },
+      {
+        "split": "regression",
+        "cases": 10,
+        "passed": 10,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.051
+      },
+      {
+        "split": "held_out",
+        "cases": 7,
+        "passed": 7,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.036
+      }
+    ],
+    "components": [
+      {
+        "component": "document_classification",
+        "cases": 16,
+        "passed": 16,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.224
+      },
+      {
+        "component": "dimension_parse",
+        "cases": 12,
+        "passed": 12,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.233
+      },
+      {
+        "component": "dimension_evidence",
+        "cases": 6,
+        "passed": 6,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.852
+      },
+      {
+        "component": "rule_outcome",
+        "cases": 11,
+        "passed": 11,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.034
+      }
+    ],
+    "componentSplits": [
+      {
+        "component": "document_classification",
+        "split": "development",
+        "cases": 8,
+        "passed": 8,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.436
+      },
+      {
+        "component": "document_classification",
+        "split": "validation",
+        "cases": 3,
+        "passed": 3,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.011
+      },
+      {
+        "component": "document_classification",
+        "split": "regression",
+        "cases": 3,
+        "passed": 3,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.016
+      },
+      {
+        "component": "document_classification",
+        "split": "held_out",
+        "cases": 2,
+        "passed": 2,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.01
+      },
+      {
+        "component": "dimension_parse",
+        "split": "development",
+        "cases": 4,
+        "passed": 4,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.602
+      },
+      {
+        "component": "dimension_parse",
+        "split": "validation",
+        "cases": 3,
+        "passed": 3,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.058
+      },
+      {
+        "component": "dimension_parse",
+        "split": "regression",
+        "cases": 3,
+        "passed": 3,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.02
+      },
+      {
+        "component": "dimension_parse",
+        "split": "held_out",
+        "cases": 2,
+        "passed": 2,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.076
+      },
+      {
+        "component": "dimension_evidence",
+        "split": "development",
+        "cases": 2,
+        "passed": 2,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 2.311
+      },
+      {
+        "component": "dimension_evidence",
+        "split": "validation",
+        "cases": 1,
+        "passed": 1,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.09
+      },
+      {
+        "component": "dimension_evidence",
+        "split": "regression",
+        "cases": 2,
+        "passed": 2,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.181
+      },
+      {
+        "component": "dimension_evidence",
+        "split": "held_out",
+        "cases": 1,
+        "passed": 1,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.036
+      },
+      {
+        "component": "rule_outcome",
+        "split": "development",
+        "cases": 4,
+        "passed": 4,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.035
+      },
+      {
+        "component": "rule_outcome",
+        "split": "validation",
+        "cases": 3,
+        "passed": 3,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.051
+      },
+      {
+        "component": "rule_outcome",
+        "split": "regression",
+        "cases": 2,
+        "passed": 2,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.02
+      },
+      {
+        "component": "rule_outcome",
+        "split": "held_out",
+        "cases": 2,
+        "passed": 2,
+        "failed": 0,
+        "accuracy": 1,
+        "meanLatencyMs": 0.022
+      }
+    ],
+    "totals": {
+      "cases": 45,
+      "passed": 45,
+      "failed": 0,
+      "accuracy": 1,
+      "meanLatencyMs": 0.264
+    },
+    "datasetIssues": [],
+    "scope": [
+      "Document classification from filename and page text on synthetic inputs.",
+      "Explicit dimension parsing with a stated unit; bare numbers, scales, areas, and ratios must be rejected.",
+      "Evidence-box location for a dimension line, including split text runs and missing geometry.",
+      "Deterministic rule outcomes for a synthetic front-setback rule, including missing and interpretive facts.",
+      "No model inference, OCR, PDF layout analysis, retrieval, or real municipal documents are measured."
+    ],
+    "limitations": [
+      "Every case was written in this repository, so a perfect score is a regression signal, not accuracy on real drawings.",
+      "The held-out split was not used for tuning, but it is not an independent sample drawn from municipal work.",
+      "Rule cases use two synthetic rules; they do not cover the stored rule library or regulatory compilation.",
+      "Latency is a single local run on this machine and is not a throughput measurement."
+    ]
+  },
+  "gate": {
+    "passed": true,
+    "reasons": [
+      "Every split and component met its threshold."
+    ]
+  },
+  "resources": {
+    "residentMemoryBytesAtEnd": 75186176,
+    "heapUsedBytesAtEnd": 14972104,
+    "note": "Resident memory sampled once after the run, not a peak measurement."
+  }
+}

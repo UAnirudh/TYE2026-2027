@@ -156,6 +156,13 @@ try {
       "--out-dir",
       evaluationDir,
     ]);
+  run("intelligence benchmark", [
+    "--import",
+    "tsx",
+    path.join(root, "scripts", "benchmark-intelligence.ts"),
+    "--out-dir",
+    evaluationDir,
+  ]);
 } finally {
   rmSync(evaluationDir, { recursive: true, force: true });
 }

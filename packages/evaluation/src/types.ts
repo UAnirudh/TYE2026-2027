@@ -7,7 +7,7 @@
  * read as a production accuracy claim.
  */
 
-export type SuiteName = "regulatory" | "compliance" | "security" | "workflow";
+export type SuiteName = "regulatory" | "compliance" | "security" | "workflow" | "golden";
 
 export interface CaseResult {
   caseId: string;

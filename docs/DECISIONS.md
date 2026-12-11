@@ -587,3 +587,29 @@ load; no caching was added. A component test and one browser test assert a ready
 the disclaimer.
 
 **Status.** Accepted; implemented and covered by unit, component, and browser tests.
+
+---
+
+## ADR-028 — Version the Golden Dataset, and gate every split and component
+
+**Context.** The deterministic benchmark covered the rule engine, compiler, guard language, and workflow graph, but it
+had no split discipline and no document-intelligence cases. An aggregate pass count could not show whether
+classification, dimension parsing, or evidence location had regressed, and no result recorded per-case latency or the
+dataset version.
+
+**Decision.** Add a versioned synthetic Golden Dataset (45 cases) with four splits: development, validation, regression,
+and held-out. It measures document classification, explicit dimension parsing, evidence-box location, and deterministic
+rule outcomes by calling the shipped components. A unified command (`bun run benchmark:intelligence`) runs the existing
+deterministic suites and the golden cases, records versions, sample sizes, per-case latency, and end-of-run memory, and
+writes one JSON file. The gate requires every case in every split and every component to pass; a short split or a
+component regression fails the command. A missing split fails validation instead of being ignored.
+
+**Consequences.** A change to extraction, classification, or a rule now has a reproducible before-and-after signal, and
+a broken category cannot hide behind a higher total. The dataset is hand-authored in this repository, so a perfect score
+is a regression signal, not accuracy on real drawings or municipal forms. The held-out split was not used for tuning,
+but it is not an independent sample. The cases cover four components only; retrieval, OCR, sealed-assessment
+verification, and the stored rule library are not in this benchmark. Latency is one local run, not throughput. The
+release command now executes the benchmark, so a failing golden case blocks release.
+
+**Status.** Accepted; implemented with four runner tests, including a sabotaged case that must fail the gate, and wired
+into `verify:release`.

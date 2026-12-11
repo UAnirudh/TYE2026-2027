@@ -6,3 +6,5 @@ export * from "./suites/compliance";
 export * from "./suites/regulatory";
 export * from "./suites/security";
 export * from "./suites/workflow";
+export * from "./golden/dataset";
+export * from "./golden/run";

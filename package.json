@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "benchmark:drawing": "tsx scripts/drawing-benchmark.ts",
+    "benchmark:intelligence": "tsx scripts/benchmark-intelligence.ts",
     "experiment:assessment": "tsx scripts/experiments/assessment-verification.ts",
     "experiment:intervals": "tsx scripts/experiments/interval-reasoning.ts",
     "experiment:bounds": "tsx scripts/experiments/bound-refinement.ts",

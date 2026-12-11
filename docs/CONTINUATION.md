@@ -4,9 +4,9 @@ This file is the short handover for the next person or agent. It records what is
 commands that reproduce the state. The dated snapshot in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) is the
 authority; this file explains how to continue from it.
 
-**Snapshot: 2026-12-11.** Working tree after surfacing recorded ranges to reviewers. Latest verified code commit
-before this slice: `d5d0c81` (the interval wiring). This note describes the range display and pointer checks. Read this
-with `IMPLEMENTATION_STATUS.md`; the tree wins over both.
+**Snapshot: 2026-12-11.** Working tree after rendering the pre-review plan. Latest verified code commit before this
+slice: `271a3a4` (recorded ranges and pointer checks). This note describes the plan panel and the browser check. Read
+this with `IMPLEMENTATION_STATUS.md`; the tree wins over both.
 
 ---
 
@@ -37,7 +37,7 @@ Recorded on 2026-12-10 on Windows 11 ARM64 with Node 24.22.3:
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
 | ESLint | exit 0 |
-| `vitest run` | 380 tests in 41 files, all passing |
+| `vitest run` | 383 tests in 42 files, all passing |
 | `verify:release` | exit 0: 10 gates passed, 0 failed, including 21 browser tests, the assessment experiment, 47/47 local evaluation, and the static site; 7 external checks reported as not verified |
 | `bun run experiment:assessment` | 112 synthetic records (20 valid, 92 defective): candidate detected 100% with 0 false alarms; the existing evidence gate detected 32.6%; exit 0 |
 | `bun run experiment:intervals` | 648 synthetic interval cases: 504 answered (77.8%), 0 wrong, 0 soundness violations against 41 samples per case; a midpoint point estimate would be unsupported in 144 cases (22.2%); exit 0 |
@@ -78,6 +78,7 @@ only requests a person, and the panel gives no side-by-side image of the two rea
 | Document ingestion (shared by HTTP and simulation) | `apps/web/lib/uploads.ts`, `packages/document-intelligence/src/process.ts` |
 | Corrections, findings, inspections (shared services) | `apps/web/lib/review-workflow.ts` |
 | Sealed assessment records and independent verification | `packages/rules-engine/src/assessment.ts`, `apps/web/lib/assessments.ts` |
+| Pre-review plan: readiness, blockers, unsupported areas | `packages/document-intelligence/src/review-plan.ts`, `apps/web/lib/review-plan.ts`, `apps/web/components/review/review-plan-panel.tsx` |
 | Temporal applicability, rule equivalence, clarification plans | `packages/rules-engine/src/temporal.ts`, `equivalence.ts`, `clarification.ts` |
 | Reviewer integrity panel | `apps/web/components/review/assessment-integrity-panel.tsx` |
 | Synthetic population and invariants | `apps/web/lib/simulation/population.ts`, `integrity.ts` |
@@ -131,11 +132,13 @@ both the route and the simulator.
   reused after this change.
 - A range stores one evidence pointer per reading. The read model checks every pointer, so deleting a page or changing a
   version fails the whole record instead of silently keeping the range.
+- The review plan marks a check ready when its required facts are stored or derivable. It does not run the rule. Never
+  read "Ready" as a passed check.
 
 ## 6. Next work, in order
 
-1. Render the review plan before a review runs (CL6-005): ready and blocked checks, missing documents, and unsupported
-   areas. The plan and its tests exist; no screen uses them yet.
+1. Surface temporal conflicts and stale citations in the reviewer panel and an administration view. Use the tested
+   pure module; never resolve a conflict automatically.
 2. Surface temporal conflicts and stale citations in the reviewer panel and an administration view, using the tested pure
    module. Preserve historical assessments; never resolve a conflict automatically.
 2. Add a rule-migration view that compares stored rule versions with `compareRuleLogic` and records the result with the

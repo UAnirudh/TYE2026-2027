@@ -9,8 +9,10 @@ import { ensurePermitAccess, loadPermitOrThrow } from "@/lib/permits";
 import { coverageLabel, reviewCoverage } from "@/lib/review-coverage";
 import { ReviewWorkbench } from "@/components/review/review-workbench";
 import { AssessmentIntegrityPanel } from "@/components/review/assessment-integrity-panel";
+import { ReviewPlanPanel } from "@/components/review/review-plan-panel";
 import { parseFindingUncertainty } from "@/lib/finding-uncertainty";
 import { loadAssessmentReport } from "@/lib/assessments";
+import { loadReviewPlan } from "@/lib/review-plan";
 
 export const metadata: Metadata = { title: "Review workbench" };
 export const dynamic = "force-dynamic";
@@ -87,6 +89,7 @@ export default async function ReviewWorkbenchPage({
   );
   const coverage = reviewCoverage(permit.id);
   const assessmentReport = loadAssessmentReport(permit.id, permit.municipality_id);
+  const reviewPlan = loadReviewPlan(permit.id, permit.municipality_id);
   const requirements = one<{ required_documents_json: string }>("SELECT required_documents_json FROM permit_types WHERE id = ?", [
     permit.permit_type_id,
   ]);
@@ -139,6 +142,8 @@ export default async function ReviewWorkbenchPage({
           </p>
         </div>
       ) : null}
+
+      {reviewPlan ? <ReviewPlanPanel plan={reviewPlan} /> : null}
 
       <ReviewWorkbench
         permitId={permit.id}

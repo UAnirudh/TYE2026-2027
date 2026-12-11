@@ -91,8 +91,11 @@ in Phase 5 and is covered by `packages/rules-engine/src/evaluate.test.ts`.
   checked, what will become an information request, and what is unsupported.
 - **Acceptance:** a panel on the review page shows ready/blocked checks, missing documents, and the
   unsupported-areas list; it must never say a check passed.
-- **Verification:** component test plus e2e assertion.
-- **Status:** open.
+- **Verification:** `apps/web/components/review/review-plan-panel.test.tsx` (3 tests) and
+  `tests/e2e/review-plan.spec.ts`, which opens a seeded review as staff and asserts a Ready cell, a
+  blocked cell, the summary, and the "not a result" statement. Also checked by hand on the isolated
+  seed at 1280px.
+- **Status:** done.
 
 ## P2 — differentiation
 

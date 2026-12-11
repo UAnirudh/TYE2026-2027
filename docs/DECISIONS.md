@@ -561,4 +561,29 @@ new 504-case experiment of the wired refinement reports that 168 of 504 syntheti
 and the range abstained on all of them with no wrong refinements. That is a synthetic wiring measurement, not extraction
 or municipal accuracy.
 
-**Status.** Accepted; implemented and unit-tested. The panel was not reviewed in a browser in this slice.
+**Status.** Accepted; implemented and unit-tested. The panel was also reviewed in a browser on a seeded bounded finding
+(9–11 ft from two located readings) at 1280px; both pointers and the abstention text rendered.
+
+---
+
+## ADR-027 — Show the plan before a rule runs, and never call readiness a result
+
+**Context.** `planReview` was tested but unreachable, so a reviewer could not see which configured checks would run,
+which would ask for information, or which the product cannot assess. The review page jumped from the permit header to a
+workbench full of findings, which made a partial review look complete.
+
+**Decision.** Render a pre-review plan on the review page. The read model gathers the stored documents, rule library,
+extracted fields, application answers, property data, and the permit type's required documents, marks facts as supplied
+when they are stored or deterministically derivable, and calls the existing pure `planReview`. The panel lists every
+enabled rule as ready or blocked with the blocker, the missing required documents, the departments, the unsupported
+areas, and the plan limitations. It uses text labels, not colour alone. A rule with invalid configuration is reported
+in the unsupported list rather than shown as ready. The plan never claims that a rule passed; readiness means the
+inputs exist, not that the requirement is met.
+
+**Consequences.** A reviewer can see the shape of the review before it runs and can ask for missing facts early. The
+plan understates readiness for facts the pipeline derives in ways the loader does not replicate, and it does not apply
+scope conditions. It is not a result and cannot replace a review. The panel adds one server query set per review page
+load; no caching was added. A component test and one browser test assert a ready cell, a blocked cell, the summary, and
+the disclaimer.
+
+**Status.** Accepted; implemented and covered by unit, component, and browser tests.

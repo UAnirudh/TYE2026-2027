@@ -15,6 +15,13 @@ export interface Fact {
   pageNo?: number;
   evidenceExcerpt?: string;
   confidence?: "declared" | "extracted" | "verified";
+  /**
+   * The range the documents record for this measurement, when more than one
+   * sheet states a value. A rule reads the whole range rather than one reading.
+   */
+  bounds?: { low: number; high: number };
+  /** Evidence pointers, for example `dver_plan:1`, one per contributing reading. */
+  evidence?: string[];
   /** Normalized highlight region on the evidence page, when located. */
   bbox?: { x: number; y: number; width: number; height: number } | null;
   documentId?: string;

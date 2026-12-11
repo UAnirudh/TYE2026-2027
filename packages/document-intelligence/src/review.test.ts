@@ -269,6 +269,89 @@ describe("runPermitReview orchestration", () => {
     expect(count("SELECT COUNT(*) AS c FROM findings WHERE title = 'Application value differs from the drawings'")).toBe(1);
   });
 
+  it("abstains when two located drawings straddle a numeric threshold", async () => {
+    // A measurement stated on two sheets is a range, not one value. When the
+    // range crosses the rule threshold, the check must ask for the exact value
+    // instead of trusting whichever sheet was read last.
+    run(
+      `UPDATE compliance_rules SET logic_json = ? WHERE id = 'rule_test'`,
+      [
+        JSON.stringify({
+          requires: ["doc.front_setback_ft"],
+          all: [{ fact: "doc.front_setback_ft", op: "gte", value: 5, label: "Front setback" }],
+          outcomeWhenPass: "satisfied",
+          outcomeWhenFail: "potential_noncompliance",
+          passMessage: "The front setback meets the minimum.",
+          failMessage: "The front setback is below the minimum.",
+        }),
+      ],
+    );
+    addDocument("floor_plan", "dver_floor", "cccccccc");
+    for (const [id, version, value] of [
+      ["fld_setback_site", "dver_site", "4"],
+      ["fld_setback_floor", "dver_floor", "6"],
+    ] as const) {
+      run(
+        `INSERT INTO extracted_fields (id, municipality_id, permit_id, document_version_id, page_no, field_key, label,
+           normalized_value, unit, method, evidence_excerpt, verification_status, created_at)
+         VALUES (?, ?, ?, ?, 1, 'front_setback_ft', 'Front setback', ?, 'ft', 'text_rule',
+           'FRONT SETBACK', 'unverified', ?)`,
+        [id, MUNI, PERMIT, version, value, NOW],
+      );
+    }
+
+    const outcome = await runPermitReview(PERMIT);
+    const finding = outcome.findings.find((entry) => entry.ruleKey === RULE);
+    expect(outcome.findings).toHaveLength(1);
+    expect(finding?.outcome).toBe("unable_to_determine");
+    expect(finding?.explanation).toContain("range crosses the rule threshold");
+
+    const record = all<{ content_json: string; assessment_hash: string }>(
+      "SELECT content_json, assessment_hash FROM assessment_records WHERE finding_id = ?",
+      [finding?.id ?? ""],
+    );
+    expect(record).toHaveLength(1);
+    const content = JSON.parse(record[0]?.content_json ?? "{}") as AssessmentContent;
+    const fact = content.facts.find((entry) => entry.key === "doc.front_setback_ft");
+    expect(fact?.bounds).toEqual({ low: 4, high: 6 });
+    expect(fact?.evidence).toHaveLength(2);
+    expect(verifySealedAssessment({ content, hash: record[0]?.assessment_hash ?? "" }).valid).toBe(true);
+  });
+
+  it("keeps a noncompliance outcome when every drawing reading is below the threshold", async () => {
+    run(
+      `UPDATE compliance_rules SET logic_json = ? WHERE id = 'rule_test'`,
+      [
+        JSON.stringify({
+          requires: ["doc.front_setback_ft"],
+          all: [{ fact: "doc.front_setback_ft", op: "gte", value: 5, label: "Front setback" }],
+          outcomeWhenPass: "satisfied",
+          outcomeWhenFail: "potential_noncompliance",
+          passMessage: "The front setback meets the minimum.",
+          failMessage: "The front setback is below the minimum.",
+        }),
+      ],
+    );
+    addDocument("floor_plan", "dver_floor", "cccccccc");
+    for (const [id, version, value] of [
+      ["fld_setback_site", "dver_site", "3"],
+      ["fld_setback_floor", "dver_floor", "4"],
+    ] as const) {
+      run(
+        `INSERT INTO extracted_fields (id, municipality_id, permit_id, document_version_id, page_no, field_key, label,
+           normalized_value, unit, method, evidence_excerpt, verification_status, created_at)
+         VALUES (?, ?, ?, ?, 1, 'front_setback_ft', 'Front setback', ?, 'ft', 'text_rule',
+           'FRONT SETBACK', 'unverified', ?)`,
+        [id, MUNI, PERMIT, version, value, NOW],
+      );
+    }
+
+    const outcome = await runPermitReview(PERMIT);
+    const finding = outcome.findings.find((entry) => entry.ruleKey === RULE);
+    expect(outcome.findings).toHaveLength(1);
+    expect(finding?.outcome).toBe("potential_noncompliance");
+  });
+
   it("fails the run record and rethrows when the permit does not exist", async () => {
     await expect(runPermitReview("pmt_missing")).rejects.toThrow(/Permit not found/i);
   });

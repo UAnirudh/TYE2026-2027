@@ -316,8 +316,10 @@ describe("verifyAssessment", () => {
   });
 
   it("keeps a golden digest so serializer drift is visible", () => {
+    // The digest changed deliberately when each fact record gained `bounds` and
+    // `evidence` for interval reasoning. Any other change is serializer drift.
     expect(assessmentHash(sealed().content)).toBe(
-      "8f31b79d10b35e4fabe12475d45ecc1ffe6bbff437e6fba98c2f728ba890a14c",
+      "71317c5b3142d8b4978948a05fb2d858d3af542bb508d41023df758c1278320e",
     );
   });
 

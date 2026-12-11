@@ -21,7 +21,9 @@
  * compliance or legal decision.
  */
 
-import type { Fact } from "./types";
+import { evaluateRule } from "./evaluate";
+import type { ComplianceRule, Condition, Fact, FactMap, RuleEvaluation } from "./types";
+import { asNumber } from "./units";
 
 export type IntervalVerification = "verified" | "inferred" | "unverified";
 
@@ -173,13 +175,6 @@ export function compareInterval(
   return compare(factKey, interval, op, threshold);
 }
 
-function severityRank(decision: IntervalDecision): number {
-  if (decision === "invalid_interval") return 3;
-  if (decision === "insufficient_information") return 2;
-  if (decision === "overlaps_threshold") return 1;
-  return 0;
-}
-
 /**
  * Combine interval decisions for a conjunction (`all`) or disjunction (`any`).
  * This is sound three-valued logic: it never turns an unknown into a decision.
@@ -208,30 +203,88 @@ export function isConclusive(decision: IntervalDecision): boolean {
 }
 
 /**
- * Build a point interval from a verified fact with a document evidence pointer.
- * Returns null when the fact is not verified, not numeric, or has no page
- * pointer, so callers must treat it as unknown rather than assume a value.
+ * Build an interval from a verified fact with a document evidence pointer.
+ * A fact that carries `bounds` keeps its range; otherwise it is a point.
+ * Returns null when the fact is not verified, has no page pointer, or carries
+ * bounds that are not usable, so callers treat it as unknown rather than
+ * assume a value.
  */
 export function intervalFromFact(fact: Fact): VerifiedInterval | null {
   if (fact.confidence !== "verified") return null;
-  if (typeof fact.value !== "number" || !Number.isFinite(fact.value)) return null;
   if (!fact.documentVersionId || fact.pageNo === undefined || fact.pageNo === null) return null;
+  const evidence =
+    fact.evidence && fact.evidence.length > 0
+      ? [...fact.evidence]
+      : [`${fact.documentVersionId}:${fact.pageNo}`];
+  if (fact.bounds) {
+    if (!isValidInterval({ ...fact.bounds, verification: "verified", evidence })) return null;
+    return {
+      low: fact.bounds.low,
+      high: fact.bounds.high,
+      verification: "verified",
+      unit: fact.unit,
+      evidence,
+    };
+  }
+  if (typeof fact.value !== "number" || !Number.isFinite(fact.value)) return null;
   return {
     low: fact.value,
     high: fact.value,
     verification: "verified",
     unit: fact.unit,
-    evidence: [`${fact.documentVersionId}:${fact.pageNo}`],
+    evidence,
   };
 }
 
+const NUMERIC_OPS: Condition["op"][] = ["gt", "gte", "lt", "lte"];
+
 /**
- * Rank the decisions a reviewer should see first: invalid and unresolved
- * evidence before overlapping thresholds.
+ * Evaluate a rule, then let a verified range decide the numeric conditions.
+ *
+ * Point logic can only abstain when a value is absent. A range that crosses the
+ * threshold is also not decided: the point reading would pick one arbitrary
+ * value, so the check becomes `unable_to_determine` and asks for the exact
+ * measurement. A range wholly on one side of the threshold leaves the point
+ * outcome unchanged. The function never turns a point decision into a different
+ * decided outcome, and it never makes a legal decision.
  */
-export function mostSevereDecision(decisions: IntervalDecision[]): IntervalDecision {
-  return decisions.reduce<IntervalDecision>(
-    (worst, decision) => (severityRank(decision) > severityRank(worst) ? decision : worst),
-    "entirely_true",
+export function evaluateRuleWithIntervals(rule: ComplianceRule, facts: FactMap): RuleEvaluation {
+  const evaluation = evaluateRule(rule, facts);
+  if (!evaluation.checked) return evaluation;
+
+  const conditions = [...(rule.logic.all ?? []), ...(rule.logic.any ?? [])];
+  const comparisons: IntervalComparison[] = [];
+  for (const condition of conditions) {
+    if (!NUMERIC_OPS.includes(condition.op)) continue;
+    const threshold = asNumber(condition.value);
+    if (threshold === null) continue;
+    const fact = facts[condition.fact];
+    if (!fact) continue;
+    const interval = intervalFromFact(fact);
+    // A point interval carries no new information, so only ranges change a result.
+    if (!interval || interval.low === interval.high) continue;
+    comparisons.push(
+      compareInterval(interval, condition.op as NumericOperator, threshold, condition.fact),
+    );
+  }
+  if (comparisons.length === 0) return evaluation;
+
+  const mode = (rule.logic.all?.length ?? 0) > 0 ? "all" : "any";
+  const decision = combineIntervalDecisions(
+    comparisons.map((comparison) => comparison.decision),
+    mode,
   );
+  if (isConclusive(decision)) return evaluation;
+
+  const reasons = [...new Set(comparisons.map((comparison) => comparison.reason))].join(" ");
+  const resolving = comparisons
+    .map((comparison) => comparison.resolvingFact)
+    .filter((fact): fact is string => Boolean(fact));
+  return {
+    ...evaluation,
+    outcome: "unable_to_determine",
+    checked: false,
+    message: `The documents record more than one value for this measurement, and the range crosses the rule threshold, so this check cannot settle the requirement. ${reasons} A person must confirm the exact value.`,
+    skippedReason: `Verified range crosses the threshold: ${resolving.join(" ")}`,
+  };
 }

@@ -19,7 +19,7 @@ import { sha256Hex } from "./hash";
 import type { ApplicabilityAssessment } from "./applicability";
 import { assessCitationWindow } from "./temporal";
 import type { ComplianceRule, Fact, FactMap, RuleEvaluation, RuleLogic } from "./types";
-import { evaluateRule } from "./evaluate";
+import { evaluateRuleWithIntervals } from "./intervals";
 
 export const ASSESSMENT_VERSION = "2026-12-10.pca-v1";
 
@@ -37,6 +37,10 @@ export interface AssessmentFactRecord {
   pageNo: number | null;
   excerpt: string | null;
   bbox: { x: number; y: number; width: number; height: number } | null;
+  /** The range the documents recorded for a measurement, when it was a range. */
+  bounds: { low: number; high: number } | null;
+  /** Evidence pointers, one per contributing reading. */
+  evidence: string[];
 }
 
 export interface AssessmentCitationRecord {
@@ -165,6 +169,13 @@ function recordFact(key: string, fact: Fact | undefined): AssessmentFactRecord {
   const located = evidenceStatusOf(fact) === "located";
   const raw = fact?.value;
   const value = typeof raw === "string" || typeof raw === "number" || typeof raw === "boolean" ? raw : null;
+  const bounds =
+    fact?.bounds &&
+    Number.isFinite(fact.bounds.low) &&
+    Number.isFinite(fact.bounds.high) &&
+    fact.bounds.low <= fact.bounds.high
+      ? { low: fact.bounds.low, high: fact.bounds.high }
+      : null;
   return {
     key,
     label: fact?.label ?? key.replace(/[._]/g, " "),
@@ -177,6 +188,8 @@ function recordFact(key: string, fact: Fact | undefined): AssessmentFactRecord {
     pageNo: located ? (fact?.pageNo ?? null) : null,
     excerpt: fact?.evidenceExcerpt ?? null,
     bbox: fact?.bbox ?? null,
+    bounds,
+    evidence: bounds && located ? (fact?.evidence ?? []) : [],
   };
 }
 
@@ -190,16 +203,20 @@ function toFactMap(facts: AssessmentFactRecord[]): FactMap {
       unit: fact.unit ?? undefined,
       source: fact.source,
       confidence:
-        fact.evidenceStatus === "located"
-          ? "extracted"
-          : fact.evidenceStatus === "system_derived"
-            ? "verified"
-            : "declared",
+        fact.bounds && fact.evidenceStatus === "located"
+          ? "verified"
+          : fact.evidenceStatus === "located"
+            ? "extracted"
+            : fact.evidenceStatus === "system_derived"
+              ? "verified"
+              : "declared",
       documentId: fact.documentId ?? undefined,
       documentVersionId: fact.documentVersionId ?? undefined,
       pageNo: fact.pageNo ?? undefined,
       evidenceExcerpt: fact.excerpt ?? undefined,
       bbox: fact.bbox,
+      bounds: fact.bounds ?? undefined,
+      evidence: fact.evidence.length > 0 ? fact.evidence : undefined,
     };
   }
   return map;
@@ -482,7 +499,7 @@ export function verifyAssessment(content: AssessmentContent): AssessmentVerifica
       logic: content.rule.logic,
       version: content.rule.version,
     };
-    const evaluation = evaluateRule(rule, facts);
+    const evaluation = evaluateRuleWithIntervals(rule, facts);
     reexecuted = { outcome: evaluation.outcome, checked: evaluation.checked, message: evaluation.message };
     if (
       evaluation.outcome !== content.evaluation.outcome ||

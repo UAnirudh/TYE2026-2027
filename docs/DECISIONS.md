@@ -509,6 +509,16 @@ requirement. An interval that crosses the threshold reports the verified fact th
 disjunction combine decisions without ever turning unknown into a decision. `intervalFromFact` accepts only a verified,
 numeric, page-located document fact, so an unverified or unlocated value cannot become a bound.
 
+The review pipeline now supplies that bound from its own stored data. When the same numeric field is read on more than
+one sheet in the same unit, the pipeline records the lowest and highest reading as `bounds` plus one evidence pointer per
+reading. The fact becomes `verified` only when every reading has a document version and a page; otherwise it stays a
+point or an unverified fact. The bound is never invented from a tolerance, a scale, or drawing geometry. The sealed
+assessment record stores the bounds and every pointer, and its hash covers them. Both the pipeline and
+`verifyAssessment` evaluate through the new `evaluateRuleWithIntervals`, so a stored record that had a range re-executes
+to the same outcome. A range wholly on one side of the threshold leaves the point outcome unchanged; a range that crosses
+the threshold turns a decided point outcome into `unable_to_determine`, which asks a person for the exact measurement. A
+point interval carries no new information and is skipped, so the wiring cannot change a result that has one reading.
+
 `counterexample.ts` turns the bounded `compareRuleLogic` result into a readable synthetic case. It prefers a numeric
 boundary case, but only when both rule versions actually ran the numeric check; otherwise it formats the first
 canonical witness. It returns `equivalent` or `undecided` honestly, states its limitations on every result, and never
@@ -518,8 +528,13 @@ publishes a rule.
 settle the question. The reproducible experiment (`bun run experiment:intervals`) measured 504 of 648 synthetic cases
 answered (77.8%), 0 wrong answers, 0 soundness violations against 41 sampled points per case, and 144 of 648 cases
 (22.2%) where a midpoint point estimate would assert more than the interval supports. Those are synthetic numbers, not
-municipal measurements. Neither module is wired into the review pipeline yet, so no assessment or decision changes
-because of them. The bound must come from verified evidence; an inferred or unsourced interval only produces a request
-for a person, never a finding. The counterexample is a review aid for an administrator, not an automatic migration.
+municipal measurements. The interval reasoning is now wired into the review pipeline and sealed-assessment verification,
+but it only changes an outcome when stored readings on different sheets disagree and straddle a numeric threshold. In the
+current extraction data that is an uncommon case, so most reviews behave as before; no measured frequency on real
+drawings exists. The bound must come from verified evidence; an inferred or unsourced interval only produces a request
+for a person, never a finding. The pipeline version is `2026-12-10.reasoning-v7`; a cached run from an older version is
+not reused. The counterexample module remains a pure review aid with no product screen, not an automatic migration.
 
-**Status.** Accepted; implemented as pure modules and one experiment. Not yet exposed in a product screen.
+**Status.** Accepted; interval reasoning and bound recording are implemented and wired into the review pipeline and
+sealed-assessment verification. The reviewer panel was not changed to display the stored range, and the counterexample
+module is not exposed.

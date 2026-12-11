@@ -4,9 +4,9 @@ This file is the short handover for the next person or agent. It records what is
 commands that reproduce the state. The dated snapshot in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) is the
 authority; this file explains how to continue from it.
 
-**Snapshot: 2026-12-10.** Working tree at the end of the Phase 17 assessment-verification slice. Latest verified code
-commit: `143c3e7` (the audit-fix slice; this note is its immediate follow-up). The first slice is `5ebfa88`. Read this
-with `IMPLEMENTATION_STATUS.md`; the tree wins over both.
+**Snapshot: 2026-12-10.** Working tree after wiring interval reasoning into the review pipeline. Latest verified code
+commit before this slice: `ea4a24d` (the pure bounds and counterexample modules). This note describes the wiring change.
+Read this with `IMPLEMENTATION_STATUS.md`; the tree wins over both.
 
 ---
 
@@ -37,7 +37,7 @@ Recorded on 2026-12-10 on Windows 11 ARM64 with Node 24.22.3:
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
 | ESLint | exit 0 |
-| `vitest run` | 361 tests in 39 files, all passing |
+| `vitest run` | 370 tests in 39 files, all passing |
 | `verify:release` | exit 0: 10 gates passed, 0 failed, including 21 browser tests, the assessment experiment, 47/47 local evaluation, and the static site; 7 external checks reported as not verified |
 | `bun run experiment:assessment` | 112 synthetic records (20 valid, 92 defective): candidate detected 100% with 0 false alarms; the existing evidence gate detected 32.6%; exit 0 |
 | `bun run experiment:intervals` | 648 synthetic interval cases: 504 answered (77.8%), 0 wrong, 0 soundness violations against 41 samples per case; a midpoint point estimate would be unsupported in 144 cases (22.2%); exit 0 |
@@ -55,11 +55,16 @@ returns 409 `assessment_failed` for `confirmed` and `modified`, leaves the findi
 dismissal still succeeds.
 The 112-case experiment tests the verifier's checks on a corpus from the same rule builder, not extraction accuracy.
 
-Phase 18 slice (pure modules, not yet in a product screen): `packages/rules-engine/src/intervals.ts` classifies a numeric
-requirement over a verified interval as entirely true, entirely false, overlapping, insufficient, or invalid, and
-`counterexample.ts` renders a synthetic case that separates two rule versions, preferring a numeric boundary. The
-648-case interval experiment writes `docs/phase18/EXPERIMENTS.json`. Neither module can make or change a legal decision;
-an unverified bound only requests a person.
+Phase 18 slice (wired): `packages/rules-engine/src/intervals.ts` classifies a numeric requirement over a verified
+interval as entirely true, entirely false, overlapping, insufficient, or invalid. The review pipeline
+(`packages/document-intelligence/src/review.ts`) now builds a bound when the same numeric field is located on more than
+one sheet in one unit, records it with one evidence pointer per reading, and evaluates rules through
+`evaluateRuleWithIntervals`. The sealed assessment stores the bounds and pointers, and `verifyAssessment` re-executes the
+same interval-aware rule. A range that crosses a threshold turns a decided outcome into `unable_to_determine`; a range
+wholly on one side leaves the point outcome unchanged. Two pipeline tests cover both cases. `counterexample.ts` remains a
+pure module with no product screen. The 648-case interval experiment writes `docs/phase18/EXPERIMENTS.json`. Neither
+module can make or change a legal decision; an unverified bound only requests a person, and the reviewer panel does not
+yet show the two readings.
 
 ## 3. Where the important behaviour lives
 
@@ -116,11 +121,16 @@ both the route and the simulator.
   replace it with `node:crypto` in that package; keep the Node cross-check in `hash.test.ts`.
 - The experiment writes `docs/phase17/EXPERIMENTS.json` by default. Release verification passes a temporary path so it
   never edits the repository.
+- A numeric bound is created only when at least two located readings of the same field exist in one unit. Adding a second
+  sheet with the same dimension can therefore turn a satisfied or failed check into `unable_to_determine`. This is
+  intended, not a flake.
+- `REVIEW_PIPELINE_VERSION` is `2026-12-10.reasoning-v7`. The review cache is keyed on it, so an old cached run is not
+  reused after this change.
 
 ## 6. Next work, in order
 
-1. Wire the interval module into the review path: accept a verified bound from evidence, ask a person when the bound
-   crosses the threshold, and record the interval in the sealed assessment.
+1. Show the recorded range and its evidence pointers in the reviewer panel, including the contributing sheets. The
+   pipeline and sealed record already carry them; the panel was not changed.
 2. Surface temporal conflicts and stale citations in the reviewer panel and an administration view, using the tested pure
    module. Preserve historical assessments; never resolve a conflict automatically.
 2. Add a rule-migration view that compares stored rule versions with `compareRuleLogic` and records the result with the

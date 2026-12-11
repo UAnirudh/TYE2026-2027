@@ -11,7 +11,7 @@ import {
   DEFAULT_LIMITS,
   assessCitationWindow,
   buildAssessment,
-  evaluateRule,
+  evaluateRuleWithIntervals,
   verifySealedAssessment,
   type ComplianceRule,
   type FactMap,
@@ -229,7 +229,7 @@ function severityFromRule(value: string): Severity {
  * gate). Cached runs are keyed on this value, so a code change can never keep
  * serving findings produced by an older pipeline.
  */
-export const REVIEW_PIPELINE_VERSION = "2026-12-10.reasoning-v6";
+export const REVIEW_PIPELINE_VERSION = "2026-12-10.reasoning-v7";
 
 export async function runPermitReview(
   permitId: string,
@@ -459,6 +459,9 @@ export async function runPermitReview(
       setFact(`docs.has_${category}`, `A ${category.replace(/_/g, " ")} is included`, present, "system");
     }
 
+    // A measurement can appear on more than one sheet. Collect every reading so
+    // a rule reads the range, never one arbitrary sheet.
+    const numericReadings = new Map<string, { value: number; unit?: string; evidence: EvidenceInfo }[]>();
     for (const field of fields) {
       const bbox = parseJson<{ x: number; y: number; width: number; height: number } | null>(field.bbox_json, null);
       const document = documents.find((doc) => doc.version_id === field.document_version_id);
@@ -483,6 +486,41 @@ export async function runPermitReview(
         bbox,
       });
       if (numeric) setFact(`declared.${field.field_key}`, `Declared ${field.label.toLowerCase()}`, answerMap.get(field.field_key) || null, "application");
+      if (numeric && typeof value === "number" && Number.isFinite(value)) {
+        const readings = numericReadings.get(key) ?? [];
+        readings.push({
+          value,
+          unit: field.unit ?? undefined,
+          evidence: {
+            documentId: document.id,
+            versionId: field.document_version_id,
+            pageNo: field.page_no,
+            excerpt: field.evidence_excerpt ?? "",
+            bbox,
+          },
+        });
+        numericReadings.set(key, readings);
+      }
+    }
+
+    // Only readings on located pages, in one unit, can form a verified range.
+    // A range that crosses a threshold makes its check abstain instead of
+    // trusting whichever sheet was read last.
+    for (const [key, readings] of numericReadings) {
+      const fact = facts[key];
+      if (!fact || readings.length < 2) continue;
+      if (new Set(readings.map((reading) => reading.unit ?? "")).size !== 1) continue;
+      const values = readings.map((reading) => reading.value);
+      const low = Math.min(...values);
+      const high = Math.max(...values);
+      if (low === high) continue;
+      const pointers = readings
+        .filter((reading) => Boolean(reading.evidence.versionId) && reading.evidence.pageNo !== null)
+        .map((reading) => `${reading.evidence.versionId}:${reading.evidence.pageNo}`);
+      if (pointers.length === 0) continue;
+      fact.bounds = { low, high };
+      fact.evidence = pointers;
+      if (pointers.length === readings.length) fact.confidence = "verified";
     }
 
     // Address correspondence
@@ -555,7 +593,7 @@ export async function runPermitReview(
         logic,
         version: rule.version,
       };
-      evaluations.push({ rule, definition: complianceRule, evaluation: evaluateRule(complianceRule, facts) });
+      evaluations.push({ rule, definition: complianceRule, evaluation: evaluateRuleWithIntervals(complianceRule, facts) });
     }
 
     const submittedAt = permit.submitted_at ?? permit.created_at;

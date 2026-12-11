@@ -57,6 +57,58 @@ describe("golden dataset", () => {
     expect(gate.reasons.join(" ")).toMatch(/Component dimension_parse accuracy/);
   });
 
+  it("covers every labelled assessment defect and interval decision", () => {
+    const assessmentCases = GOLDEN_CASES.filter(
+      (entry): entry is Extract<GoldenCase, { component: "assessment_verification" }> =>
+        entry.component === "assessment_verification",
+    );
+    const defects = assessmentCases.map((entry) => entry.input.defect);
+    for (const defect of [
+      "none",
+      "fact_value_edited",
+      "citation_not_approved",
+      "citation_not_in_force",
+      "reviewer_disposition",
+      "hash_tampered",
+      "required_fact_removed",
+      "evidence_region_removed",
+      "applicability_unresolved",
+    ] as const) {
+      expect(defects, defect).toContain(defect);
+    }
+
+    const decisions = GOLDEN_CASES.filter(
+      (entry): entry is Extract<GoldenCase, { component: "interval_reasoning"; input: { kind: "compare" } }> =>
+        entry.component === "interval_reasoning" && entry.input.kind === "compare",
+    ).map((entry) => entry.expected.decision);
+    for (const decision of [
+      "entirely_true",
+      "entirely_false",
+      "overlaps_threshold",
+      "insufficient_information",
+      "invalid_interval",
+    ] as const) {
+      expect(decisions, decision).toContain(decision);
+    }
+  });
+
+  it("fails the gate when a sealed-record verdict is wrong", () => {
+    const sabotaged: GoldenCase[] = GOLDEN_CASES.map((entry) =>
+      entry.component === "assessment_verification" && entry.id === "pca-hash-tampered"
+        ? { ...entry, expected: { valid: true, failureCode: null } }
+        : entry,
+    );
+
+    const result = runGoldenBenchmark(GENERATED_AT, sabotaged);
+    const failed = result.cases.filter((row) => !row.passed);
+    expect(failed.map((row) => row.caseId)).toEqual(["pca-hash-tampered"]);
+    expect(failed[0]?.observed).toContain("hash_mismatch");
+
+    const gate = evaluateGoldenGate(result);
+    expect(gate.passed).toBe(false);
+    expect(gate.reasons.join(" ")).toMatch(/Component assessment_verification accuracy/);
+  });
+
   it("refuses to gate a dataset that is missing a split", () => {
     const withoutHeldOut: GoldenCase[] = GOLDEN_CASES.filter((entry) => entry.split !== "held_out");
     const result = runGoldenBenchmark(GENERATED_AT, withoutHeldOut);

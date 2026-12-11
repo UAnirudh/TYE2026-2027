@@ -611,5 +611,12 @@ but it is not an independent sample. The cases cover four components only; retri
 verification, and the stored rule library are not in this benchmark. Latency is one local run, not throughput. The
 release command now executes the benchmark, so a failing golden case blocks release.
 
-**Status.** Accepted; implemented with four runner tests, including a sabotaged case that must fail the gate, and wired
+**Amendment (golden-v2).** The dataset grew to 71 cases and two components: sealed-assessment verification and interval
+reasoning. Assessment cases seal a record with one synthetic rule and citation, apply one labelled defect, and assert the
+verifier's failure code. Interval cases assert each comparison decision and the rule-level abstention on a crossing
+range. The component threshold stays at 100%: the cases are deterministic assertions, and a lower value would hide a
+regression. Both additions run through the shipped implementation, so they measure the verifier and the classifier, not
+extraction or a real stored record. `verify:release` was not rerun after this extension.
+
+**Status.** Accepted; implemented with six runner tests, including sabotaged cases that must fail the gate, and wired
 into `verify:release`.

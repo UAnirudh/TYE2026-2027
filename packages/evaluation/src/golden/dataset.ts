@@ -1,5 +1,5 @@
 import type { DocumentCategory } from "@civiclayer/contracts";
-import type { RuleEvaluation } from "@civiclayer/rules-engine";
+import type { IntervalDecision, RuleEvaluation } from "@civiclayer/rules-engine";
 
 /**
  * CivicLayer Golden Dataset.
@@ -16,6 +16,10 @@ import type { RuleEvaluation } from "@civiclayer/rules-engine";
  *    regression even when the aggregate score rises.
  *  - `held_out`: cases kept out of day-to-day tuning. They were still authored
  *    in this repository, so they are not an independent sample.
+ *
+ * Components: document classification, explicit dimension parsing, evidence
+ * location, rule outcomes, sealed-assessment verification, and interval
+ * reasoning. Every component runs through the shipped implementation.
  */
 
 export const GOLDEN_SPLITS = ["development", "validation", "regression", "held_out"] as const;
@@ -25,7 +29,18 @@ export type GoldenComponent =
   | "document_classification"
   | "dimension_parse"
   | "dimension_evidence"
-  | "rule_outcome";
+  | "rule_outcome"
+  | "assessment_verification"
+  | "interval_reasoning";
+
+export const GOLDEN_COMPONENTS: GoldenComponent[] = [
+  "document_classification",
+  "dimension_parse",
+  "dimension_evidence",
+  "rule_outcome",
+  "assessment_verification",
+  "interval_reasoning",
+];
 
 export interface GoldenCaseBase {
   id: string;
@@ -85,11 +100,69 @@ export interface RuleGoldenCase extends GoldenCaseBase {
   };
 }
 
+/** One labelled defect applied to a valid sealed record before verification. */
+export type AssessmentDefect =
+  | "none"
+  | "fact_value_edited"
+  | "citation_not_approved"
+  | "citation_not_in_force"
+  | "reviewer_disposition"
+  | "hash_tampered"
+  | "required_fact_removed"
+  | "evidence_region_removed"
+  | "applicability_unresolved";
+
+export interface AssessmentGoldenCase extends GoldenCaseBase {
+  component: "assessment_verification";
+  input: {
+    defect: AssessmentDefect;
+    /** Front setback stated in the synthetic drawing, in feet. */
+    setbackFt: number;
+  };
+  expected: {
+    valid: boolean;
+    /** The failure code the verifier must report; null when the record must verify. */
+    failureCode: string | null;
+  };
+}
+
+export interface IntervalCompareGoldenCase extends GoldenCaseBase {
+  component: "interval_reasoning";
+  input: {
+    kind: "compare";
+    low: number;
+    high: number;
+    op: "gt" | "gte" | "lt" | "lte";
+    threshold: number;
+    verification?: "verified" | "inferred" | "unverified";
+    /** Defaults to one pointer; an empty list means the range is unsourced. */
+    evidence?: string[];
+  };
+  expected: { decision: IntervalDecision; conclusive: boolean };
+}
+
+export interface IntervalRuleGoldenCase extends GoldenCaseBase {
+  component: "interval_reasoning";
+  input: {
+    kind: "rule";
+    /** Point value the extraction recorded, in feet. */
+    value: number;
+    /** The recorded range; null means only one reading was located. */
+    bounds: { low: number; high: number } | null;
+    confidence?: "verified" | "extracted";
+  };
+  expected: { outcome: RuleEvaluation["outcome"]; checked: boolean };
+}
+
+export type IntervalGoldenCase = IntervalCompareGoldenCase | IntervalRuleGoldenCase;
+
 export type GoldenCase =
   | ClassificationGoldenCase
   | DimensionGoldenCase
   | EvidenceGoldenCase
-  | RuleGoldenCase;
+  | RuleGoldenCase
+  | AssessmentGoldenCase
+  | IntervalGoldenCase;
 
 const CLASSIFICATION_CASES: ClassificationGoldenCase[] = [
   {
@@ -570,18 +643,234 @@ const RULE_CASES: RuleGoldenCase[] = [
   },
 ];
 
+const ASSESSMENT_CASES: AssessmentGoldenCase[] = [
+  {
+    id: "pca-valid-located",
+    split: "development",
+    component: "assessment_verification",
+    note: "A sealed record with a located document fact must verify without failures.",
+    input: { defect: "none", setbackFt: 18 },
+    expected: { valid: true, failureCode: null },
+  },
+  {
+    id: "pca-valid-satisfied",
+    split: "development",
+    component: "assessment_verification",
+    note: "A satisfied sealed record must also verify; the check is not only for findings.",
+    input: { defect: "none", setbackFt: 24 },
+    expected: { valid: true, failureCode: null },
+  },
+  {
+    id: "pca-edited-fact",
+    split: "development",
+    component: "assessment_verification",
+    note: "A resealed record whose fact value no longer produces the recorded outcome must fail.",
+    input: { defect: "fact_value_edited", setbackFt: 18 },
+    expected: { valid: false, failureCode: "rule_reexecution_mismatch" },
+  },
+  {
+    id: "pca-unapproved-citation",
+    split: "validation",
+    component: "assessment_verification",
+    note: "A draft regulation must not back a sealed assessment.",
+    input: { defect: "citation_not_approved", setbackFt: 18 },
+    expected: { valid: false, failureCode: "citation_not_approved" },
+  },
+  {
+    id: "pca-citation-not-in-force",
+    split: "validation",
+    component: "assessment_verification",
+    note: "A regulation that took effect after submission must be refused.",
+    input: { defect: "citation_not_in_force", setbackFt: 18 },
+    expected: { valid: false, failureCode: "citation_not_in_force" },
+  },
+  {
+    id: "pca-required-fact-removed",
+    split: "validation",
+    component: "assessment_verification",
+    note: "A check recorded as performed must fail when its required fact is absent.",
+    input: { defect: "required_fact_removed", setbackFt: 18 },
+    expected: { valid: false, failureCode: "missing_required_fact" },
+  },
+  {
+    id: "pca-reviewer-disposition",
+    split: "regression",
+    component: "assessment_verification",
+    note: "A sealed record may not claim a human disposition.",
+    input: { defect: "reviewer_disposition", setbackFt: 18 },
+    expected: { valid: false, failureCode: "disposition_invalid" },
+  },
+  {
+    id: "pca-hash-tampered",
+    split: "regression",
+    component: "assessment_verification",
+    note: "Content changed after sealing must fail on its integrity hash.",
+    input: { defect: "hash_tampered", setbackFt: 18 },
+    expected: { valid: false, failureCode: "hash_mismatch" },
+  },
+  {
+    id: "pca-evidence-removed",
+    split: "regression",
+    component: "assessment_verification",
+    note: "A finding must fail when its document fact loses version and page.",
+    input: { defect: "evidence_region_removed", setbackFt: 18 },
+    expected: { valid: false, failureCode: "evidence_not_located" },
+  },
+  {
+    id: "pca-applicability-unresolved",
+    split: "held_out",
+    component: "assessment_verification",
+    note: "Held-out contradiction: an unresolved scope cannot carry a definitive outcome.",
+    input: { defect: "applicability_unresolved", setbackFt: 18 },
+    expected: { valid: false, failureCode: "applicability_contradiction" },
+  },
+];
+
+const INTERVAL_CASES: IntervalGoldenCase[] = [
+  {
+    id: "int-above-threshold",
+    split: "development",
+    component: "interval_reasoning",
+    note: "A range wholly above the minimum decides the requirement.",
+    input: { kind: "compare", low: 22, high: 26, op: "gte", threshold: 20 },
+    expected: { decision: "entirely_true", conclusive: true },
+  },
+  {
+    id: "int-below-threshold",
+    split: "development",
+    component: "interval_reasoning",
+    note: "A range wholly below the minimum rejects the requirement.",
+    input: { kind: "compare", low: 14, high: 18, op: "gte", threshold: 20 },
+    expected: { decision: "entirely_false", conclusive: true },
+  },
+  {
+    id: "int-crosses-threshold",
+    split: "development",
+    component: "interval_reasoning",
+    note: "A range that crosses the minimum must abstain, not pick a value.",
+    input: { kind: "compare", low: 18, high: 22, op: "gte", threshold: 20 },
+    expected: { decision: "overlaps_threshold", conclusive: false },
+  },
+  {
+    id: "int-rule-crossing",
+    split: "development",
+    component: "interval_reasoning",
+    note: "A verified range on both sides of the rule threshold becomes unable to determine.",
+    input: { kind: "rule", value: 18, bounds: { low: 18, high: 22 } },
+    expected: { outcome: "unable_to_determine", checked: false },
+  },
+  {
+    id: "int-exclusive-boundary",
+    split: "validation",
+    component: "interval_reasoning",
+    note: "A range that starts at the threshold overlaps a strict comparison.",
+    input: { kind: "compare", low: 20, high: 24, op: "gt", threshold: 20 },
+    expected: { decision: "overlaps_threshold", conclusive: false },
+  },
+  {
+    id: "int-less-than",
+    split: "validation",
+    component: "interval_reasoning",
+    note: "A maximum uses the reversed bound logic.",
+    input: { kind: "compare", low: 10, high: 18, op: "lte", threshold: 20 },
+    expected: { decision: "entirely_true", conclusive: true },
+  },
+  {
+    id: "int-unverified",
+    split: "validation",
+    component: "interval_reasoning",
+    note: "An inferred range is not evidence and cannot decide.",
+    input: { kind: "compare", low: 18, high: 22, op: "gte", threshold: 20, verification: "inferred" },
+    expected: { decision: "insufficient_information", conclusive: false },
+  },
+  {
+    id: "int-rule-above",
+    split: "validation",
+    component: "interval_reasoning",
+    note: "A rule keeps its satisfied outcome when the whole range clears the minimum.",
+    input: { kind: "rule", value: 24, bounds: { low: 22, high: 26 } },
+    expected: { outcome: "satisfied", checked: true },
+  },
+  {
+    id: "int-no-evidence",
+    split: "regression",
+    component: "interval_reasoning",
+    note: "A verified range with no evidence pointer cannot decide.",
+    input: { kind: "compare", low: 22, high: 26, op: "gte", threshold: 20, evidence: [] },
+    expected: { decision: "insufficient_information", conclusive: false },
+  },
+  {
+    id: "int-reversed",
+    split: "regression",
+    component: "interval_reasoning",
+    note: "Reversed bounds are malformed and must be reported as such.",
+    input: { kind: "compare", low: 22, high: 18, op: "gte", threshold: 20 },
+    expected: { decision: "invalid_interval", conclusive: false },
+  },
+  {
+    id: "int-point-at-threshold",
+    split: "regression",
+    component: "interval_reasoning",
+    note: "A point on an inclusive minimum satisfies it.",
+    input: { kind: "compare", low: 20, high: 20, op: "gte", threshold: 20 },
+    expected: { decision: "entirely_true", conclusive: true },
+  },
+  {
+    id: "int-rule-unverified",
+    split: "regression",
+    component: "interval_reasoning",
+    note: "A rule ignores an unverified range instead of abstaining on it.",
+    input: { kind: "rule", value: 18, bounds: { low: 18, high: 22 }, confidence: "extracted" },
+    expected: { outcome: "potential_noncompliance", checked: true },
+  },
+  {
+    id: "int-heldout-max",
+    split: "held_out",
+    component: "interval_reasoning",
+    note: "Held-out maximum: a range above the ceiling is entirely false.",
+    input: { kind: "compare", low: 21, high: 30, op: "lt", threshold: 20 },
+    expected: { decision: "entirely_false", conclusive: true },
+  },
+  {
+    id: "int-heldout-nan",
+    split: "held_out",
+    component: "interval_reasoning",
+    note: "Held-out malformed bound: a non-finite value is invalid, not unknown.",
+    input: { kind: "compare", low: Number.NaN, high: 30, op: "gte", threshold: 20 },
+    expected: { decision: "invalid_interval", conclusive: false },
+  },
+  {
+    id: "int-rule-below",
+    split: "held_out",
+    component: "interval_reasoning",
+    note: "Held-out rule case: a range wholly below the minimum keeps the finding.",
+    input: { kind: "rule", value: 16, bounds: { low: 14, high: 18 } },
+    expected: { outcome: "potential_noncompliance", checked: true },
+  },
+  {
+    id: "int-rule-single-reading",
+    split: "held_out",
+    component: "interval_reasoning",
+    note: "Held-out control: one reading has no range and keeps point logic.",
+    input: { kind: "rule", value: 24, bounds: null },
+    expected: { outcome: "satisfied", checked: true },
+  },
+];
+
 export const GOLDEN_CASES: GoldenCase[] = [
   ...CLASSIFICATION_CASES,
   ...DIMENSION_CASES,
   ...EVIDENCE_CASES,
   ...RULE_CASES,
+  ...ASSESSMENT_CASES,
+  ...INTERVAL_CASES,
 ];
 
 export const GOLDEN_DATASET = {
-  version: "2026-12-11.golden-v1",
+  version: "2026-12-11.golden-v2",
   createdAt: "2026-12-11",
   description:
-    "Synthetic, hand-labelled cases for document classification, explicit dimension parsing, evidence location, and rule outcomes.",
+    "Synthetic, hand-labelled cases for document classification, explicit dimension parsing, evidence location, rule outcomes, sealed-assessment verification, and interval reasoning.",
   license: "Written for this repository. No municipal or customer data.",
   splits: {
     development: "Used while writing a component.",
@@ -606,6 +895,8 @@ export function summariseGoldenDataset(cases: GoldenCase[] = GOLDEN_CASES): Gold
     dimension_parse: 0,
     dimension_evidence: 0,
     rule_outcome: 0,
+    assessment_verification: 0,
+    interval_reasoning: 0,
   };
   for (const entry of cases) {
     bySplit[entry.split] += 1;

@@ -1,15 +1,33 @@
 import { classifyDocument } from "@civiclayer/document-intelligence/classify";
 import { parseDimension, scanDimensionAnnotations } from "@civiclayer/document-intelligence/drawing/dimensions";
-import { evaluateRule, factsFromValues, type ComplianceRule } from "@civiclayer/rules-engine";
+import {
+  assessmentHash,
+  buildAssessment,
+  compareInterval,
+  evaluateRule,
+  evaluateRuleWithIntervals,
+  factsFromValues,
+  isConclusive,
+  verifySealedAssessment,
+  type AssessmentContent,
+  type ComplianceRule,
+  type Fact,
+  type FactMap,
+  type SealedAssessment,
+} from "@civiclayer/rules-engine";
 import type { CaseResult } from "../types";
 import { ratio, roundTo } from "../metrics";
 import {
   GOLDEN_CASES,
+  GOLDEN_COMPONENTS,
   GOLDEN_DATASET,
   GOLDEN_SPLITS,
+  type AssessmentDefect,
   type GoldenCase,
   type GoldenComponent,
   type GoldenSplit,
+  type IntervalCompareGoldenCase,
+  type IntervalGoldenCase,
 } from "./dataset";
 
 /**
@@ -208,8 +226,7 @@ function observeEvidence(testCase: Extract<GoldenCase, { component: "dimension_e
   );
 }
 
-function observeRule(testCase: Extract<GoldenCase, { component: "rule_outcome" }>): GoldenCaseResult {
-  const started = performance.now();
+function observeRule(testCase: Extract<GoldenCase, { component: "rule_outcome" }>): GoldenCaseResult {  const started = performance.now();
   const rule = testCase.input.interpretive ? humanRule() : setbackRule();
   const evaluation = evaluateRule(rule, factsFromValues(testCase.input.values));
   const latencyMs = roundTo(performance.now() - started, 3);
@@ -240,6 +257,212 @@ function observeRule(testCase: Extract<GoldenCase, { component: "rule_outcome" }
   );
 }
 
+const GOLDEN_SUBMITTED_AT = "2026-06-01T12:00:00.000Z";
+
+function goldenCitation(): {
+  regulationId: string;
+  sectionId: string;
+  codeRef: string;
+  sectionNo: string;
+  status: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  sectionText: string;
+} {
+  return {
+    regulationId: "reg_golden",
+    sectionId: "sec_golden_front_setback",
+    codeRef: "GOLDEN 16.20",
+    sectionNo: "020",
+    status: "approved",
+    effectiveFrom: "2024-01-01",
+    effectiveTo: null,
+    sectionText: "Structures in the R-1 district must keep a front setback of at least 20 feet.",
+  };
+}
+
+function goldenAssessmentFacts(setbackFt: number): FactMap {
+  return {
+    "project.zoning": { key: "project.zoning", label: "Zoning district", value: "R-1", source: "property" },
+    "doc.front_setback_ft": {
+      key: "doc.front_setback_ft",
+      label: "Front setback",
+      value: setbackFt,
+      unit: "ft",
+      source: "document",
+      documentId: "doc_golden_plan",
+      documentVersionId: "dver_golden_plan",
+      pageNo: 1,
+      evidenceExcerpt: `FRONT SETBACK ${setbackFt} FT`,
+      bbox: { x: 0.1, y: 0.2, width: 0.2, height: 0.03 },
+    },
+  };
+}
+
+function cloneSealedContent(sealed: SealedAssessment): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(sealed.content)) as Record<string, unknown>;
+}
+
+function reseal(content: Record<string, unknown>): SealedAssessment {
+  const typed = content as unknown as AssessmentContent;
+  return { content: typed, hash: assessmentHash(typed) };
+}
+
+/** Apply exactly one labelled defect, then reseal — except the hash-only tamper. */
+function applyAssessmentDefect(sealed: SealedAssessment, defect: AssessmentDefect): SealedAssessment {
+  if (defect === "none") return sealed;
+  const content = cloneSealedContent(sealed);
+  const facts = content.facts as {
+    key: string;
+    value: unknown;
+    evidenceStatus: string;
+    documentVersionId: string | null;
+    pageNo: number | null;
+  }[];
+  const setback = facts.find((fact) => fact.key === "doc.front_setback_ft");
+  switch (defect) {
+    case "fact_value_edited":
+      if (setback && typeof setback.value === "number") setback.value = setback.value + 30;
+      return reseal(content);
+    case "citation_not_approved":
+      (content.citation as { status: string }).status = "draft";
+      return reseal(content);
+    case "citation_not_in_force":
+      (content.citation as { effectiveFrom: string }).effectiveFrom = "2027-01-01";
+      return reseal(content);
+    case "reviewer_disposition":
+      content.humanDisposition = "recorded_by_reviewer";
+      return reseal(content);
+    case "hash_tampered":
+      (content.rule as { version: number }).version = 99;
+      return { content: content as unknown as AssessmentContent, hash: sealed.hash };
+    case "required_fact_removed":
+      if (setback) setback.value = null;
+      return reseal(content);
+    case "evidence_region_removed":
+      if (setback) {
+        setback.documentVersionId = null;
+        setback.pageNo = null;
+        setback.evidenceStatus = "declared";
+      }
+      return reseal(content);
+    case "applicability_unresolved": {
+      const recorded = content.applicability as { conditions: unknown[] } | null;
+      content.applicability = {
+        decision: "potentially_applicable",
+        conditions: recorded?.conditions ?? [],
+        missingFacts: [],
+        reasoning: "The use could not be resolved.",
+        requiresHumanReview: true,
+      };
+      return reseal(content);
+    }
+  }
+}
+
+function observeAssessment(
+  testCase: Extract<GoldenCase, { component: "assessment_verification" }>,
+): GoldenCaseResult {
+  const started = performance.now();
+  const rule = setbackRule();
+  const facts = goldenAssessmentFacts(testCase.input.setbackFt);
+  const evaluation = evaluateRule(rule, facts);
+  const sealed = buildAssessment({
+    permitId: "pmt_golden",
+    municipalityId: "mun_golden",
+    submittedAt: GOLDEN_SUBMITTED_AT,
+    project: { classification: "SFR", jurisdiction: "Fictional Cedarbrook" },
+    rule,
+    citation: goldenCitation(),
+    applicability: evaluation.applicability ?? null,
+    facts,
+    evaluation,
+  });
+  const record = applyAssessmentDefect(sealed, testCase.input.defect);
+  const verification = verifySealedAssessment(record);
+  const latencyMs = roundTo(performance.now() - started, 3);
+  const codes = [...new Set(verification.failures.map((failure) => failure.code))];
+  const codeOk =
+    testCase.expected.failureCode === null
+      ? codes.length === 0
+      : codes.includes(testCase.expected.failureCode);
+
+  return caseResult(
+    testCase,
+    verification.valid === testCase.expected.valid && codeOk,
+    `valid=${testCase.expected.valid} failure=${testCase.expected.failureCode ?? "none"}`,
+    `valid=${verification.valid} failures=${codes.length === 0 ? "none" : codes.join(",")}`,
+    verification.reexecuted ? `reexecuted=${verification.reexecuted.outcome}` : null,
+    latencyMs,
+  );
+}
+
+function goldenIntervalFact(
+  value: number,
+  bounds: { low: number; high: number } | null,
+  confidence: "verified" | "extracted",
+): Fact {
+  return {
+    key: "doc.front_setback_ft",
+    label: "Front setback",
+    value,
+    unit: "ft",
+    source: "document",
+    confidence,
+    documentVersionId: "dver_golden_plan",
+    pageNo: 1,
+    bounds: bounds ?? undefined,
+  };
+}
+
+function isCompareCase(testCase: IntervalGoldenCase): testCase is IntervalCompareGoldenCase {
+  return testCase.input.kind === "compare";
+}
+
+function observeInterval(testCase: IntervalGoldenCase): GoldenCaseResult {
+  const started = performance.now();
+  if (isCompareCase(testCase)) {
+    const input = testCase.input;
+    const comparison = compareInterval(
+      {
+        low: input.low,
+        high: input.high,
+        verification: input.verification ?? "verified",
+        unit: "ft",
+        evidence: input.evidence ?? ["dver_golden_plan:1"],
+      },
+      input.op,
+      input.threshold,
+      "doc.front_setback_ft",
+    );
+    const latencyMs = roundTo(performance.now() - started, 3);
+    const conclusive = isConclusive(comparison.decision);
+    return caseResult(
+      testCase,
+      comparison.decision === testCase.expected.decision && conclusive === testCase.expected.conclusive,
+      `decision=${testCase.expected.decision} conclusive=${testCase.expected.conclusive}`,
+      `decision=${comparison.decision} conclusive=${conclusive}`,
+      comparison.reason,
+      latencyMs,
+    );
+  }
+
+  const input = testCase.input;
+  const evaluation = evaluateRuleWithIntervals(setbackRule(), {
+    "project.zoning": { key: "project.zoning", label: "Zoning district", value: "R-1", source: "property" },
+    "doc.front_setback_ft": goldenIntervalFact(input.value, input.bounds, input.confidence ?? "verified"),
+  });
+  const latencyMs = roundTo(performance.now() - started, 3);
+  return caseResult(
+    testCase,
+    evaluation.outcome === testCase.expected.outcome && evaluation.checked === testCase.expected.checked,
+    `outcome=${testCase.expected.outcome} checked=${testCase.expected.checked}`,
+    `outcome=${evaluation.outcome} checked=${evaluation.checked}`,
+    evaluation.skippedReason ?? null,
+    latencyMs,
+  );
+}
+
 export function runGoldenCase(testCase: GoldenCase): GoldenCaseResult {
   switch (testCase.component) {
     case "document_classification":
@@ -250,6 +473,10 @@ export function runGoldenCase(testCase: GoldenCase): GoldenCaseResult {
       return observeEvidence(testCase);
     case "rule_outcome":
       return observeRule(testCase);
+    case "assessment_verification":
+      return observeAssessment(testCase);
+    case "interval_reasoning":
+      return observeInterval(testCase);
   }
 }
 
@@ -276,12 +503,7 @@ export function validateGoldenDataset(cases: GoldenCase[]): string[] {
   for (const split of GOLDEN_SPLITS) {
     if (!cases.some((entry) => entry.split === split)) issues.push(`Split ${split} has no cases.`);
   }
-  for (const component of [
-    "document_classification",
-    "dimension_parse",
-    "dimension_evidence",
-    "rule_outcome",
-  ] as const) {
+  for (const component of GOLDEN_COMPONENTS) {
     if (!cases.some((entry) => entry.component === component)) issues.push(`Component ${component} has no cases.`);
   }
   return issues;
@@ -296,14 +518,7 @@ export function runGoldenBenchmark(
     split,
     ...aggregate(results.filter((row) => row.split === split)),
   }));
-  const components = (
-    [
-      "document_classification",
-      "dimension_parse",
-      "dimension_evidence",
-      "rule_outcome",
-    ] as const
-  ).map((component) => ({
+  const components = GOLDEN_COMPONENTS.map((component) => ({
     component,
     ...aggregate(results.filter((row) => row.component === component)),
   }));
@@ -332,12 +547,16 @@ export function runGoldenBenchmark(
       "Explicit dimension parsing with a stated unit; bare numbers, scales, areas, and ratios must be rejected.",
       "Evidence-box location for a dimension line, including split text runs and missing geometry.",
       "Deterministic rule outcomes for a synthetic front-setback rule, including missing and interpretive facts.",
+      "Sealed-assessment verification against one labelled defect per case: edit, citation, disposition, hash, evidence, and scope.",
+      "Interval reasoning over one verified range per case, including overlap abstention and malformed bounds.",
       "No model inference, OCR, PDF layout analysis, retrieval, or real municipal documents are measured.",
     ],
     limitations: [
       "Every case was written in this repository, so a perfect score is a regression signal, not accuracy on real drawings.",
       "The held-out split was not used for tuning, but it is not an independent sample drawn from municipal work.",
       "Rule cases use two synthetic rules; they do not cover the stored rule library or regulatory compilation.",
+      "Assessment cases use one synthetic rule and citation, so they test the verifier's checks, not the accuracy of a stored record from a real review run.",
+      "Interval cases assume the range is already extracted and correctly bounded; bound extraction is not measured.",
       "Latency is a single local run on this machine and is not a throughput measurement.",
     ],
   };
@@ -358,6 +577,8 @@ export const GOLDEN_THRESHOLDS: GoldenGateThresholds = {
     dimension_parse: 1,
     dimension_evidence: 1,
     rule_outcome: 1,
+    assessment_verification: 1,
+    interval_reasoning: 1,
   },
 };
 

@@ -108,9 +108,10 @@ in Phase 5 and is covered by `packages/rules-engine/src/evaluate.test.ts`.
 - **Acceptance:** a versioned synthetic dataset with development, validation, regression, and held-out splits; a runner
   that exercises the shipped components and records versions, sample sizes, per-case latency, and memory; a gate that
   fails on any split or component regression; a test proving a wrong expectation fails the gate.
-- **Verification:** `packages/evaluation/src/golden/run.test.ts` (4), `bun run benchmark:intelligence` exits 0 on 45/45
-  golden cases and 47/47 deterministic fixtures, and `verify:release` runs the benchmark. A sabotaged expected value
-  fails both the split and component checks.
+- **Verification:** `packages/evaluation/src/golden/run.test.ts` (6), `bun run benchmark:intelligence` exits 0 on 71/71
+  golden cases (`golden-v2`, including sealed-assessment verification and interval reasoning) and 47/47 deterministic
+  fixtures, and `verify:release` runs the benchmark. A sabotaged expected value fails both the split and component
+  checks, including a changed sealed-record verdict.
 - **Status:** done.
 
 ## P2 — differentiation

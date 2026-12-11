@@ -37,7 +37,7 @@ Recorded on 2026-12-10 on Windows 11 ARM64 with Node 24.22.3:
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
 | ESLint | exit 0 |
-| `vitest run` | 383 tests in 42 files, all passing |
+| `vitest run` | 385 tests in 43 files, all passing |
 | `verify:release` | exit 0: 10 gates passed, 0 failed, including 21 browser tests, the assessment experiment, 47/47 local evaluation, and the static site; 7 external checks reported as not verified |
 | `bun run experiment:assessment` | 112 synthetic records (20 valid, 92 defective): candidate detected 100% with 0 false alarms; the existing evidence gate detected 32.6%; exit 0 |
 | `bun run experiment:intervals` | 648 synthetic interval cases: 504 answered (77.8%), 0 wrong, 0 soundness violations against 41 samples per case; a midpoint point estimate would be unsupported in 144 cases (22.2%); exit 0 |

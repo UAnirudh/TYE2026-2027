@@ -93,8 +93,9 @@ in Phase 5 and is covered by `packages/rules-engine/src/evaluate.test.ts`.
   unsupported-areas list; it must never say a check passed.
 - **Verification:** `apps/web/components/review/review-plan-panel.test.tsx` (3 tests) and
   `tests/e2e/review-plan.spec.ts`, which opens a seeded review as staff and asserts a Ready cell, a
-  blocked cell, the summary, and the "not a result" statement. Also checked by hand on the isolated
-  seed at 1280px.
+  blocked cell, the summary, and the "not a result" statement. `apps/web/lib/review-plan.test.ts`
+  (2 database tests) proves another tenant's permit returns null and that malformed enabled rules are
+  reported as unsupported, not ready. Also checked by hand on the isolated seed at 1280px.
 - **Status:** done.
 
 ## P2 — differentiation

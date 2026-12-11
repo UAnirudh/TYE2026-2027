@@ -70,7 +70,7 @@ Verification for this snapshot was executed on Windows 11 ARM64 with Node 24.22.
 | Check | Result |
 | --- | --- |
 | `tsc -p apps/web/tsconfig.json --noEmit` | exit 0 |
-| `vitest run` | 383 tests in 42 files, all passing (380 before this slice, plus 3 review-plan component tests) |
+| `vitest run` | 385 tests in 43 files, all passing (380 before this slice, plus 3 review-plan component tests and 2 plan-loader database tests) |
 | `playwright test` | 20 tests passing against a fresh isolated seed and a production build (1.3 min), including the assessment-panel assertion on a deep-linked finding |
 | `node scripts/verify-release.mjs` (`bun run verify:release`) | exit 0: 10 executed gates passed, 0 failed, including 21 browser tests, the assessment experiment, and the local deterministic evaluation (47/47); 7 checks reported as blocked or unavailable, not passed |
 | `bun run simulate:municipality -- --applications 100 --seed 20261210` | 100 permits, 97 completed, 3 withdrawn, 24 correction notices, 367 document versions, 5 recovered processing failures, 22 expected rejections, 1,927 sealed assessment records (0 invalid), 0 integrity violations, 2,301 audit events verified, 12.79 applications/s (14.12 in an earlier run), exit 0 |

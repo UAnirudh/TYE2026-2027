@@ -5,6 +5,18 @@ to **not** build something. Dates are decision dates; this file was consolidated
 
 ---
 
+## FRAIM project onboarding
+
+**Context.** FRAIM work on CivicLayer needs durable product context and the same verification commands used by contributors.
+
+**Decision.** Store the project brief, a short set of standing guardrails, and validation commands under `fraim/`. [AGENTS.md](../AGENTS.md) remains authoritative for project rules. FRAIM records the GitHub repository identity and uses conversation mode for work initiated by a user.
+
+**Consequences.** Issue tracking and workflow automation require separate configuration. The smoke command validates the static showcase. Full application release checks use `bun run verify:release`.
+
+**Status.** Adopted on 2026-12-17.
+
+---
+
 ## ADR-001 — Modular monolith in a Bun workspace
 
 **Context.** The brief calls for a web app, a document/AI service, a worker, and shared packages. A distributed system

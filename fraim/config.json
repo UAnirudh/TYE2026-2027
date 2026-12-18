@@ -1,0 +1,22 @@
+{
+  "project": {
+    "name": "CivicLayer",
+    "industry": "Municipal permitting"
+  },
+  "repository": {
+    "provider": "github",
+    "owner": "UAnirudh",
+    "name": "TYE2026-2027",
+    "url": "https://github.com/UAnirudh/TYE2026-2027",
+    "defaultBranch": "main"
+  },
+  "mode": "conversational",
+  "customizations": {
+    "architectureDoc": "docs/ARCHITECTURE.md",
+    "validation": {
+      "buildCommand": "bun run build",
+      "testSuiteCommand": "bun run verify",
+      "smokeTestCommand": "node scripts/check-site.mjs"
+    }
+  }
+}

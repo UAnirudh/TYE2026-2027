@@ -1,5 +1,7 @@
 # Implementation status
 
+The repository has [FRAIM project configuration](../fraim/config.json), [project context](../fraim/personalized-employee/context/project_context.md), and [standing rules](../fraim/personalized-employee/rules/project_rules.md) for agent-assisted development. FRAIM runs in conversation mode with local validation commands and manual Git delivery. The smoke command checks the static showcase.
+
 **Snapshot: 2026-12-11, after extending the Golden Dataset to sealed-assessment verification and interval reasoning.** Phase 9 is not complete; its record is
 [`phase9/IMPLEMENTATION_STATUS.md`](phase9/IMPLEMENTATION_STATUS.md). This is the short, current tracker. The detailed Phase 2
 record is in [`phase2/IMPLEMENTATION_STATUS.md`](phase2/IMPLEMENTATION_STATUS.md); test commands are in

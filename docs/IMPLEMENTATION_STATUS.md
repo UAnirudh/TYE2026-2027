@@ -1,5 +1,7 @@
 # Implementation status
 
+**Vercel preview, 2026-12-17.** The Hobby team built commit `eecfa3a` as a protected preview of `apps/web`. A deployment-specific share link opened the home and sign-in pages in a fresh session. Synthetic account sign-in returned HTTP 500, and the preview logs recorded a read-only filesystem error. The hosted permitting lifecycle remains unverified. The [browser-local synthetic demo](https://uanirudh.github.io/civiclayer/demo.html) is available separately. [Preview dashboard](https://vercel.com/uanirudh0811-5968s-projects/tye-2026-2027/64RHz1eR9ZmZPTr2KouEfBF23MK5)
+
 The repository has [FRAIM project configuration](../fraim/config.json), [project context](../fraim/personalized-employee/context/project_context.md), and [standing rules](../fraim/personalized-employee/rules/project_rules.md) for agent-assisted development. FRAIM runs in conversation mode with local validation commands and manual Git delivery. The smoke command checks the static showcase.
 
 **Snapshot: 2026-12-11, after extending the Golden Dataset to sealed-assessment verification and interval reasoning.** Phase 9 is not complete; its record is
